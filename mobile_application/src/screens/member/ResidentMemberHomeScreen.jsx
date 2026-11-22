@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { 
   Bell, Shield, Check, X, Package, Plus, Clock, 
-  ChevronRight, LogOut, FileText, User, Home, QrCode
+  ChevronRight, LogOut, FileText, User, Home, QrCode, Phone, AlertCircle
 } from "lucide-react";
 import { mobileApiRequest } from "../../services/apiClient";
 
@@ -23,14 +23,14 @@ export default function ResidentMemberHomeScreen() {
     fetchHistory();
   }, []);
 
-  // Poll for pending visitors every 3 seconds for instant gate alerts
+  // Poll for pending visitors every 2.5 seconds for instant gate alerts
   useEffect(() => {
     const interval = setInterval(async () => {
       const res = await mobileApiRequest("/api/member/pending-visitors");
       if (res.ok && res.data?.data) {
         setPendingVisitors(res.data.data);
       }
-    }, 3000);
+    }, 2500);
     return () => clearInterval(interval);
   }, []);
 
@@ -89,64 +89,84 @@ export default function ResidentMemberHomeScreen() {
     window.location.href = "/login";
   };
 
-  const flatNumber = dashboardData?.flat ? `${dashboardData.flat.wing_name}-${dashboardData.flat.flat_number}` : "Flat";
+  const user = JSON.parse(localStorage.getItem("smartnivas_mobile_user") || "{}");
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col max-w-md mx-auto select-none">
       {/* Top Header */}
       <header className="p-4 bg-indigo-600 text-white flex items-center justify-between sticky top-0 z-20 shadow-md">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-200">My Residence</span>
-          <h1 className="text-lg font-extrabold tracking-tight">{flatNumber}</h1>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-200">Resident Portal</span>
+          <h1 className="text-lg font-extrabold tracking-tight">{user.full_name || "Resident"}</h1>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={handleLogout} className="p-2 text-indigo-200 hover:text-white">
+          <button onClick={handleLogout} className="p-2 text-indigo-200 hover:text-white active:scale-95 transition-all">
             <LogOut size={18} />
           </button>
         </div>
       </header>
 
-      {/* PENDING APPROVAL POPUP / BANNER */}
+      {/* PENDING VISITOR ALERT CARD WITH PHOTO */}
       {pendingVisitors.length > 0 && (
-        <section className="p-4 bg-amber-500 text-slate-900 shadow-lg animate-bounce-subtle">
-          <div className="flex items-center gap-2 font-black text-sm uppercase tracking-wide mb-2 text-amber-950">
-            <Bell size={18} className="animate-spin" />
+        <section className="p-4 bg-amber-500 text-slate-900 shadow-xl border-b-2 border-amber-600">
+          <div className="flex items-center gap-2 font-black text-sm uppercase tracking-wide mb-3 text-amber-950">
+            <Bell size={18} className="animate-spin text-amber-950" />
             <span>Visitor at the Gate ({pendingVisitors.length})</span>
           </div>
 
           {pendingVisitors.map((v) => (
-            <div key={v.visit_log_id} className="bg-white rounded-2xl p-4 shadow-md space-y-3 mb-2">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="font-bold text-base text-slate-900">{v.visitor_full_name}</h3>
-                  <p className="text-xs font-semibold text-indigo-600">{v.visitor_category} {v.company_brand_name ? `• ${v.company_brand_name}` : ""}</p>
+            <div key={v.visit_log_id} className="bg-white rounded-3xl p-4 shadow-lg space-y-3 mb-3 border border-amber-200">
+              {/* Photo & Details row */}
+              <div className="flex items-center gap-3">
+                {v.visitor_photo_url ? (
+                  <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-indigo-500 bg-slate-100 shrink-0">
+                    <img src={v.visitor_photo_url} alt="Visitor at Gate" className="w-full h-full object-cover" />
+                  </div>
+                ) : (
+                  <div className="w-20 h-20 rounded-2xl bg-indigo-50 text-indigo-400 flex flex-col items-center justify-center shrink-0 border border-indigo-100">
+                    <User size={30} />
+                    <span className="text-[9px] font-semibold text-slate-400 mt-0.5">No Photo</span>
+                  </div>
+                )}
+
+                <div className="flex-1 min-w-0">
+                  <span className="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-extrabold rounded-full inline-block mb-1">
+                    {v.visitor_category}
+                  </span>
+                  <h3 className="font-extrabold text-base text-slate-900 leading-tight truncate">{v.visitor_full_name}</h3>
+                  {v.company_brand_name && (
+                    <p className="text-xs font-semibold text-indigo-600">{v.company_brand_name}</p>
+                  )}
+                  {v.visitor_phone_number && (
+                    <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                      <Phone size={10} className="text-slate-400" /> {v.visitor_phone_number}
+                    </p>
+                  )}
                   {v.vehicle_registration_number && (
-                    <p className="text-[11px] text-slate-500">Vehicle: {v.vehicle_registration_number}</p>
+                    <p className="text-[11px] text-slate-500">Veh: {v.vehicle_registration_number}</p>
                   )}
                 </div>
-                <span className="px-2.5 py-1 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-full">
-                  Gate Request
-                </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-1">
+              {/* Action buttons */}
+              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
                 <button
                   onClick={() => handleDecision(v.visit_log_id, "APPROVED")}
-                  className="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1 shadow"
+                  className="py-3 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1 shadow-md shadow-emerald-200 transition-all"
                 >
-                  <Check size={14} /> Allow
+                  <Check size={16} /> Allow
                 </button>
                 <button
                   onClick={() => handleDecision(v.visit_log_id, "LEAVE_AT_GATE")}
-                  className="py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1 shadow"
+                  className="py-3 bg-slate-800 hover:bg-slate-900 active:bg-black text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1 shadow-md shadow-slate-300 transition-all"
                 >
-                  <Package size={14} /> At Gate
+                  <Package size={16} /> At Gate
                 </button>
                 <button
                   onClick={() => handleDecision(v.visit_log_id, "DENIED")}
-                  className="py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1 shadow"
+                  className="py-3 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1 shadow-md shadow-red-200 transition-all"
                 >
-                  <X size={14} /> Deny
+                  <X size={16} /> Deny
                 </button>
               </div>
             </div>
@@ -162,7 +182,7 @@ export default function ResidentMemberHomeScreen() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => setActiveTab("preapprove")}
-                className="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 text-left hover:border-indigo-400 transition-all"
+                className="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 text-left hover:border-indigo-400 transition-all active:scale-95"
               >
                 <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-2">
                   <QrCode size={20} />
@@ -173,7 +193,7 @@ export default function ResidentMemberHomeScreen() {
 
               <button
                 onClick={() => setActiveTab("history")}
-                className="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 text-left hover:border-indigo-400 transition-all"
+                className="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 text-left hover:border-indigo-400 transition-all active:scale-95"
               >
                 <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
                   <Clock size={20} />
@@ -183,11 +203,11 @@ export default function ResidentMemberHomeScreen() {
               </button>
             </div>
 
-            {/* Recent Society Notices */}
+            {/* Society Notices */}
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Society Notices</span>
-                <span className="text-[10px] text-indigo-600 font-bold">Smart Nivas</span>
+                <span className="text-[10px] text-indigo-600 font-bold">Shilp Serenity</span>
               </div>
               <div className="p-3 bg-indigo-50/50 rounded-xl border border-indigo-100">
                 <p className="text-xs font-bold text-indigo-900">Annual General Meeting & Lift Maintenance</p>
@@ -195,7 +215,7 @@ export default function ResidentMemberHomeScreen() {
               </div>
             </div>
 
-            {/* Quick Helper / Domestic Help status preview */}
+            {/* Household Staff Status */}
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">Household Help</span>
               <div className="flex items-center justify-between text-xs py-2 border-b border-slate-100">
@@ -291,12 +311,21 @@ export default function ResidentMemberHomeScreen() {
               <div className="p-8 text-center text-slate-400 text-sm">No visitor entries recorded yet.</div>
             ) : (
               history.visits.map((item) => (
-                <div key={item.visit_log_id} className="p-3.5 bg-white rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-bold text-slate-800">{item.visitor_full_name}</p>
-                    <p className="text-xs text-slate-500">{item.visitor_category} • {new Date(item.created_at).toLocaleDateString()}</p>
+                <div key={item.visit_log_id} className="p-3.5 bg-white rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {item.visitor_photo_url ? (
+                      <img src={item.visitor_photo_url} alt="Visitor" className="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0" />
+                    ) : (
+                      <div className="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
+                        <User size={18} />
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-sm font-bold text-slate-800">{item.visitor_full_name}</p>
+                      <p className="text-xs text-slate-500">{item.visitor_category} • {new Date(item.created_at).toLocaleDateString()}</p>
+                    </div>
                   </div>
-                  <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full ${
+                  <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full shrink-0 ${
                     item.approval_status === "APPROVED" || item.approval_status === "AUTO_PREAPPROVED" ? "bg-emerald-100 text-emerald-700" :
                     item.approval_status === "DENIED" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"
                   }`}>

@@ -35,7 +35,9 @@ def create_security_guard_gate_blueprint(
     @guard_blueprint.route("/walkin-entry", methods=["POST"])
     @require_jwt_authentication
     def handle_walkin_entry():
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         if user.user_role not in {"GUARD", "SOCIETY_ADMIN"}:
             return jsonify({"success": False, "message": "Access restricted to guards."}), 403
 
@@ -78,7 +80,9 @@ def create_security_guard_gate_blueprint(
     @guard_blueprint.route("/verify-passcode", methods=["POST"])
     @require_jwt_authentication
     def handle_verify_passcode():
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         data = request.get_json(silent=True) or {}
         passcode = data.get("passcode")
         gate_id = data.get("entry_gate_id")
@@ -98,14 +102,18 @@ def create_security_guard_gate_blueprint(
     @guard_blueprint.route("/active-visitors", methods=["GET"])
     @require_jwt_authentication
     def handle_get_active_visitors():
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         visitors = service.get_live_campus_visitors(user.society_id)
         return jsonify({"success": True, "data": visitors}), 200
 
     @guard_blueprint.route("/checkout/<int:visit_log_id>", methods=["POST"])
     @require_jwt_authentication
     def handle_checkout(visit_log_id: int):
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         success, msg = service.checkout_visitor(visit_log_id, user.user_id)
         if not success:
             return jsonify({"success": False, "message": msg}), 400
@@ -114,8 +122,10 @@ def create_security_guard_gate_blueprint(
     @guard_blueprint.route("/flats-lookup", methods=["GET"])
     @require_jwt_authentication
     def handle_flats_lookup():
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
-        flats = topo_repo.get_all_flats_for_society(user.society_id)
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        flats = service.get_flats_directory(user.society_id)
         return jsonify({"success": True, "data": flats}), 200
 
     return guard_blueprint

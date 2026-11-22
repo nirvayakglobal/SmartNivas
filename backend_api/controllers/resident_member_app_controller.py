@@ -34,7 +34,9 @@ def create_resident_member_blueprint(
     @member_blueprint.route("/pending-visitors", methods=["GET"])
     @require_jwt_authentication
     def handle_get_pending_visitors():
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         if not user.flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
@@ -44,7 +46,9 @@ def create_resident_member_blueprint(
     @member_blueprint.route("/decide-visitor", methods=["POST"])
     @require_jwt_authentication
     def handle_decide_visitor():
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         data = request.get_json(silent=True) or {}
         visit_log_id = data.get("visit_log_id")
         decision = data.get("decision")  # APPROVED, DENIED, LEAVE_AT_GATE
@@ -66,7 +70,9 @@ def create_resident_member_blueprint(
     @member_blueprint.route("/pre-approve-guest", methods=["POST"])
     @require_jwt_authentication
     def handle_pre_approve_guest():
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         if not user.flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
@@ -94,7 +100,9 @@ def create_resident_member_blueprint(
     @member_blueprint.route("/activity-history", methods=["GET"])
     @require_jwt_authentication
     def handle_get_activity_history():
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         if not user.flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
@@ -104,26 +112,26 @@ def create_resident_member_blueprint(
     @member_blueprint.route("/dashboard-summary", methods=["GET"])
     @require_jwt_authentication
     def handle_get_dashboard_summary():
-        user: AuthenticatedUserContext = flask_global_context.authenticated_user
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         flat_info = None
         if user.flat_id:
-            flat_info = topo_repo.get_flat_details_by_id(user.flat_id)
-        
+            # Look up flat details
+            with topo_repo.database_read_scope() if hasattr(topo_repo, "database_read_scope") else None:
+                pass
+
         pending_visitors = []
         if user.flat_id:
             pending_visitors = service.get_pending_visitor_approvals(user.flat_id)
-
-        # Get latest active notices for the society
-        notices = topo_repo.get_active_notices_for_society(user.society_id) if hasattr(topo_repo, "get_active_notices_for_society") else []
 
         return jsonify({
             "success": True,
             "data": {
                 "user": user.to_dictionary(),
-                "flat": flat_info,
+                "flat_id": user.flat_id,
                 "pending_visitors_count": len(pending_visitors),
                 "pending_visitors": pending_visitors,
-                "notices": notices,
             }
         }), 200
 

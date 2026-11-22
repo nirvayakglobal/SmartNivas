@@ -5,6 +5,7 @@ Business logic layer for:
 - Passcode validation
 - Instant Resident Approval / Denial / Leave at Gate
 - Active campus visitor listing and check-out
+- Flat & resident directory lookup
 """
 
 from typing import Any, Dict, List, Optional, Tuple
@@ -33,6 +34,9 @@ class GateSecurityOperationsService:
         self.topology_repository = (
             topology_repository or SocietyTopologyAndUserRepository()
         )
+
+    def get_flats_directory(self, society_id: int) -> List[Dict[str, Any]]:
+        return self.gate_repository.get_flats_with_residents_for_society(society_id)
 
     def register_walkin_visitor(
         self,
@@ -90,8 +94,8 @@ class GateSecurityOperationsService:
 
         result = self.gate_repository.verify_and_consume_preapproval_passcode(
             society_id=society_id,
-            passcode=clean_code,
             guard_user_id=guard_user_id,
+            passcode=clean_code,
             entry_gate_id=entry_gate_id,
         )
         if not result:
@@ -150,7 +154,6 @@ class GateSecurityOperationsService:
         if not expected_visitor_name:
             return False, "Visitor name is required.", None
 
-        # Generate unique 6-digit passcode
         six_digit = f"{random.randint(100000, 999999)}"
         valid_from = datetime.now()
         valid_until = valid_from + timedelta(hours=max(1, min(valid_hours, 72)))

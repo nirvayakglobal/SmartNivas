@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { 
   UserPlus, KeyRound, Users, LogOut, CheckCircle, XCircle, 
-  Clock, Shield, Car, Camera, AlertTriangle, RefreshCw 
+  Clock, Shield, Car, Camera, AlertTriangle, RefreshCw, X, ChevronDown, User, Phone
 } from "lucide-react";
 import { mobileApiRequest } from "../../services/apiClient";
 
@@ -14,11 +14,19 @@ export default function SecurityGuardMainScreen() {
 
   // Walk-in form state
   const [selectedFlatId, setSelectedFlatId] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [visitorName, setVisitorName] = useState("");
   const [visitorPhone, setVisitorPhone] = useState("");
   const [visitorCategory, setVisitorCategory] = useState("GUEST");
   const [companyBrand, setCompanyBrand] = useState("");
   const [vehicleReg, setVehicleReg] = useState("");
+  const [photoBase64, setPhotoBase64] = useState(null);
+
+  // Camera modal state
+  const [isCameraActive, setIsCameraActive] = useState(false);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
 
   // Passcode state
   const [passcodeInput, setPasscodeInput] = useState("");
@@ -61,6 +69,76 @@ export default function SecurityGuardMainScreen() {
     }
   };
 
+  // Camera handling (WebRTC Camera Stream)
+  const startCamera = async () => {
+    setIsCameraActive(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (err) {
+      console.warn("Camera stream error, falling back to file input", err);
+      // Fallback: trigger file input click
+      const fileInput = document.getElementById("visitor-photo-file-fallback");
+      if (fileInput) fileInput.click();
+      setIsCameraActive(false);
+    }
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    canvas.width = 400;
+    canvas.height = 300;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+    setPhotoBase64(dataUrl);
+    stopCamera();
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setIsCameraActive(false);
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      // Compress in canvas
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxDim = 400;
+        let w = img.width;
+        let h = img.height;
+        if (w > h) {
+          if (w > maxDim) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        } else {
+          if (h > maxDim) { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        setPhotoBase64(canvas.toDataURL("image/jpeg", 0.7));
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleWalkinSubmit = async (e) => {
     e.preventDefault();
     if (!selectedFlatId || !visitorName.trim()) {
@@ -80,6 +158,7 @@ export default function SecurityGuardMainScreen() {
         visitor_category: visitorCategory,
         company_brand_name: companyBrand.trim() || undefined,
         vehicle_registration_number: vehicleReg.trim() || undefined,
+        visitor_photo_url: photoBase64,
       }),
     });
 
@@ -87,11 +166,12 @@ export default function SecurityGuardMainScreen() {
     if (res.ok && res.data?.success) {
       setLastLoggedVisit(res.data.data);
       setStatusMessage({ text: "Request sent to resident! Awaiting approval...", type: "info" });
-      // Clear form
+      // Reset form
       setVisitorName("");
       setVisitorPhone("");
       setVehicleReg("");
       setCompanyBrand("");
+      setPhotoBase64(null);
     } else {
       setStatusMessage({ text: res.data?.message || "Failed to record entry.", type: "error" });
     }
@@ -134,8 +214,29 @@ export default function SecurityGuardMainScreen() {
     window.location.href = "/login";
   };
 
+  // Filter flats based on search
+  const filteredFlats = flats.filter((f) => {
+    const query = searchQuery.toLowerCase();
+    const flatStr = `${f.wing_name}-${f.flat_number}`.toLowerCase();
+    const nameStr = (f.resident_name || "").toLowerCase();
+    const phoneStr = (f.resident_phone || "").toLowerCase();
+    return flatStr.includes(query) || nameStr.includes(query) || phoneStr.includes(query);
+  });
+
+  const selectedFlatObject = flats.find((f) => f.flat_id === parseInt(selectedFlatId));
+
   return (
     <div className="min-h-screen bg-slate-900 text-white flex flex-col max-w-md mx-auto select-none">
+      {/* Hidden fallback file input for camera */}
+      <input 
+        id="visitor-photo-file-fallback" 
+        type="file" 
+        accept="image/*" 
+        capture="environment" 
+        className="hidden" 
+        onChange={handleFileUpload} 
+      />
+
       {/* Top Bar for Security Gate */}
       <header className="p-4 bg-slate-800 border-b border-slate-700 flex items-center justify-between sticky top-0 z-20">
         <div className="flex items-center gap-2">
@@ -205,7 +306,7 @@ export default function SecurityGuardMainScreen() {
               <Clock size={16} className="text-amber-400 animate-spin" />
             </div>
             <p className="text-sm font-semibold">{lastLoggedVisit.visitor_full_name} ({lastLoggedVisit.visitor_category})</p>
-            <p className="text-xs text-slate-300 mt-0.5">Calling Flat: {lastLoggedVisit.wing_name}-{lastLoggedVisit.flat_number}</p>
+            <p className="text-xs text-slate-300 mt-0.5">Calling Flat: {lastLoggedVisit.wing_name}-{lastLoggedVisit.flat_number} {lastLoggedVisit.resident_name ? `(${lastLoggedVisit.resident_name})` : ""}</p>
           </div>
         )}
 
@@ -232,21 +333,139 @@ export default function SecurityGuardMainScreen() {
         {/* TAB 1: Walk-in Entry Form */}
         {activeTab === "walkin" && (
           <form onSubmit={handleWalkinSubmit} className="space-y-4">
+            {/* VISITOR PHOTO CAPTURE SECTION */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Select Flat / Destination</label>
-              <select
-                required
-                value={selectedFlatId}
-                onChange={(e) => setSelectedFlatId(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Visitor Photo</label>
+              {photoBase64 ? (
+                <div className="relative w-full h-44 rounded-2xl overflow-hidden border-2 border-emerald-500/50 bg-black">
+                  <img src={photoBase64} alt="Visitor" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setPhotoBase64(null)}
+                    className="absolute top-2 right-2 p-1.5 bg-black/70 hover:bg-red-600 rounded-full text-white transition-all"
+                  >
+                    <X size={16} />
+                  </button>
+                  <span className="absolute bottom-2 left-2 px-2.5 py-0.5 bg-emerald-600/90 text-[10px] font-bold rounded-md">
+                    Photo Captured
+                  </span>
+                </div>
+              ) : isCameraActive ? (
+                <div className="relative w-full h-48 rounded-2xl overflow-hidden bg-black border border-slate-700 flex flex-col items-center justify-center">
+                  <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover" />
+                  <div className="absolute bottom-2 flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={capturePhoto}
+                      className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-lg flex items-center gap-1.5"
+                    >
+                      <Camera size={16} /> Capture
+                    </button>
+                    <button
+                      type="button"
+                      onClick={stopCamera}
+                      className="px-3 py-2 bg-slate-800 text-slate-300 hover:text-white font-semibold text-xs rounded-xl"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={startCamera}
+                    className="py-3 px-3 bg-slate-800 hover:bg-slate-750 border border-dashed border-slate-600 rounded-2xl flex items-center justify-center gap-2 text-indigo-400 font-semibold text-xs transition-all active:scale-95"
+                  >
+                    <Camera size={18} /> Open Camera
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const fileInput = document.getElementById("visitor-photo-file-fallback");
+                      if (fileInput) fileInput.click();
+                    }}
+                    className="py-3 px-3 bg-slate-800 hover:bg-slate-750 border border-dashed border-slate-600 rounded-2xl flex items-center justify-center gap-2 text-slate-400 font-semibold text-xs transition-all active:scale-95"
+                  >
+                    Upload Photo
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* SEARCHABLE FLAT & RESIDENT SELECTOR */}
+            <div className="relative">
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Select Flat & Resident</label>
+              
+              <div
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-sm font-medium text-white flex items-center justify-between cursor-pointer focus:ring-2 focus:ring-indigo-500"
               >
-                <option value="">-- Choose Flat --</option>
-                {flats.map((f) => (
-                  <option key={f.flat_id} value={f.flat_id}>
-                    {f.wing_name} - {f.flat_number} {f.primary_resident_name ? `(${f.primary_resident_name})` : ""}
-                  </option>
-                ))}
-              </select>
+                {selectedFlatObject ? (
+                  <div className="text-left">
+                    <span className="font-bold text-indigo-300">{selectedFlatObject.wing_name} - {selectedFlatObject.flat_number}</span>
+                    <span className="text-slate-400 text-xs ml-2">
+                      ({selectedFlatObject.resident_name || "No registered resident"})
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-slate-400">Search flat number or resident name...</span>
+                )}
+                <ChevronDown size={18} className="text-slate-400 shrink-0" />
+              </div>
+
+              {isDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-1 bg-slate-850 border border-slate-700 rounded-2xl shadow-2xl z-30 max-h-60 overflow-hidden flex flex-col">
+                  <div className="p-2 border-b border-slate-700 bg-slate-900 sticky top-0">
+                    <input
+                      type="text"
+                      autoFocus
+                      placeholder="Type flat or resident name..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="overflow-y-auto flex-1 divide-y divide-slate-800">
+                    {filteredFlats.length === 0 ? (
+                      <div className="p-4 text-center text-xs text-slate-500">No matching flat found.</div>
+                    ) : (
+                      filteredFlats.map((f) => (
+                        <div
+                          key={f.flat_id}
+                          onClick={() => {
+                            setSelectedFlatId(f.flat_id);
+                            setIsDropdownOpen(false);
+                            setSearchQuery("");
+                          }}
+                          className={`p-3 text-xs hover:bg-slate-800 cursor-pointer flex items-center justify-between transition-colors ${
+                            selectedFlatId === f.flat_id ? "bg-indigo-950/40 text-indigo-300" : ""
+                          }`}
+                        >
+                          <div>
+                            <p className="font-bold text-white text-sm">
+                              {f.wing_name} - {f.flat_number}
+                            </p>
+                            <p className="text-slate-400 flex items-center gap-1 mt-0.5">
+                              <User size={12} className="text-indigo-400" />
+                              <span className="font-semibold text-slate-300">{f.resident_name || "Vacant / No Resident"}</span>
+                              {f.resident_type && (
+                                <span className="text-[10px] text-slate-500 uppercase ml-1">({f.resident_type})</span>
+                              )}
+                            </p>
+                          </div>
+                          {f.resident_phone && (
+                            <span className="text-[11px] text-slate-400 flex items-center gap-1 shrink-0">
+                              <Phone size={11} className="text-emerald-400" /> {f.resident_phone}
+                            </span>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -375,12 +594,21 @@ export default function SecurityGuardMainScreen() {
             ) : (
               activeVisitors.map((v) => (
                 <div key={v.visit_log_id} className="p-3.5 bg-slate-800 border border-slate-700 rounded-2xl flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-white">{v.visitor_full_name}</p>
-                    <p className="text-xs text-indigo-400 font-semibold">{v.wing_name} - {v.flat_number} • <span className="text-slate-400">{v.visitor_category}</span></p>
-                    {v.vehicle_registration_number && (
-                      <p className="text-[10px] text-slate-400 mt-0.5">Veh: {v.vehicle_registration_number}</p>
+                  <div className="flex items-center gap-3">
+                    {v.visitor_photo_url ? (
+                      <img src={v.visitor_photo_url} alt="Visitor" className="w-12 h-12 rounded-xl object-cover border border-slate-600 shrink-0" />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl bg-slate-700 flex items-center justify-center text-slate-400 shrink-0">
+                        <User size={20} />
+                      </div>
                     )}
+                    <div>
+                      <p className="text-sm font-bold text-white">{v.visitor_full_name}</p>
+                      <p className="text-xs text-indigo-400 font-semibold">{v.wing_name} - {v.flat_number} {v.resident_name ? `(${v.resident_name})` : ""} • <span className="text-slate-400">{v.visitor_category}</span></p>
+                      {v.vehicle_registration_number && (
+                        <p className="text-[10px] text-slate-400 mt-0.5">Veh: {v.vehicle_registration_number}</p>
+                      )}
+                    </div>
                   </div>
                   <button
                     onClick={() => handleCheckout(v.visit_log_id)}

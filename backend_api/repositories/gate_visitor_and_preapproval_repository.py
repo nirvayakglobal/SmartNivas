@@ -5,6 +5,7 @@ Executes ACID SQL operations for:
 - Pre-approval passcode generation and redemption
 - Live inside-campus visitor roster and checkout
 - Resident pending visitor approval decision (Allow/Deny/Leave at Gate)
+- Flat & resident lookup for guard directory
 """
 
 from typing import Any, Dict, List, Optional
@@ -20,6 +21,27 @@ class GateVisitorAndPreapprovalRepository:
     Repository for gate security visitor management and resident pre-approvals.
     Adheres to Single Responsibility Principle.
     """
+
+    def get_flats_with_residents_for_society(self, society_id: int) -> List[Dict[str, Any]]:
+        """
+        Retrieves all flats for a society joined with primary resident details.
+        """
+        with database_read_scope() as cursor:
+            sql = """
+                SELECT f.flat_id, f.flat_number, f.floor_number, f.occupancy_status,
+                       w.wing_name,
+                       u.user_id AS resident_user_id,
+                       u.full_name AS resident_name,
+                       u.phone_number AS resident_phone,
+                       u.resident_type
+                FROM flats f
+                JOIN wings w ON f.wing_id = w.wing_id
+                LEFT JOIN users u ON f.flat_id = u.flat_id AND u.user_role = 'RESIDENT'
+                WHERE f.society_id = %s
+                ORDER BY w.wing_name ASC, CAST(f.flat_number AS UNSIGNED) ASC
+            """
+            cursor.execute(sql, (society_id,))
+            return cursor.fetchall()
 
     def create_walkin_visit_log(
         self,
@@ -87,10 +109,12 @@ class GateVisitorAndPreapprovalRepository:
     def get_visit_log_by_id(self, visit_log_id: int) -> Optional[Dict[str, Any]]:
         with database_read_scope() as cursor:
             sql = """
-                SELECT vl.*, f.flat_number, w.wing_name
+                SELECT vl.*, f.flat_number, w.wing_name,
+                       u.full_name AS resident_name, u.phone_number AS resident_phone
                 FROM visit_logs vl
                 JOIN flats f ON vl.flat_id = f.flat_id
                 JOIN wings w ON f.wing_id = w.wing_id
+                LEFT JOIN users u ON f.flat_id = u.flat_id AND u.user_role = 'RESIDENT'
                 WHERE vl.visit_log_id = %s
             """
             cursor.execute(sql, (visit_log_id,))
@@ -234,10 +258,12 @@ class GateVisitorAndPreapprovalRepository:
     def get_pending_approvals_for_flat(self, flat_id: int) -> List[Dict[str, Any]]:
         with database_read_scope() as cursor:
             sql = """
-                SELECT vl.*, f.flat_number, w.wing_name
+                SELECT vl.*, f.flat_number, w.wing_name,
+                       u.full_name AS resident_name
                 FROM visit_logs vl
                 JOIN flats f ON vl.flat_id = f.flat_id
                 JOIN wings w ON f.wing_id = w.wing_id
+                LEFT JOIN users u ON f.flat_id = u.flat_id AND u.user_role = 'RESIDENT'
                 WHERE vl.flat_id = %s AND vl.approval_status = 'PENDING'
                 ORDER BY vl.created_at DESC
             """
@@ -247,10 +273,12 @@ class GateVisitorAndPreapprovalRepository:
     def get_active_campus_visitors(self, society_id: int) -> List[Dict[str, Any]]:
         with database_read_scope() as cursor:
             sql = """
-                SELECT vl.*, f.flat_number, w.wing_name
+                SELECT vl.*, f.flat_number, w.wing_name,
+                       u.full_name AS resident_name, u.phone_number AS resident_phone
                 FROM visit_logs vl
                 JOIN flats f ON vl.flat_id = f.flat_id
                 JOIN wings w ON f.wing_id = w.wing_id
+                LEFT JOIN users u ON f.flat_id = u.flat_id AND u.user_role = 'RESIDENT'
                 WHERE vl.society_id = %s
                   AND vl.entry_timestamp IS NOT NULL
                   AND vl.exit_timestamp IS NULL
