@@ -138,8 +138,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
 
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1], // Square 1:1 face crop
+      allowsEditing: false,
       quality: 0.6,
       base64: true,
     });
@@ -152,8 +151,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
   const handlePickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
+      allowsEditing: false,
       quality: 0.6,
       base64: true,
     });
