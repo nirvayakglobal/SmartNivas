@@ -1,0 +1,70 @@
+import React, { useState, useEffect } from "react";
+import { StatusBar } from "expo-status-bar";
+import { StyleSheet, View, ActivityIndicator } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import MobileLoginPage from "./src/screens/auth/MobileLoginPage";
+import SecurityGuardMainScreen from "./src/screens/guard/SecurityGuardMainScreen";
+import ResidentMemberHomeScreen from "./src/screens/member/ResidentMemberHomeScreen";
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  useEffect(() => {
+    checkSavedUser();
+  }, []);
+
+  const checkSavedUser = async () => {
+    try {
+      const userJson = await AsyncStorage.getItem("smartnivas_mobile_user");
+      if (userJson) {
+        setCurrentUser(JSON.parse(userJson));
+      }
+    } catch (e) {
+      console.warn("Failed to load user session", e);
+    } finally {
+      setIsInitializing(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await AsyncStorage.removeItem("smartnivas_mobile_token");
+    await AsyncStorage.removeItem("smartnivas_mobile_user");
+    setCurrentUser(null);
+  };
+
+  if (isInitializing) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#4f46e5" />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style="auto" />
+      {!currentUser ? (
+        <MobileLoginPage onLoginSuccess={(user) => setCurrentUser(user)} />
+      ) : currentUser.user_role === "GUARD" ? (
+        <SecurityGuardMainScreen onLogout={handleLogout} currentUser={currentUser} />
+      ) : (
+        <ResidentMemberHomeScreen onLogout={handleLogout} currentUser={currentUser} />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#0f172a",
+  },
+  centerContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#0f172a",
+  },
+});

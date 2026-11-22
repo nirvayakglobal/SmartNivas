@@ -1,30 +1,33 @@
 /**
- * Smart Nivas Mobile API Client
- * Centralized fetch wrapper handling JWT authentication and error states.
+ * Smart Nivas React Native API Client
+ * Centralized fetch client for Android & iOS communicating with Flask backend.
  */
 
-const getAuthToken = () => localStorage.getItem("smartnivas_mobile_token");
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// Default local Wi-Fi development host
+export const BASE_API_URL = "http://192.168.1.22:5000";
 
 export async function mobileApiRequest(endpoint, options = {}) {
-  const token = getAuthToken();
-  const headers = {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...options.headers,
-  };
+  try {
+    const token = await AsyncStorage.getItem("smartnivas_mobile_token");
+    const url = endpoint.startsWith("http") ? endpoint : `${BASE_API_URL}${endpoint}`;
 
-  const response = await fetch(endpoint, {
-    ...options,
-    headers,
-  });
+    const headers = {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    };
 
-  const data = await response.json().catch(() => null);
+    const response = await fetch(url, {
+      ...options,
+      headers,
+    });
 
-  if (response.status === 401) {
-    localStorage.removeItem("smartnivas_mobile_token");
-    localStorage.removeItem("smartnivas_mobile_user");
-    window.location.href = "/login";
+    const data = await response.json().catch(() => null);
+    return { ok: response.ok, status: response.status, data };
+  } catch (err) {
+    console.error("API Request Error:", err);
+    return { ok: false, status: 0, data: null, error: err.message };
   }
-
-  return { ok: response.ok, status: response.status, data };
 }
