@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Mobile phone ergonomics: prevent pull-to-refresh and selection glitches */
+html, body {
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
+  height: 100%;
+}
+
+#root {
+  min-height: 100%;
+}

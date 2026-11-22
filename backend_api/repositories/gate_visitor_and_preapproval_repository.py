@@ -1,0 +1,294 @@
+"""
+Gate Visitor and Pre-approval Data Access Repository for Smart Nivas
+Executes ACID SQL operations for:
+- Walk-in visitor creation and status checks
+- Pre-approval passcode generation and redemption
+- Live inside-campus visitor roster and checkout
+- Resident pending visitor approval decision (Allow/Deny/Leave at Gate)
+"""
+
+from typing import Any, Dict, List, Optional
+from datetime import datetime
+from backend_api.database.mysql_connection_pool_manager import (
+    database_transaction_scope,
+    database_read_scope,
+)
+
+
+class GateVisitorAndPreapprovalRepository:
+    """
+    Repository for gate security visitor management and resident pre-approvals.
+    Adheres to Single Responsibility Principle.
+    """
+
+    def create_walkin_visit_log(
+        self,
+        society_id: int,
+        flat_id: int,
+        entry_guard_user_id: int,
+        visitor_full_name: str,
+        visitor_phone_number: str,
+        visitor_category: str,
+        company_brand_name: Optional[str] = None,
+        vehicle_registration_number: Optional[str] = None,
+        visitor_photo_url: Optional[str] = None,
+        entry_gate_id: Optional[int] = None,
+    ) -> int:
+        """
+        Inserts a new walk-in visit log in PENDING status.
+        Also updates or inserts into society_visitors cache.
+        """
+        with database_transaction_scope() as cursor:
+            # Cache or update visitor profile
+            upsert_visitor_sql = """
+                INSERT INTO society_visitors (society_id, visitor_phone_number, visitor_full_name, latest_photo_url)
+                VALUES (%s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    visitor_full_name = VALUES(visitor_full_name),
+                    latest_photo_url = COALESCE(VALUES(latest_photo_url), latest_photo_url)
+            """
+            cursor.execute(
+                upsert_visitor_sql,
+                (society_id, visitor_phone_number, visitor_full_name, visitor_photo_url),
+            )
+
+            # Insert visit log
+            insert_log_sql = """
+                INSERT INTO visit_logs (
+                    society_id, flat_id, entry_gate_id, entry_guard_user_id,
+                    visitor_full_name, visitor_phone_number, visitor_category,
+                    company_brand_name, vehicle_registration_number, visitor_photo_url,
+                    approval_status, entry_timestamp
+                ) VALUES (
+                    %s, %s, %s, %s,
+                    %s, %s, %s,
+                    %s, %s, %s,
+                    'PENDING', NULL
+                )
+            """
+            cursor.execute(
+                insert_log_sql,
+                (
+                    society_id,
+                    flat_id,
+                    entry_gate_id,
+                    entry_guard_user_id,
+                    visitor_full_name,
+                    visitor_phone_number,
+                    visitor_category,
+                    company_brand_name,
+                    vehicle_registration_number,
+                    visitor_photo_url,
+                ),
+            )
+            visit_log_id: int = cursor.lastrowid
+            return visit_log_id
+
+    def get_visit_log_by_id(self, visit_log_id: int) -> Optional[Dict[str, Any]]:
+        with database_read_scope() as cursor:
+            sql = """
+                SELECT vl.*, f.flat_number, w.wing_name
+                FROM visit_logs vl
+                JOIN flats f ON vl.flat_id = f.flat_id
+                JOIN wings w ON f.wing_id = w.wing_id
+                WHERE vl.visit_log_id = %s
+            """
+            cursor.execute(sql, (visit_log_id,))
+            return cursor.fetchone()
+
+    def update_visit_approval_status(
+        self,
+        visit_log_id: int,
+        status: str,
+        decided_by_resident_user_id: int,
+        parcel_otp: Optional[str] = None,
+    ) -> bool:
+        """
+        Updates the approval status (APPROVED, DENIED, LEAVE_AT_GATE).
+        If APPROVED, sets entry_timestamp to CURRENT_TIMESTAMP.
+        """
+        with database_transaction_scope() as cursor:
+            if status == "APPROVED":
+                sql = """
+                    UPDATE visit_logs
+                    SET approval_status = %s,
+                        decided_by_resident_user_id = %s,
+                        entry_timestamp = CURRENT_TIMESTAMP
+                    WHERE visit_log_id = %s AND approval_status = 'PENDING'
+                """
+                cursor.execute(sql, (status, decided_by_resident_user_id, visit_log_id))
+            elif status == "LEAVE_AT_GATE":
+                sql = """
+                    UPDATE visit_logs
+                    SET approval_status = %s,
+                        decided_by_resident_user_id = %s,
+                        parcel_pickup_otp = %s
+                    WHERE visit_log_id = %s AND approval_status = 'PENDING'
+                """
+                cursor.execute(sql, (status, decided_by_resident_user_id, parcel_otp, visit_log_id))
+            else:
+                sql = """
+                    UPDATE visit_logs
+                    SET approval_status = %s,
+                        decided_by_resident_user_id = %s
+                    WHERE visit_log_id = %s AND approval_status = 'PENDING'
+                """
+                cursor.execute(sql, (status, decided_by_resident_user_id, visit_log_id))
+            return cursor.rowcount > 0
+
+    def verify_and_consume_preapproval_passcode(
+        self,
+        society_id: int,
+        passcode: str,
+        guard_user_id: int,
+        entry_gate_id: Optional[int] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Verifies 6-digit passcode, checks validity window, and registers entry.
+        """
+        with database_transaction_scope() as cursor:
+            check_sql = """
+                SELECT p.*, f.flat_number, w.wing_name
+                FROM pre_approvals p
+                JOIN flats f ON p.flat_id = f.flat_id
+                JOIN wings w ON f.wing_id = w.wing_id
+                WHERE p.society_id = %s
+                  AND p.six_digit_passcode = %s
+                  AND p.is_passcode_consumed = FALSE
+                  AND NOW() BETWEEN p.valid_from_datetime AND p.valid_until_datetime
+                FOR UPDATE
+            """
+            cursor.execute(check_sql, (society_id, passcode))
+            preapproval = cursor.fetchone()
+            if not preapproval:
+                return None
+
+            cursor.execute(
+                "UPDATE pre_approvals SET is_passcode_consumed = TRUE WHERE pre_approval_id = %s",
+                (preapproval["pre_approval_id"],),
+            )
+
+            insert_visit_sql = """
+                INSERT INTO visit_logs (
+                    society_id, flat_id, entry_gate_id, entry_guard_user_id,
+                    visitor_full_name, visitor_phone_number, visitor_category,
+                    company_brand_name, approval_status, entry_timestamp
+                ) VALUES (
+                    %s, %s, %s, %s,
+                    %s, '', %s,
+                    %s, 'AUTO_PREAPPROVED', CURRENT_TIMESTAMP
+                )
+            """
+            cursor.execute(
+                insert_visit_sql,
+                (
+                    society_id,
+                    preapproval["flat_id"],
+                    entry_gate_id,
+                    guard_user_id,
+                    preapproval["expected_visitor_name"],
+                    preapproval["visitor_category"],
+                    preapproval.get("company_brand_name"),
+                ),
+            )
+            visit_log_id = cursor.lastrowid
+            preapproval["visit_log_id"] = visit_log_id
+            return preapproval
+
+    def create_pre_approval(
+        self,
+        society_id: int,
+        flat_id: int,
+        resident_user_id: int,
+        expected_visitor_name: str,
+        visitor_category: str,
+        six_digit_passcode: str,
+        valid_from: datetime,
+        valid_until: datetime,
+        company_brand_name: Optional[str] = None,
+    ) -> int:
+        with database_transaction_scope() as cursor:
+            sql = """
+                INSERT INTO pre_approvals (
+                    society_id, flat_id, created_by_resident_user_id,
+                    expected_visitor_name, visitor_category, company_brand_name,
+                    six_digit_passcode, valid_from_datetime, valid_until_datetime
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            cursor.execute(
+                sql,
+                (
+                    society_id,
+                    flat_id,
+                    resident_user_id,
+                    expected_visitor_name,
+                    visitor_category,
+                    company_brand_name,
+                    six_digit_passcode,
+                    valid_from,
+                    valid_until,
+                ),
+            )
+            return cursor.lastrowid
+
+    def get_pending_approvals_for_flat(self, flat_id: int) -> List[Dict[str, Any]]:
+        with database_read_scope() as cursor:
+            sql = """
+                SELECT vl.*, f.flat_number, w.wing_name
+                FROM visit_logs vl
+                JOIN flats f ON vl.flat_id = f.flat_id
+                JOIN wings w ON f.wing_id = w.wing_id
+                WHERE vl.flat_id = %s AND vl.approval_status = 'PENDING'
+                ORDER BY vl.created_at DESC
+            """
+            cursor.execute(sql, (flat_id,))
+            return cursor.fetchall()
+
+    def get_active_campus_visitors(self, society_id: int) -> List[Dict[str, Any]]:
+        with database_read_scope() as cursor:
+            sql = """
+                SELECT vl.*, f.flat_number, w.wing_name
+                FROM visit_logs vl
+                JOIN flats f ON vl.flat_id = f.flat_id
+                JOIN wings w ON f.wing_id = w.wing_id
+                WHERE vl.society_id = %s
+                  AND vl.entry_timestamp IS NOT NULL
+                  AND vl.exit_timestamp IS NULL
+                ORDER BY vl.entry_timestamp DESC
+            """
+            cursor.execute(sql, (society_id,))
+            return cursor.fetchall()
+
+    def checkout_visitor(self, visit_log_id: int, guard_user_id: int) -> bool:
+        with database_transaction_scope() as cursor:
+            sql = """
+                UPDATE visit_logs
+                SET exit_timestamp = CURRENT_TIMESTAMP,
+                    exit_guard_user_id = %s
+                WHERE visit_log_id = %s AND exit_timestamp IS NULL
+            """
+            cursor.execute(sql, (guard_user_id, visit_log_id))
+            return cursor.rowcount > 0
+
+    def get_flat_visit_history(self, flat_id: int, limit: int = 50) -> List[Dict[str, Any]]:
+        with database_read_scope() as cursor:
+            sql = """
+                SELECT vl.*
+                FROM visit_logs vl
+                WHERE vl.flat_id = %s
+                ORDER BY vl.created_at DESC
+                LIMIT %s
+            """
+            cursor.execute(sql, (flat_id, limit))
+            return cursor.fetchall()
+
+    def get_resident_preapprovals(self, flat_id: int) -> List[Dict[str, Any]]:
+        with database_read_scope() as cursor:
+            sql = """
+                SELECT * FROM pre_approvals
+                WHERE flat_id = %s
+                ORDER BY created_at DESC
+                LIMIT 30
+            """
+            cursor.execute(sql, (flat_id,))
+            return cursor.fetchall()
