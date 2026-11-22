@@ -32,18 +32,28 @@ export default function MobileLoginPage() {
         return;
       }
 
-      const { jwt_token, authenticated_user } = res.data.data;
-      localStorage.setItem("smartnivas_mobile_token", jwt_token);
-      localStorage.setItem("smartnivas_mobile_user", JSON.stringify(authenticated_user));
+      // Support both access_token / jwt_token and user / authenticated_user formats
+      const token = res.data.data.access_token || res.data.data.jwt_token;
+      const user = res.data.data.user || res.data.data.authenticated_user;
+
+      if (!token || !user) {
+        setErrorMessage("Invalid response format received from server.");
+        setLoading(false);
+        return;
+      }
+
+      localStorage.setItem("smartnivas_mobile_token", token);
+      localStorage.setItem("smartnivas_mobile_user", JSON.stringify(user));
 
       // Route based on role
-      if (authenticated_user.user_role === "GUARD") {
+      if (user.user_role === "GUARD") {
         navigate("/guard");
       } else {
         navigate("/member");
       }
     } catch (err) {
-      setErrorMessage("Network error connecting to Smart Nivas server.");
+      console.error("Login catch error:", err);
+      setErrorMessage(err?.message || "Network error connecting to Smart Nivas server.");
     } finally {
       setLoading(false);
     }
