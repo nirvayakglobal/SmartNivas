@@ -203,6 +203,60 @@ export default function ResidentMemberHomeScreen() {
               </button>
             </div>
 
+            {/* Recent Activity & Visitor Logs on Home Screen */}
+            <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Visitors at Flat</span>
+                <button 
+                  onClick={() => setActiveTab("history")} 
+                  className="text-[11px] font-bold text-indigo-600 hover:underline"
+                >
+                  View All
+                </button>
+              </div>
+
+              {history.visits && history.visits.length > 0 ? (
+                <div className="divide-y divide-slate-100">
+                  {history.visits.slice(0, 4).map((visit) => (
+                    <div key={visit.visit_log_id} className="py-2.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {visit.visitor_photo_url ? (
+                          <img 
+                            src={visit.visitor_photo_url} 
+                            alt={visit.visitor_full_name} 
+                            className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" 
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
+                            <User size={18} />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-800 truncate">{visit.visitor_full_name}</p>
+                          <p className="text-[11px] text-slate-400">
+                            {visit.visitor_category} • {new Date(visit.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        </div>
+                      </div>
+                      <span className={`px-2 py-0.5 text-[10px] font-extrabold rounded-md shrink-0 ${
+                        visit.approval_status === "APPROVED" || visit.approval_status === "AUTO_PREAPPROVED"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : visit.approval_status === "DENIED"
+                          ? "bg-red-50 text-red-700 border border-red-200"
+                          : "bg-amber-50 text-amber-700 border border-amber-200"
+                      }`}>
+                        {visit.approval_status === "APPROVED" ? "✓ ALLOWED" : visit.approval_status === "DENIED" ? "✕ DENIED" : visit.approval_status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-6 text-center text-xs text-slate-400">
+                  No recent visitor activity for this flat.
+                </div>
+              )}
+            </div>
+
             {/* Society Notices */}
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
               <div className="flex items-center justify-between mb-3">

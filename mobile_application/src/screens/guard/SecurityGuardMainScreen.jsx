@@ -49,6 +49,26 @@ export default function SecurityGuardMainScreen() {
         if (updated.approval_status !== "PENDING") {
           setLastLoggedVisit(updated);
           fetchActiveVisitors();
+
+          // If APPROVED, clear the selection and form so guard is ready for the next visitor
+          if (updated.approval_status === "APPROVED" || updated.approval_status === "LEAVE_AT_GATE") {
+            setSelectedFlatId("");
+            setVisitorName("");
+            setVisitorPhone("");
+            setVehicleReg("");
+            setCompanyBrand("");
+            setPhotoBase64(null);
+            setStatusMessage({ 
+              text: `Entry APPROVED for ${updated.visitor_full_name}! Form cleared.`, 
+              type: "success" 
+            });
+          } else if (updated.approval_status === "DENIED") {
+            // Keep the entered data and selection so the guard can edit or retry
+            setStatusMessage({ 
+              text: `Entry DENIED for ${updated.visitor_full_name}. Details retained.`, 
+              type: "error" 
+            });
+          }
         }
       }
     }, 2500);
@@ -170,11 +190,9 @@ export default function SecurityGuardMainScreen() {
     if (res.ok && res.data?.success) {
       setLastLoggedVisit(res.data.data);
       setStatusMessage({ text: "Request sent to resident! Awaiting approval...", type: "info" });
-      setVisitorName("");
-      setVisitorPhone("");
-      setVehicleReg("");
-      setCompanyBrand("");
-      setPhotoBase64(null);
+      // Keep selectedFlatId and form fields populated while pending.
+      // If approved, the useEffect polling listener will automatically clear the selection.
+      // If denied, they remain so the guard doesn't have to re-type.
     } else {
       setStatusMessage({ text: res.data?.message || "Failed to record entry.", type: "error" });
     }
