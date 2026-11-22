@@ -128,4 +128,10 @@ def create_security_guard_gate_blueprint(
         flats = service.get_flats_directory(user.society_id)
         return jsonify({"success": True, "data": flats}), 200
 
+    @guard_blueprint.route("/flat-past-visitors/<int:flat_id>", methods=["GET"])
+    @require_jwt_authentication
+    def handle_flat_past_visitors(flat_id: int):
+        past_visitors = service.get_past_visitors_for_flat(flat_id)
+        return jsonify({"success": True, "data": past_visitors}), 200
+
     return guard_blueprint

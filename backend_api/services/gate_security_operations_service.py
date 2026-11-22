@@ -38,6 +38,9 @@ class GateSecurityOperationsService:
     def get_flats_directory(self, society_id: int) -> List[Dict[str, Any]]:
         return self.gate_repository.get_flats_with_residents_for_society(society_id)
 
+    def get_past_visitors_for_flat(self, flat_id: int) -> List[Dict[str, Any]]:
+        return self.gate_repository.get_frequent_past_visitors_for_flat(flat_id)
+
     def register_walkin_visitor(
         self,
         society_id: int,

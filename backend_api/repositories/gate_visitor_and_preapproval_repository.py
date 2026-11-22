@@ -43,6 +43,25 @@ class GateVisitorAndPreapprovalRepository:
             cursor.execute(sql, (society_id,))
             return cursor.fetchall()
 
+    def get_frequent_past_visitors_for_flat(self, flat_id: int, limit: int = 6) -> List[Dict[str, Any]]:
+        """
+        Retrieves recent distinct past visitors for a flat so guards can 1-tap re-select them.
+        """
+        with database_read_scope() as cursor:
+            sql = """
+                SELECT visitor_full_name, visitor_phone_number, visitor_category,
+                       company_brand_name, vehicle_registration_number, visitor_photo_url,
+                       MAX(created_at) as last_seen
+                FROM visit_logs
+                WHERE flat_id = %s
+                GROUP BY visitor_full_name, visitor_phone_number, visitor_category,
+                         company_brand_name, vehicle_registration_number, visitor_photo_url
+                ORDER BY last_seen DESC
+                LIMIT %s
+            """
+            cursor.execute(sql, (flat_id, limit))
+            return cursor.fetchall()
+
     def create_walkin_visit_log(
         self,
         society_id: int,
@@ -285,6 +304,25 @@ class GateVisitorAndPreapprovalRepository:
                 ORDER BY vl.entry_timestamp DESC
             """
             cursor.execute(sql, (society_id,))
+            return cursor.fetchall()
+
+    def get_frequent_past_visitors_for_flat(self, flat_id: int, limit: int = 6) -> List[Dict[str, Any]]:
+        """
+        Retrieves recent distinct past visitors for a flat so guards can 1-tap re-select them.
+        """
+        with database_read_scope() as cursor:
+            sql = """
+                SELECT visitor_full_name, visitor_phone_number, visitor_category,
+                       company_brand_name, vehicle_registration_number, visitor_photo_url,
+                       MAX(created_at) as last_seen
+                FROM visit_logs
+                WHERE flat_id = %s
+                GROUP BY visitor_full_name, visitor_phone_number, visitor_category,
+                         company_brand_name, vehicle_registration_number, visitor_photo_url
+                ORDER BY last_seen DESC
+                LIMIT %s
+            """
+            cursor.execute(sql, (flat_id, limit))
             return cursor.fetchall()
 
     def checkout_visitor(self, visit_log_id: int, guard_user_id: int) -> bool:

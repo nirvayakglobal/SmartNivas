@@ -26,6 +26,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
 
   // Form state
   const [selectedFlat, setSelectedFlat] = useState(null);
+  const [flatPastVisitors, setFlatPastVisitors] = useState([]);
   const [isFlatModalOpen, setIsFlatModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [visitorName, setVisitorName] = useState("");
@@ -62,6 +63,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
           if (updated.approval_status === "APPROVED" || updated.approval_status === "LEAVE_AT_GATE") {
             // Clear form on approval
             setSelectedFlat(null);
+            setFlatPastVisitors([]);
             setVisitorName("");
             setVisitorPhone("");
             setVehicleReg("");
@@ -88,6 +90,30 @@ export default function SecurityGuardMainScreen({ onLogout }) {
     const res = await mobileApiRequest("/api/guard/flats-lookup");
     if (res.ok && res.data?.data) {
       setFlats(res.data.data);
+    }
+  };
+
+  const fetchPastVisitorsForFlat = async (flatId) => {
+    if (!flatId) {
+      setFlatPastVisitors([]);
+      return;
+    }
+    const res = await mobileApiRequest(`/api/guard/flat-past-visitors/${flatId}`);
+    if (res.ok && res.data?.data) {
+      setFlatPastVisitors(res.data.data);
+    } else {
+      setFlatPastVisitors([]);
+    }
+  };
+
+  const handleSelectPastVisitor = (pastVisitor) => {
+    setVisitorName(pastVisitor.visitor_full_name || "");
+    setVisitorPhone(pastVisitor.visitor_phone_number || "");
+    setVisitorCategory(pastVisitor.visitor_category || "GUEST");
+    setCompanyBrand(pastVisitor.company_brand_name || "");
+    setVehicleReg(pastVisitor.vehicle_registration_number || "");
+    if (pastVisitor.visitor_photo_url) {
+      setPhotoBase64(pastVisitor.visitor_photo_url);
     }
   };
 
@@ -345,6 +371,38 @@ export default function SecurityGuardMainScreen({ onLogout }) {
               <Ionicons name="chevron-down" size={18} color="#94a3b8" />
             </TouchableOpacity>
 
+            {/* FREQUENT / PAST VISITORS CHIPS (QUICK AUTOFILL) */}
+            {selectedFlat && flatPastVisitors.length > 0 && (
+              <View style={styles.pastVisitorsSection}>
+                <View style={styles.pastVisitorsHeader}>
+                  <Ionicons name="flash" size={14} color="#f59e0b" />
+                  <Text style={styles.pastVisitorsTitle}>Frequent Visitors for {selectedFlat.wing_name}-{selectedFlat.flat_number} (1-Tap AutoFill):</Text>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pastChipsRow}>
+                  {flatPastVisitors.map((pv, idx) => (
+                    <TouchableOpacity
+                      key={idx}
+                      style={styles.pastVisitorChip}
+                      onPress={() => handleSelectPastVisitor(pv)}
+                      activeOpacity={0.7}
+                    >
+                      {pv.visitor_photo_url ? (
+                        <Image source={{ uri: pv.visitor_photo_url }} style={styles.pastChipThumb} />
+                      ) : (
+                        <View style={styles.pastChipPlaceholder}>
+                          <Ionicons name="person" size={12} color="#6366f1" />
+                        </View>
+                      )}
+                      <View style={{ marginLeft: 6 }}>
+                        <Text style={styles.pastChipName}>{pv.visitor_full_name}</Text>
+                        <Text style={styles.pastChipCat}>{pv.visitor_category}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+
             {/* Visitor Name */}
             <Text style={styles.sectionLabel}>Visitor Full Name</Text>
             <TextInput
@@ -521,6 +579,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                 onPress={() => {
                   setSelectedFlat(item);
                   setIsFlatModalOpen(false);
+                  fetchPastVisitorsForFlat(item.flat_id);
                 }}
               >
                 <View style={styles.flatBadgeBox}>
@@ -800,4 +859,57 @@ const styles = StyleSheet.create({
   flatBadgeText: { color: "#a5b4fc", fontWeight: "800", fontSize: 12 },
   flatResidentText: { color: "#ffffff", fontWeight: "700", fontSize: 14 },
   flatPhoneText: { color: "#10b981", fontSize: 11, marginTop: 2 },
+  pastVisitorsSection: {
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  pastVisitorsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginBottom: 6,
+  },
+  pastVisitorsTitle: {
+    color: "#f59e0b",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  pastChipsRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingVertical: 2,
+  },
+  pastVisitorChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1e293b",
+    borderWidth: 1,
+    borderColor: "#334155",
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  pastChipThumb: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+  },
+  pastChipPlaceholder: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: "rgba(99, 102, 241, 0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pastChipName: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  pastChipCat: {
+    color: "#94a3b8",
+    fontSize: 9,
+    fontWeight: "600",
+  },
 });
