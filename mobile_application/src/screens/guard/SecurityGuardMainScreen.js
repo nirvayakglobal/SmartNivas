@@ -14,6 +14,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
 
@@ -36,9 +37,11 @@ export default function SecurityGuardMainScreen({ onLogout }) {
   const [vehicleReg, setVehicleReg] = useState("");
   const [photoBase64, setPhotoBase64] = useState(null);
 
-  // Passcode state
+  // Passcode & Scanner state
   const [passcodeInput, setPasscodeInput] = useState("");
-  const [isQRScannerActive, setIsQRScannerActive] = useState(false);
+  const [isScannerModalOpen, setIsScannerModalOpen] = useState(false);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [isScannedLocked, setIsScannedLocked] = useState(false);
 
   // Polling tracker for last pending visit
   const [lastLoggedVisit, setLastLoggedVisit] = useState(null);
@@ -214,6 +217,35 @@ export default function SecurityGuardMainScreen({ onLogout }) {
       fetchActiveVisitors();
     } else {
       setStatusMessage({ text: res.data?.message || "Invalid or expired passcode.", type: "error" });
+    }
+  };
+
+  const handleOpenScanner = async () => {
+    if (!cameraPermission?.granted) {
+      const permission = await requestCameraPermission();
+      if (!permission.granted) {
+        Alert.alert(
+          "Camera Permission Required",
+          "Please grant camera access to scan visitor QR passes."
+        );
+        return;
+      }
+    }
+    setIsScannedLocked(false);
+    setIsScannerModalOpen(true);
+  };
+
+  const handleBarCodeScanned = ({ data }) => {
+    if (isScannedLocked) return;
+    setIsScannedLocked(true);
+    setIsScannerModalOpen(false);
+
+    if (data) {
+      // Find 6 digit passcode in scanned content (handles raw '123456' or URLs/text containing passcode)
+      const cleaned = String(data).trim();
+      const match = cleaned.match(/\b\d{6}\b/);
+      const code = match ? match[0] : cleaned;
+      handlePasscodeVerify(code);
     }
   };
 
@@ -504,23 +536,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
             {/* Quick QR Scan Action Button */}
             <TouchableOpacity
               style={styles.openScannerButton}
-              onPress={() => {
-                Alert.prompt
-                  ? Alert.prompt(
-                      "Scan QR Pass",
-                      "Point scanner or enter 6-digit code decoded from QR:",
-                      [
-                        { text: "Cancel", style: "cancel" },
-                        {
-                          text: "Verify",
-                          onPress: (val) => {
-                            if (val) handlePasscodeVerify(val);
-                          },
-                        },
-                      ]
-                    )
-                  : Alert.alert("QR Scanner", "Enter the 6-digit passcode from the visitor's WhatsApp pass below.");
-              }}
+              onPress={handleOpenScanner}
               activeOpacity={0.8}
             >
               <Ionicons name="qr-code-outline" size={24} color="#ffffff" />
@@ -646,6 +662,14 @@ export default function SecurityGuardMainScreen({ onLogout }) {
               <TouchableOpacity
                 style={styles.flatRow}
                 onPress={() => {
+                  // If changing flat, clear previously filled visitor details to avoid wrong flat association
+                  if (selectedFlat?.flat_id !== item.flat_id) {
+                    setVisitorName("");
+                    setVisitorPhone("");
+                    setVehicleReg("");
+                    setCompanyBrand("");
+                    setPhotoBase64(null);
+                  }
                   setSelectedFlat(item);
                   setIsFlatModalOpen(false);
                   fetchPastVisitorsForFlat(item.flat_id);
@@ -664,6 +688,46 @@ export default function SecurityGuardMainScreen({ onLogout }) {
               </TouchableOpacity>
             )}
           />
+        </SafeAreaView>
+      </Modal>
+
+      {/* Full-Screen Camera QR Scanner Modal */}
+      <Modal visible={isScannerModalOpen} animationType="slide" onRequestClose={() => setIsScannerModalOpen(false)}>
+        <SafeAreaView style={styles.scannerModalContainer}>
+          <View style={styles.scannerHeader}>
+            <TouchableOpacity
+              onPress={() => setIsScannerModalOpen(false)}
+              style={styles.scannerCloseButton}
+            >
+              <Ionicons name="close" size={24} color="#ffffff" />
+            </TouchableOpacity>
+            <Text style={styles.scannerHeaderTitle}>Scan Visitor WhatsApp QR</Text>
+            <View style={{ width: 40 }} />
+          </View>
+
+          <View style={styles.scannerCameraWrapper}>
+            <CameraView
+              style={StyleSheet.absoluteFillObject}
+              facing="back"
+              barcodeScannerSettings={{
+                barcodeTypes: ["qr"],
+              }}
+              onBarcodeScanned={isScannedLocked ? undefined : handleBarCodeScanned}
+            />
+
+            {/* Visual Guide Box */}
+            <View style={styles.scannerOverlay}>
+              <View style={styles.scannerTargetBox}>
+                <View style={[styles.cornerBorder, styles.cornerTL]} />
+                <View style={[styles.cornerBorder, styles.cornerTR]} />
+                <View style={[styles.cornerBorder, styles.cornerBL]} />
+                <View style={[styles.cornerBorder, styles.cornerBR]} />
+              </View>
+              <Text style={styles.scannerPromptText}>
+                Align the guest's WhatsApp QR pass within the frame
+              </Text>
+            </View>
+          </View>
         </SafeAreaView>
       </Modal>
     </SafeAreaView>
@@ -1051,5 +1115,94 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.8,
+  },
+  scannerModalContainer: {
+    flex: 1,
+    backgroundColor: "#000000",
+  },
+  scannerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    backgroundColor: "#0f172a",
+    zIndex: 10,
+  },
+  scannerCloseButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scannerHeaderTitle: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  scannerCameraWrapper: {
+    flex: 1,
+    position: "relative",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  scannerOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+  },
+  scannerTargetBox: {
+    width: 250,
+    height: 250,
+    borderRadius: 20,
+    position: "relative",
+  },
+  cornerBorder: {
+    position: "absolute",
+    width: 32,
+    height: 32,
+    borderColor: "#4f46e5",
+  },
+  cornerTL: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 4,
+    borderLeftWidth: 4,
+    borderTopLeftRadius: 16,
+  },
+  cornerTR: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 4,
+    borderRightWidth: 4,
+    borderTopRightRadius: 16,
+  },
+  cornerBL: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 4,
+    borderLeftWidth: 4,
+    borderBottomLeftRadius: 16,
+  },
+  cornerBR: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 4,
+    borderRightWidth: 4,
+    borderBottomRightRadius: 16,
+  },
+  scannerPromptText: {
+    marginTop: 24,
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "center",
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
   },
 });
