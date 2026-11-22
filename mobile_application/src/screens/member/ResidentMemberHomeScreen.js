@@ -10,8 +10,12 @@ import {
   Image,
   ActivityIndicator,
   Platform,
+  Share,
+  Linking,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import QRCode from "react-native-qrcode-svg";
 import { mobileApiRequest } from "../../services/apiClient";
 
 export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
@@ -67,7 +71,10 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   };
 
   const handleCreatePreApproval = async () => {
-    if (!guestName.trim()) return;
+    if (!guestName.trim()) {
+      Alert.alert("Input Required", "Please enter the expected visitor's name.");
+      return;
+    }
 
     const res = await mobileApiRequest("/api/member/pre-approve-guest", {
       method: "POST",
@@ -82,6 +89,28 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
       setCreatedPass(res.data.data);
       setGuestName("");
       fetchHistory();
+    }
+  };
+
+  // WhatsApp and System Share
+  const handleShareOnWhatsApp = async () => {
+    if (!createdPass) return;
+    const message = `*Smart Nivas Visitor Gate Pass*\n\n` +
+      `Hello ${createdPass.visitor_name},\n` +
+      `You have been invited to Shilp Serenity!\n\n` +
+      `🔑 *Entry Passcode:* ${createdPass.passcode}\n` +
+      `Show this 6-digit passcode or QR code to the Security Guard at the gate.\n\n` +
+      `*Valid Until:* ${new Date(createdPass.valid_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}\n` +
+      `_Powered by Smart Nivas_`;
+
+    const url = `whatsapp://send?text=${encodeURIComponent(message)}`;
+    const canOpen = await Linking.canOpenURL(url).catch(() => false);
+
+    if (canOpen) {
+      await Linking.openURL(url);
+    } else {
+      // Fallback to system share sheet
+      await Share.share({ message });
     }
   };
 
@@ -178,7 +207,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                   <Ionicons name="qr-code" size={22} color="#4f46e5" />
                 </View>
                 <Text style={styles.actionCardTitle}>Pre-Approve</Text>
-                <Text style={styles.actionCardSub}>Invite guest with PIN</Text>
+                <Text style={styles.actionCardSub}>Invite guest with QR/PIN</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -272,15 +301,38 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         {/* TAB 2: Pre-Approve Guest */}
         {activeTab === "preapprove" && (
           <View style={styles.preApproveForm}>
-            <Text style={styles.formTitle}>Generate Guest Passcode</Text>
+            <Text style={styles.formTitle}>Generate Guest Passcode & QR</Text>
 
             {createdPass ? (
               <View style={styles.passcodeBadgeCard}>
-                <Text style={styles.passcodeCardHeader}>Share Passcode with {createdPass.visitor_name}</Text>
+                <Text style={styles.passcodeCardHeader}>Guest Pass for {createdPass.visitor_name}</Text>
+                
+                {/* Visual QR Code Generator */}
+                <View style={styles.qrContainer}>
+                  <QRCode
+                    value={createdPass.passcode}
+                    size={140}
+                    color="#0f172a"
+                    backgroundColor="#ffffff"
+                  />
+                </View>
+
+                {/* Big 6-Digit Passcode */}
                 <Text style={styles.passcodeBigNumber}>{createdPass.passcode}</Text>
                 <Text style={styles.passcodeExpiry}>Valid for next 12 hours</Text>
+
+                {/* WhatsApp Share Button */}
+                <TouchableOpacity
+                  style={styles.whatsappShareButton}
+                  onPress={handleShareOnWhatsApp}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="logo-whatsapp" size={18} color="#ffffff" />
+                  <Text style={styles.whatsappButtonText}>Share on WhatsApp</Text>
+                </TouchableOpacity>
+
                 <TouchableOpacity style={styles.newPassBtn} onPress={() => setCreatedPass(null)}>
-                  <Text style={styles.newPassBtnText}>Create Another Pass</Text>
+                  <Text style={styles.newPassBtnText}>+ Create Another Pass</Text>
                 </TouchableOpacity>
               </View>
             ) : null}
@@ -289,13 +341,14 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             <TextInput
               style={styles.formInput}
               placeholder="e.g. Anand Sharma"
+              placeholderTextColor="#94a3b8"
               value={guestName}
               onChangeText={setGuestName}
             />
 
             <TouchableOpacity style={styles.generateButton} onPress={handleCreatePreApproval}>
-              <Ionicons name="key" size={18} color="#ffffff" style={{ marginRight: 6 }} />
-              <Text style={styles.generateButtonText}>Generate 6-Digit Passcode</Text>
+              <Ionicons name="qr-code-outline" size={18} color="#ffffff" style={{ marginRight: 6 }} />
+              <Text style={styles.generateButtonText}>Generate Passcode & QR Pass</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -482,16 +535,9 @@ const styles = StyleSheet.create({
     paddingVertical: 1.5,
     borderRadius: 6,
   },
-  entryTypePasscodePill: {
-    backgroundColor: "#e0f2fe",
-  },
-  entryTypeWalkinPill: {
-    backgroundColor: "#ede9fe",
-  },
-  entryTypePillText: {
-    fontSize: 9,
-    fontWeight: "800",
-  },
+  entryTypePasscodePill: { backgroundColor: "#e0f2fe" },
+  entryTypeWalkinPill: { backgroundColor: "#ede9fe" },
+  entryTypePillText: { fontSize: 9, fontWeight: "800" },
   statusPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   statusPillApproved: { backgroundColor: "#ecfdf5" },
   statusPillDenied: { backgroundColor: "#fef2f2" },
@@ -507,12 +553,46 @@ const styles = StyleSheet.create({
   noticeBody: { color: "#475569", fontSize: 11, marginTop: 4 },
   preApproveForm: { backgroundColor: "#ffffff", borderRadius: 20, padding: 20, borderWidth: 1, borderColor: "#e2e8f0" },
   formTitle: { color: "#0f172a", fontSize: 16, fontWeight: "800", marginBottom: 16 },
-  passcodeBadgeCard: { backgroundColor: "#4f46e5", padding: 20, borderRadius: 20, alignItems: "center", marginBottom: 16 },
-  passcodeCardHeader: { color: "#c7d2fe", fontSize: 11, fontWeight: "700" },
-  passcodeBigNumber: { color: "#fcd34d", fontSize: 36, fontWeight: "900", letterSpacing: 8, marginVertical: 8 },
-  passcodeExpiry: { color: "#c7d2fe", fontSize: 11 },
-  newPassBtn: { marginTop: 12, backgroundColor: "rgba(255,255,255,0.2)", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  newPassBtnText: { color: "#ffffff", fontSize: 11, fontWeight: "700" },
+  passcodeBadgeCard: {
+    backgroundColor: "#4f46e5",
+    padding: 20,
+    borderRadius: 24,
+    alignItems: "center",
+    marginBottom: 20,
+    shadowColor: "#4f46e5",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  passcodeCardHeader: { color: "#c7d2fe", fontSize: 13, fontWeight: "700" },
+  qrContainer: {
+    backgroundColor: "#ffffff",
+    padding: 12,
+    borderRadius: 16,
+    marginVertical: 12,
+  },
+  passcodeBigNumber: { color: "#fcd34d", fontSize: 34, fontWeight: "900", letterSpacing: 8, marginBottom: 4 },
+  passcodeExpiry: { color: "#c7d2fe", fontSize: 11, marginBottom: 14 },
+  whatsappShareButton: {
+    backgroundColor: "#25D366",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    width: "100%",
+    height: 46,
+    borderRadius: 14,
+    shadowColor: "#25D366",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
+    marginBottom: 8,
+  },
+  whatsappButtonText: { color: "#ffffff", fontWeight: "800", fontSize: 14 },
+  newPassBtn: { marginTop: 6, paddingHorizontal: 12, paddingVertical: 6 },
+  newPassBtnText: { color: "#c7d2fe", fontSize: 12, fontWeight: "600" },
   inputLabel: { color: "#475569", fontSize: 12, fontWeight: "600", marginBottom: 6 },
   formInput: { backgroundColor: "#f8fafc", borderWidth: 1, borderColor: "#e2e8f0", height: 46, borderRadius: 12, paddingHorizontal: 12, fontSize: 14, color: "#0f172a", marginBottom: 16 },
   generateButton: { backgroundColor: "#4f46e5", height: 48, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center" },
