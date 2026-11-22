@@ -92,12 +92,21 @@ export default function SecurityGuardMainScreen() {
   const capturePhoto = () => {
     if (!videoRef.current) return;
     const video = videoRef.current;
+    const vidW = video.videoWidth || 640;
+    const vidH = video.videoHeight || 480;
+
+    // Crop to 1:1 square centered on face/visitor
+    const cropSize = Math.min(vidW, vidH);
+    const startX = (vidW - cropSize) / 2;
+    const startY = (vidH - cropSize) / 2;
+
     const canvas = document.createElement("canvas");
     canvas.width = 400;
-    canvas.height = 300;
+    canvas.height = 400;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+    ctx.drawImage(video, startX, startY, cropSize, cropSize, 0, 0, 400, 400);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
     setPhotoBase64(dataUrl);
     stopCamera();
   };
@@ -117,20 +126,17 @@ export default function SecurityGuardMainScreen() {
     reader.onload = (event) => {
       const img = new Image();
       img.onload = () => {
+        // Crop square center to prevent stretching
+        const cropSize = Math.min(img.width, img.height);
+        const startX = (img.width - cropSize) / 2;
+        const startY = (img.height - cropSize) / 2;
+
         const canvas = document.createElement("canvas");
-        const maxDim = 400;
-        let w = img.width;
-        let h = img.height;
-        if (w > h) {
-          if (w > maxDim) { h = Math.round((h * maxDim) / w); w = maxDim; }
-        } else {
-          if (h > maxDim) { h = Math.round((h * maxDim) / h); h = maxDim; }
-        }
-        canvas.width = w;
-        canvas.height = h;
+        canvas.width = 400;
+        canvas.height = 400;
         const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        setPhotoBase64(canvas.toDataURL("image/jpeg", 0.7));
+        ctx.drawImage(img, startX, startY, cropSize, cropSize, 0, 0, 400, 400);
+        setPhotoBase64(canvas.toDataURL("image/jpeg", 0.75));
       };
       img.src = event.target.result;
     };
@@ -333,29 +339,47 @@ export default function SecurityGuardMainScreen() {
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">Visitor Photo</label>
               {photoBase64 ? (
-                <div className="relative w-full h-44 rounded-2xl overflow-hidden border-2 border-emerald-500/60 bg-black shadow-lg">
-                  <img src={photoBase64} alt="Visitor" className="w-full h-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => setPhotoBase64(null)}
-                    className="absolute top-2.5 right-2.5 p-1.5 bg-black/70 hover:bg-red-600 rounded-full text-white transition-all"
-                  >
-                    <X size={16} />
-                  </button>
-                  <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 bg-emerald-600 text-white text-[10px] font-bold rounded-lg shadow">
-                    ✓ Photo Ready
-                  </span>
+                <div className="flex items-center gap-4 p-3 bg-slate-800 border border-slate-700 rounded-2xl">
+                  <div className="relative w-28 h-28 rounded-2xl overflow-hidden border-2 border-emerald-500 bg-black shrink-0 shadow-md">
+                    <img src={photoBase64} alt="Visitor" className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setPhotoBase64(null)}
+                      className="absolute top-1.5 right-1.5 p-1 bg-red-600 hover:bg-red-700 rounded-full text-white shadow transition-all active:scale-95"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                  <div className="flex-1">
+                    <span className="inline-block px-2.5 py-0.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold rounded-md mb-1.5">
+                      ✓ Photo Captured
+                    </span>
+                    <p className="text-xs text-slate-400">Ready to send to resident</p>
+                    <button
+                      type="button"
+                      onClick={() => { setPhotoBase64(null); startCamera(); }}
+                      className="mt-2 text-xs text-indigo-400 font-bold hover:underline flex items-center gap-1"
+                    >
+                      <Camera size={14} /> Retake Photo
+                    </button>
+                  </div>
                 </div>
               ) : isCameraActive ? (
-                <div className="relative w-full h-52 rounded-2xl overflow-hidden bg-black border border-slate-700 flex flex-col items-center justify-center shadow-inner">
+                <div className="relative w-full h-64 rounded-2xl overflow-hidden bg-black border border-slate-700 flex flex-col items-center justify-center shadow-inner">
                   <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover" />
+                  
+                  {/* Circular Face Guide Overlay */}
+                  <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                    <div className="w-40 h-40 rounded-full border-2 border-dashed border-white/60"></div>
+                  </div>
+
                   <div className="absolute bottom-3 flex items-center gap-3">
                     <button
                       type="button"
                       onClick={capturePhoto}
-                      className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-lg flex items-center gap-1.5"
+                      className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-lg flex items-center gap-1.5 active:scale-95 transition-all"
                     >
-                      <Camera size={16} /> Capture Photo
+                      <Camera size={16} /> Snap Photo
                     </button>
                     <button
                       type="button"
