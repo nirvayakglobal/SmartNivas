@@ -18,7 +18,8 @@ import { mobileApiRequest } from "../../services/apiClient";
 export default function MobileLoginPage({ onLoginSuccess }) {
   const [phoneNumber, setPhoneNumber] = useState("9800000001");
   const [password, setPassword] = useState("1234");
-  const [societyCode, setSocietyCode] = useState("SHILP-SERENITY");
+  const [societyCode, setSocietyCode] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -123,10 +124,21 @@ export default function MobileLoginPage({ onLoginSuccess }) {
                   style={styles.textInput}
                   placeholder="••••••••"
                   placeholderTextColor="#94a3b8"
-                  secureTextEntry
+                  secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
                 />
+                <TouchableOpacity
+                  onPress={() => setShowPassword(!showPassword)}
+                  style={{ padding: 6 }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    size={20}
+                    color="#64748b"
+                  />
+                </TouchableOpacity>
               </View>
             </View>
 
