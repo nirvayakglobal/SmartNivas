@@ -524,54 +524,69 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         {/* TAB 2: Passcode & QR Scanner */}
         {activeTab === "passcode" && (
           <View style={styles.passcodeContainer}>
-            <View style={styles.passcodeIconCircle}>
-              <Ionicons name="shield-checkmark" size={32} color="#818cf8" />
-            </View>
-
-            <Text style={styles.passcodeHeading}>Passcode or QR Verification</Text>
-            <Text style={styles.passcodeSub}>
-              Scan the visitor's WhatsApp QR pass or enter their 6-digit PIN
-            </Text>
-
-            {/* Quick QR Scan Action Button */}
+            {/* Hero Interactive Scanner Card */}
             <TouchableOpacity
-              style={styles.openScannerButton}
+              style={styles.heroScannerCard}
               onPress={handleOpenScanner}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
-              <Ionicons name="qr-code-outline" size={24} color="#ffffff" />
-              <Text style={styles.openScannerText}>Scan QR Code from Visitor Phone</Text>
+              <View style={styles.heroScannerTopRow}>
+                <View style={styles.heroScannerIconBubble}>
+                  <Ionicons name="qr-code" size={28} color="#6366f1" />
+                </View>
+                <View style={styles.heroScannerBadge}>
+                  <View style={styles.livePulseDot} />
+                  <Text style={styles.heroScannerBadgeText}>CAMERA SCANNER</Text>
+                </View>
+              </View>
+
+              <Text style={styles.heroScannerTitle}>Scan Visitor QR Code</Text>
+              <Text style={styles.heroScannerDesc}>
+                Point camera at the guest's WhatsApp pass to instantly verify and grant entry
+              </Text>
+
+              <View style={styles.heroScannerCTA}>
+                <Ionicons name="camera-reverse-outline" size={18} color="#ffffff" />
+                <Text style={styles.heroScannerCTAText}>Launch Scanner</Text>
+                <Ionicons name="arrow-forward" size={16} color="#ffffff" style={{ marginLeft: "auto" }} />
+              </View>
             </TouchableOpacity>
 
             <View style={styles.orDividerRow}>
               <View style={styles.orDividerLine} />
-              <Text style={styles.orDividerText}>OR ENTER PIN MANUALLY</Text>
+              <Text style={styles.orDividerText}>OR ENTER 6-DIGIT PASSCODE</Text>
               <View style={styles.orDividerLine} />
             </View>
 
-            <TextInput
-              style={styles.passcodeInput}
-              placeholder="• • • • • •"
-              placeholderTextColor="#475569"
-              keyboardType="numeric"
-              maxLength={6}
-              secureTextEntry={true}
-              value={passcodeInput}
-              onChangeText={setPasscodeInput}
-            />
+            <View style={styles.manualPinBox}>
+              <Text style={styles.manualPinLabel}>Enter Visitor PIN</Text>
+              <TextInput
+                style={styles.passcodeInput}
+                placeholder="• • • • • •"
+                placeholderTextColor="#475569"
+                keyboardType="numeric"
+                maxLength={6}
+                secureTextEntry={true}
+                value={passcodeInput}
+                onChangeText={setPasscodeInput}
+              />
 
-            <TouchableOpacity
-              style={styles.verifyButton}
-              onPress={() => handlePasscodeVerify()}
-              disabled={loading}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.verifyButtonText}>Verify & Grant Entry</Text>
-              )}
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.verifyButton}
+                onPress={() => handlePasscodeVerify()}
+                disabled={loading}
+                activeOpacity={0.8}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <>
+                    <Ionicons name="checkmark-done-circle" size={20} color="#ffffff" style={{ marginRight: 6 }} />
+                    <Text style={styles.verifyButtonText}>Verify & Grant Entry</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
         )}
 
@@ -1067,36 +1082,84 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "600",
   },
-  passcodeIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "rgba(99, 102, 241, 0.15)",
-    borderWidth: 1,
-    borderColor: "rgba(99, 102, 241, 0.3)",
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "center",
-    marginBottom: 16,
+  // Modern Passcode & Scanner Styles
+  heroScannerCard: {
+    width: "100%",
+    backgroundColor: "#1e1b4b",
+    borderWidth: 1.5,
+    borderColor: "#4338ca",
+    borderRadius: 20,
+    padding: 18,
+    shadowColor: "#4f46e5",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 6,
+    marginBottom: 6,
   },
-  openScannerButton: {
+  heroScannerTopRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#4f46e5",
-    paddingVertical: 14,
-    borderRadius: 14,
-    gap: 10,
-    marginTop: 8,
-    shadowColor: "#4f46e5",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    justifyContent: "space-between",
+    marginBottom: 12,
   },
-  openScannerText: {
+  heroScannerIconBubble: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: "rgba(99, 102, 241, 0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(129, 140, 248, 0.3)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroScannerBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(16, 185, 129, 0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(16, 185, 129, 0.3)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 6,
+  },
+  livePulseDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#10b981",
+  },
+  heroScannerBadgeText: {
+    color: "#34d399",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.6,
+  },
+  heroScannerTitle: {
     color: "#ffffff",
-    fontSize: 15,
+    fontSize: 18,
+    fontWeight: "800",
+    marginBottom: 4,
+  },
+  heroScannerDesc: {
+    color: "#a5b4fc",
+    fontSize: 12,
+    lineHeight: 18,
+    marginBottom: 16,
+  },
+  heroScannerCTA: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#4f46e5",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    gap: 8,
+  },
+  heroScannerCTAText: {
+    color: "#ffffff",
+    fontSize: 14,
     fontWeight: "700",
   },
   orDividerRow: {
@@ -1104,6 +1167,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginVertical: 18,
     gap: 10,
+    width: "100%",
   },
   orDividerLine: {
     flex: 1,
@@ -1115,6 +1179,21 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.8,
+  },
+  manualPinBox: {
+    width: "100%",
+    backgroundColor: "#1e293b",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#334155",
+    padding: 16,
+  },
+  manualPinLabel: {
+    color: "#94a3b8",
+    fontSize: 12,
+    fontWeight: "600",
+    marginBottom: 8,
+    textAlign: "center",
   },
   scannerModalContainer: {
     flex: 1,
