@@ -531,7 +531,25 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                     </View>
                   )}
                   <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={styles.visitorName}>{item.visitor_full_name}</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <Text style={styles.visitorName}>{item.visitor_full_name}</Text>
+                      <View style={[
+                        styles.entryTypeBadge,
+                        item.approval_status === "AUTO_PREAPPROVED" ? styles.entryTypePasscode : styles.entryTypeWalkin
+                      ]}>
+                        <Ionicons
+                          name={item.approval_status === "AUTO_PREAPPROVED" ? "keypad" : "walk"}
+                          size={10}
+                          color={item.approval_status === "AUTO_PREAPPROVED" ? "#38bdf8" : "#a78bfa"}
+                        />
+                        <Text style={[
+                          styles.entryTypeBadgeText,
+                          item.approval_status === "AUTO_PREAPPROVED" ? { color: "#38bdf8" } : { color: "#a78bfa" }
+                        ]}>
+                          {item.approval_status === "AUTO_PREAPPROVED" ? "PASSCODE" : "WALK-IN"}
+                        </Text>
+                      </View>
+                    </View>
                     <Text style={styles.visitorFlat}>
                       {item.wing_name}-{item.flat_number} {item.resident_name ? `(${item.resident_name})` : ""}
                     </Text>
@@ -815,6 +833,28 @@ const styles = StyleSheet.create({
   visitorName: { color: "#ffffff", fontWeight: "700", fontSize: 14 },
   visitorFlat: { color: "#818cf8", fontSize: 12, fontWeight: "600", marginTop: 2 },
   visitorDetails: { color: "#64748b", fontSize: 10, marginTop: 2 },
+  entryTypeBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  entryTypePasscode: {
+    backgroundColor: "rgba(56, 189, 248, 0.15)",
+    borderColor: "rgba(56, 189, 248, 0.3)",
+  },
+  entryTypeWalkin: {
+    backgroundColor: "rgba(167, 139, 250, 0.15)",
+    borderColor: "rgba(167, 139, 250, 0.3)",
+  },
+  entryTypeBadgeText: {
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
   checkoutButton: {
     backgroundColor: "#334155",
     paddingHorizontal: 12,

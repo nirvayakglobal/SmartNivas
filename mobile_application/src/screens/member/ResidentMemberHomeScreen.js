@@ -214,7 +214,25 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                         </View>
                       )}
                       <View style={{ marginLeft: 10, flex: 1 }}>
-                        <Text style={styles.historyName}>{visit.visitor_full_name}</Text>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                          <Text style={styles.historyName}>{visit.visitor_full_name}</Text>
+                          <View style={[
+                            styles.entryTypePill,
+                            visit.approval_status === "AUTO_PREAPPROVED" ? styles.entryTypePasscodePill : styles.entryTypeWalkinPill
+                          ]}>
+                            <Ionicons
+                              name={visit.approval_status === "AUTO_PREAPPROVED" ? "keypad" : "walk"}
+                              size={10}
+                              color={visit.approval_status === "AUTO_PREAPPROVED" ? "#0284c7" : "#6d28d9"}
+                            />
+                            <Text style={[
+                              styles.entryTypePillText,
+                              visit.approval_status === "AUTO_PREAPPROVED" ? { color: "#0284c7" } : { color: "#6d28d9" }
+                            ]}>
+                              {visit.approval_status === "AUTO_PREAPPROVED" ? "Passcode" : "Walk-in"}
+                            </Text>
+                          </View>
+                        </View>
                         <Text style={styles.historyTime}>
                           {visit.visitor_category} • {new Date(visit.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </Text>
@@ -289,10 +307,30 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             {history.visits.map((item) => (
               <View key={item.visit_log_id} style={styles.historyFullCard}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.historyName}>{item.visitor_full_name}</Text>
-                  <Text style={styles.historyTime}>{item.visitor_category} • {new Date(item.created_at).toLocaleDateString()}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text style={styles.historyName}>{item.visitor_full_name}</Text>
+                    <View style={[
+                      styles.entryTypePill,
+                      item.approval_status === "AUTO_PREAPPROVED" ? styles.entryTypePasscodePill : styles.entryTypeWalkinPill
+                    ]}>
+                      <Ionicons
+                        name={item.approval_status === "AUTO_PREAPPROVED" ? "keypad" : "walk"}
+                        size={10}
+                        color={item.approval_status === "AUTO_PREAPPROVED" ? "#0284c7" : "#6d28d9"}
+                      />
+                      <Text style={[
+                        styles.entryTypePillText,
+                        item.approval_status === "AUTO_PREAPPROVED" ? { color: "#0284c7" } : { color: "#6d28d9" }
+                      ]}>
+                        {item.approval_status === "AUTO_PREAPPROVED" ? "Passcode" : "Walk-in"}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.historyTime}>{item.visitor_category} • {new Date(item.created_at).toLocaleDateString()} {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
                 </View>
-                <Text style={styles.historyFullStatus}>{item.approval_status}</Text>
+                <Text style={styles.historyFullStatus}>
+                  {item.approval_status === "AUTO_PREAPPROVED" ? "PRE-APPROVED" : item.approval_status}
+                </Text>
               </View>
             ))}
           </View>
@@ -436,6 +474,24 @@ const styles = StyleSheet.create({
   historyThumbPlaceholder: { width: 38, height: 38, borderRadius: 10, backgroundColor: "#f1f5f9", alignItems: "center", justifyContent: "center" },
   historyName: { color: "#0f172a", fontSize: 13, fontWeight: "700" },
   historyTime: { color: "#94a3b8", fontSize: 11, marginTop: 2 },
+  entryTypePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+  },
+  entryTypePasscodePill: {
+    backgroundColor: "#e0f2fe",
+  },
+  entryTypeWalkinPill: {
+    backgroundColor: "#ede9fe",
+  },
+  entryTypePillText: {
+    fontSize: 9,
+    fontWeight: "800",
+  },
   statusPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   statusPillApproved: { backgroundColor: "#ecfdf5" },
   statusPillDenied: { backgroundColor: "#fef2f2" },
