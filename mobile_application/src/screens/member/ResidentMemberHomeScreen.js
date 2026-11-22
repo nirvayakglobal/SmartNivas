@@ -9,6 +9,7 @@ import {
   SafeAreaView,
   Image,
   ActivityIndicator,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
@@ -405,7 +406,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   actionButtonText: { color: "#ffffff", fontSize: 12, fontWeight: "700" },
-  bodyScroll: { padding: 16, paddingBottom: 100 },
+  bodyScroll: { padding: 16, paddingBottom: 24 },
   quickActionsRow: { flexDirection: "row", gap: 12, marginBottom: 16 },
   actionCard: {
     flex: 1,
@@ -464,17 +465,19 @@ const styles = StyleSheet.create({
   historyFullCard: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
   historyFullStatus: { fontSize: 11, fontWeight: "700", color: "#64748b" },
   bottomNav: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
     backgroundColor: "#ffffff",
     borderTopWidth: 1,
     borderTopColor: "#e2e8f0",
     flexDirection: "row",
-    paddingVertical: 10,
+    paddingTop: 10,
+    paddingBottom: Platform.OS === "ios" ? 28 : 16,
     paddingHorizontal: 20,
     justifyContent: "space-around",
+    elevation: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
   },
   navItem: { alignItems: "center" },
   navText: { fontSize: 10, color: "#94a3b8", fontWeight: "700", marginTop: 2 },
