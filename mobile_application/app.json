@@ -25,7 +25,12 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-barcode-scanner"
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Smart Nivas Gate to access your camera to scan visitor QR passes and take photos."
+        }
+      ]
     ],
     "extra": {
       "eas": {

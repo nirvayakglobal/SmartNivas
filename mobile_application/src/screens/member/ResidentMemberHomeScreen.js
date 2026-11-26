@@ -15,7 +15,6 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import QRCode from "react-native-qrcode-svg";
 import { mobileApiRequest } from "../../services/apiClient";
 
 export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
@@ -309,11 +308,14 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                 
                 {/* Visual QR Code Generator */}
                 <View style={styles.qrContainer}>
-                  <QRCode
-                    value={createdPass.passcode}
-                    size={140}
-                    color="#0f172a"
-                    backgroundColor="#ffffff"
+                  <Image
+                    source={{
+                      uri: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
+                        createdPass.passcode
+                      )}`,
+                    }}
+                    style={{ width: 140, height: 140, borderRadius: 8 }}
+                    resizeMode="contain"
                   />
                 </View>
 
