@@ -42,6 +42,9 @@ from backend_api.controllers.society_helpdesk_controller import (
 from backend_api.controllers.society_daily_staff_controller import (
     create_society_daily_staff_blueprint,
 )
+from backend_api.controllers.swagger_docs_controller import (
+    create_swagger_docs_blueprint,
+)
 
 
 def create_smart_nivas_flask_application(
@@ -106,6 +109,12 @@ def create_smart_nivas_flask_application(
     flask_application.register_blueprint(
         society_daily_staff_blueprint,
         url_prefix="/api/admin/staff",
+    )
+
+    swagger_docs_blueprint = create_swagger_docs_blueprint()
+    flask_application.register_blueprint(
+        swagger_docs_blueprint,
+        url_prefix="/api",
     )
 
     # Global Health Check & API Metadata Endpoint

@@ -116,6 +116,9 @@ export function ResidentDirectoryAndCsvImportPage() {
   });
   const [isLoadingTopology, setIsLoadingTopology] = useState(true);
   const [selectedWingFilter, setSelectedWingFilter] = useState("ALL");
+  const [occupancyStatusFilter, setOccupancyStatusFilter] = useState("ALL");
+  const [selectedMatrixWingName, setSelectedMatrixWingName] = useState(null);
+  const [selectedMatrixFloor, setSelectedMatrixFloor] = useState("ALL");
   const [topologySearchKeyword, setTopologySearchKeyword] = useState("");
   const [selectedFlatForDetails, setSelectedFlatForDetails] = useState(null);
   const [copiedPhoneNumber, setCopiedPhoneNumber] = useState(null);
@@ -718,13 +721,23 @@ B,201,Priya Sharma,9825333333,TENANT`;
     return societyTopologyData.flats.filter((flatRecord) => {
       const matchesWing =
         selectedWingFilter === "ALL" || flatRecord.wing_name === selectedWingFilter;
+      const matchesStatus =
+        occupancyStatusFilter === "ALL"
+          ? true
+          : occupancyStatusFilter === "OCCUPIED"
+          ? flatRecord.occupancy_status === "OWNER_OCCUPIED" ||
+            flatRecord.occupancy_status === "TENANT_OCCUPIED"
+          : occupancyStatusFilter === "VACANT"
+          ? flatRecord.occupancy_status !== "OWNER_OCCUPIED" &&
+            flatRecord.occupancy_status !== "TENANT_OCCUPIED"
+          : flatRecord.occupancy_status === occupancyStatusFilter;
       const matchesSearch =
         !topologySearchKeyword ||
         flatRecord.flat_number.toLowerCase().includes(topologySearchKeyword.toLowerCase()) ||
         flatRecord.wing_name.toLowerCase().includes(topologySearchKeyword.toLowerCase());
-      return matchesWing && matchesSearch;
+      return matchesWing && matchesStatus && matchesSearch;
     });
-  }, [societyTopologyData.flats, selectedWingFilter, topologySearchKeyword]);
+  }, [societyTopologyData.flats, selectedWingFilter, occupancyStatusFilter, topologySearchKeyword]);
 
   const groupedWingsMatrix = useMemo(() => {
     const wingGroupsMap = new Map();
@@ -778,16 +791,121 @@ B,201,Priya Sharma,9825333333,TENANT`;
   ).length;
   const vacantFlatsCount = totalFlatsCount - occupiedFlatsCount;
   const totalWingsCount = societyTopologyData.wings.length;
+  const overallOccupancyPercent =
+    totalFlatsCount > 0 ? Math.round((occupiedFlatsCount / totalFlatsCount) * 100) : 0;
+
+  const activeMatrixWingGroup = useMemo(() => {
+    if (groupedWingsMatrix.length === 0) return null;
+    if (selectedWingFilter !== "ALL") {
+      return (
+        groupedWingsMatrix.find((w) => w.wingName === selectedWingFilter) ||
+        groupedWingsMatrix[0]
+      );
+    }
+    if (selectedMatrixWingName) {
+      return (
+        groupedWingsMatrix.find((w) => w.wingName === selectedMatrixWingName) ||
+        groupedWingsMatrix[0]
+      );
+    }
+    return groupedWingsMatrix[0];
+  }, [groupedWingsMatrix, selectedWingFilter, selectedMatrixWingName]);
+
+  const renderActionButtons = () => (
+    <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={() => handleOpenTransferModal(null)}
+        className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
+      >
+        <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-600" />
+        <span>Transfer Ownership</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          setImportFeedbackMessage("");
+          setImportErrorMessage("");
+          setIsImportModalOpen(true);
+        }}
+        className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
+      >
+        <Upload className="w-3.5 h-3.5 text-blue-600" />
+        <span>Bulk CSV Import</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={handleExportCsv}
+        disabled={societyResidentsList.length === 0}
+        className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs shadow-xs transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap"
+      >
+        <Download className="w-3.5 h-3.5 text-slate-500" />
+        <span>Export CSV</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setIsAddResidentModalOpen(true)}
+        className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-1.5 rounded-xl text-xs shadow-sm transition-all cursor-pointer whitespace-nowrap"
+      >
+        <UserPlus className="w-3.5 h-3.5" />
+        <span>Add Resident</span>
+      </button>
+    </div>
+  );
 
   return (
     <div className="space-y-4 relative pb-10">
-      {/* Subtle ambient light gradient backdrop for glassmorphism */}
-      <div className="absolute -top-10 left-1/4 w-96 h-96 bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute top-20 right-10 w-96 h-96 bg-emerald-100/30 rounded-full blur-3xl pointer-events-none -z-10" />
+      {/* Illustrated Page Banner */}
+      <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
+        {/* Architectural Skyline Illustration (Right) */}
+        <svg
+          className="hidden md:block absolute right-0 bottom-0 h-full w-80 pointer-events-none opacity-90"
+          viewBox="0 0 320 110"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path d="M0 110 Q90 65 180 88 T320 68 L320 110 Z" fill="#EFF6FF" />
+          <rect x="135" y="42" width="26" height="68" rx="3" fill="#DBEAFE" />
+          <rect x="168" y="28" width="32" height="82" rx="3" fill="#BFDBFE" />
+          <rect x="208" y="16" width="38" height="94" rx="4" fill="#93C5FD" />
+          <rect x="254" y="34" width="34" height="76" rx="4" fill="#60A5FA" />
+          <rect x="215" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="215" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="215" y="51" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="51" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="262" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="275" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="262" y="57" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="275" y="57" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <circle cx="298" cy="86" r="10" fill="#86EFAC" opacity="0.8" />
+          <circle cx="195" cy="92" r="8" fill="#4ADE80" opacity="0.7" />
+        </svg>
+
+        <div className="relative px-6 py-4 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs shrink-0">
+            <Building2 className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
+              Wings, Flats & Residents
+            </h1>
+            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+              Manage wings, flats and resident information efficiently
+            </p>
+          </div>
+        </div>
+      </div>
 
       {/* Global Alerts / Feedback */}
       {importFeedbackMessage && (
-        <div className="p-4 backdrop-blur-md bg-emerald-50/80 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-2">
             <CheckCircle className="w-4 h-4 shrink-0 text-emerald-600" />
             <span>{importFeedbackMessage}</span>
@@ -802,7 +920,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       )}
 
       {importErrorMessage && (
-        <div className="p-4 backdrop-blur-md bg-rose-50/80 border border-rose-200 text-rose-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
             <span>{importErrorMessage}</span>
@@ -816,301 +934,460 @@ B,201,Priya Sharma,9825333333,TENANT`;
         </div>
       )}
 
-      {/* Main Frosted Tabs Navigation & Action Bar */}
-      <div className="backdrop-blur-md bg-white/70 border border-white/80 shadow-xs rounded-2xl p-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => handleSelectTab("WINGS_AND_FLATS")}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
-              activeTab === "WINGS_AND_FLATS"
-                ? "bg-white text-blue-700 shadow-sm border border-slate-200/80"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-            }`}
-          >
-            <Layers className="w-4 h-4 text-blue-600" />
-            <span>Wings & Flat Directory ({totalFlatsCount})</span>
-          </button>
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => {
+            handleSelectTab("WINGS_AND_FLATS");
+            setSelectedWingFilter("ALL");
+            setOccupancyStatusFilter("ALL");
+          }}
+          className="bg-white border border-[#E2E8F0] hover:border-blue-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+              <Home className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Total Wings</div>
+              <div className="text-2xl font-extrabold text-[#0F172A] font-heading leading-tight">
+                {totalWingsCount}
+              </div>
+              <div className="text-xs text-[#64748B] truncate">
+                {societyTopologyData.wings.map((w) => `Wing ${w.wing_name}`).join(", ") || "None"}
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
 
-          <button
-            type="button"
-            onClick={() => handleSelectTab("MEMBERS_PER_FLAT")}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
-              activeTab === "MEMBERS_PER_FLAT"
-                ? "bg-white text-blue-700 shadow-sm border border-slate-200/80"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-            }`}
-          >
-            <Users className="w-4 h-4 text-emerald-600" />
-            <span>Members & Residents Directory ({societyResidentsList.length})</span>
-          </button>
+        <button
+          type="button"
+          onClick={() => {
+            handleSelectTab("WINGS_AND_FLATS");
+            setOccupancyStatusFilter("ALL");
+          }}
+          className="bg-white border border-[#E2E8F0] hover:border-indigo-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Total Apartments</div>
+              <div className="text-2xl font-extrabold text-[#0F172A] font-heading leading-tight">
+                {totalFlatsCount}
+              </div>
+              <div className="text-xs text-indigo-600 font-medium truncate">
+                Centrally Provisioned
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
 
-          <button
-            type="button"
-            onClick={() => handleSelectTab("MOBILE_APP_APPROVAL")}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0 relative ${
-              activeTab === "MOBILE_APP_APPROVAL"
-                ? "bg-white text-amber-900 shadow-sm border border-amber-200"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-            }`}
-          >
-            <Smartphone className="w-4 h-4 text-amber-600" />
-            <span>Mobile App Approval</span>
-            {pendingApprovalsList.length > 0 && (
-              <span className="bg-amber-600 text-white text-[10px] px-2 py-0.5 rounded-full font-extrabold animate-pulse">
-                {pendingApprovalsList.length}
-              </span>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            handleSelectTab("WINGS_AND_FLATS");
+            setOccupancyStatusFilter("OCCUPIED");
+          }}
+          className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Occupied Units</div>
+              <div className="text-2xl font-extrabold text-emerald-700 font-heading leading-tight">
+                {occupiedFlatsCount}
+              </div>
+              <div className="text-xs text-emerald-600 font-medium truncate">
+                Assigned to Residents
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleOpenTransferModal(null)}
-            className="flex items-center space-x-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs shadow-sm hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5" />
-            <span>Transfer Ownership</span>
-          </button>
+        <button
+          type="button"
+          onClick={() => {
+            handleSelectTab("WINGS_AND_FLATS");
+            setOccupancyStatusFilter("VACANT");
+          }}
+          className="bg-white border border-[#E2E8F0] hover:border-amber-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+              <Info className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Vacant Units</div>
+              <div className="text-2xl font-extrabold text-amber-600 font-heading leading-tight">
+                {vacantFlatsCount}
+              </div>
+              <div className="text-xs text-amber-600 font-medium truncate">
+                Ready for Onboarding
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+      </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setImportFeedbackMessage("");
-              setImportErrorMessage("");
-              setIsImportModalOpen(true);
-            }}
-            className="flex items-center space-x-1.5 bg-white/80 hover:bg-white border border-slate-200/90 text-slate-700 font-semibold px-3.5 py-2 rounded-xl text-xs shadow-xs hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Bulk CSV Import</span>
-          </button>
+      {/* Pill Tabs Bar */}
+      <div className="flex items-center gap-2 overflow-x-auto py-0.5">
+        <button
+          type="button"
+          onClick={() => handleSelectTab("WINGS_AND_FLATS")}
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+            activeTab === "WINGS_AND_FLATS"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "bg-white text-slate-600 border border-[#E2E8F0] hover:text-slate-900 hover:border-slate-300"
+          }`}
+        >
+          <Layers className="w-4 h-4" />
+          <span>Wings & Flat Directory ({totalFlatsCount})</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setIsAddResidentModalOpen(true)}
-            className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs shadow-sm hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Add Resident</span>
-          </button>
+        <button
+          type="button"
+          onClick={() => handleSelectTab("MEMBERS_PER_FLAT")}
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+            activeTab === "MEMBERS_PER_FLAT"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "bg-white text-slate-600 border border-[#E2E8F0] hover:text-slate-900 hover:border-slate-300"
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          <span>Members & Residents Directory ({societyResidentsList.length})</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={societyResidentsList.length === 0}
-            className="flex items-center space-x-1.5 bg-white/80 hover:bg-white border border-slate-200/90 text-slate-700 font-semibold px-3.5 py-2 rounded-xl text-xs shadow-xs hover:shadow transition-all disabled:opacity-50 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
-            <span>Export CSV</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => handleSelectTab("MOBILE_APP_APPROVAL")}
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 relative ${
+            activeTab === "MOBILE_APP_APPROVAL"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "bg-white text-slate-600 border border-[#E2E8F0] hover:text-slate-900 hover:border-slate-300"
+          }`}
+        >
+          <Smartphone className="w-4 h-4" />
+          <span>Mobile App Approval</span>
+          {pendingApprovalsList.length > 0 && (
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
+                activeTab === "MOBILE_APP_APPROVAL"
+                  ? "bg-white text-blue-700"
+                  : "bg-amber-600 text-white animate-pulse"
+              }`}
+            >
+              {pendingApprovalsList.length}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* ===================================================================== */}
       {/* TAB 1: WINGS & FLAT DIRECTORY (FIRST)                                */}
       {/* ===================================================================== */}
       {activeTab === "WINGS_AND_FLATS" && (
-        <div className="space-y-6">
-          {/* Topology Stats Banner */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
-              <div className="w-12 h-12 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
-                <Building className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase text-[#64748B]">Total Wings</div>
-                <div className="text-2xl font-black text-[#0F172A] font-heading">
-                  {totalWingsCount}
-                </div>
-                <div className="text-xs text-[#64748B] truncate font-mono">
-                  {societyTopologyData.wings.map((w) => `Wing ${w.wing_name}`).join(", ") || "None"}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
-              <div className="w-12 h-12 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0">
-                <Layers className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase text-[#64748B]">Total Apartments</div>
-                <div className="text-2xl font-black text-[#0F172A] font-heading">
-                  {totalFlatsCount}
-                </div>
-                <div className="text-xs text-indigo-600 font-semibold">
-                  Centrally Provisioned
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
-              <div className="w-12 h-12 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase text-[#64748B]">Occupied Units</div>
-                <div className="text-2xl font-black text-emerald-700 font-heading">
-                  {occupiedFlatsCount}
-                </div>
-                <div className="text-xs text-emerald-600 font-medium">
-                  Assigned to Residents
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
-              <div className="w-12 h-12 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-                <Info className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase text-[#64748B]">Vacant Units</div>
-                <div className="text-2xl font-black text-amber-700 font-heading">
-                  {vacantFlatsCount}
-                </div>
-                <div className="text-xs text-[#64748B]">
-                  Ready for onboarding
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Filter and Search Bar */}
-          <div className="bg-white border border-[#CBD5E1] rounded-xl p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <div className="relative min-w-[220px]">
-                <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-2.5" />
+        <div className="space-y-4">
+          {/* Single-Line Search, Status Filter, Refresh & Action Buttons Bar */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-2.5 shadow-card flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
+              <div className="relative w-44 sm:w-52 shrink-0">
+                <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Search apartment number..."
+                  placeholder="Search apartment..."
                   value={topologySearchKeyword}
                   onChange={(event) => setTopologySearchKeyword(event.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 text-xs border border-[#CBD5E1] rounded-lg text-[#0F172A] font-medium focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-100"
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-xl text-[#0F172A] font-medium bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
-              {/* Wing Filter Pills */}
-              <div className="flex items-center space-x-1 overflow-x-auto">
-                <button
-                  type="button"
-                  onClick={() => setSelectedWingFilter("ALL")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    selectedWingFilter === "ALL"
-                      ? "bg-[#0F172A] text-white shadow-sm"
-                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
-                  }`}
-                >
-                  All Wings ({totalFlatsCount})
-                </button>
-                {societyTopologyData.wings.map((wingItem) => {
-                  const wingCount = societyTopologyData.flats.filter(
-                    (flatItem) => flatItem.wing_name === wingItem.wing_name
-                  ).length;
-                  return (
-                    <button
-                      key={wingItem.wing_id}
-                      type="button"
-                      onClick={() => setSelectedWingFilter(wingItem.wing_name)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        selectedWingFilter === wingItem.wing_name
-                          ? "bg-blue-600 text-white shadow-sm"
-                          : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
-                      }`}
-                    >
-                      Wing {wingItem.wing_name} ({wingCount})
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              {/* Status Filter */}
+              <select
+                value={occupancyStatusFilter}
+                onChange={(e) => setOccupancyStatusFilter(e.target.value)}
+                className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
+              >
+                <option value="ALL">Status: All</option>
+                <option value="OWNER_OCCUPIED">Owner Occupied</option>
+                <option value="TENANT_OCCUPIED">Tenant Occupied</option>
+                <option value="VACANT">Vacant</option>
+              </select>
 
-            <div className="flex items-center gap-2">
-              <div className="text-xs text-[#64748B] font-semibold hidden md:block">
-                Showing {filteredFlatsList.length} of {totalFlatsCount} flats
-              </div>
               <button
                 type="button"
                 onClick={fetchSocietyTopology}
                 title="Refresh directory"
-                className="flex items-center space-x-1.5 px-2.5 py-1.5 bg-white hover:bg-slate-50 text-[#334155] border border-[#CBD5E1] rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-50 text-[#334155] border border-[#E2E8F0] rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer shrink-0"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${isLoadingTopology ? "animate-spin" : ""}`}
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden 2xl:inline">Refresh</span>
               </button>
             </div>
+
+            {renderActionButtons()}
           </div>
 
-          {/* Architectural Floor Matrix */}
+          {/* Master-Detail Architectural Floor Matrix */}
           {isLoadingTopology ? (
-            <div className="bg-white border border-[#CBD5E1] rounded-xl p-16 text-center text-[#94A3B8] text-sm">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] text-sm shadow-card">
               Loading society apartment directory...
             </div>
-          ) : groupedWingsMatrix.length === 0 ? (
-            <div className="bg-white border border-[#CBD5E1] rounded-xl p-16 text-center text-[#94A3B8] italic text-sm space-y-2">
+          ) : !activeMatrixWingGroup ? (
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] italic text-sm space-y-2 shadow-card">
               <Layers className="w-10 h-10 text-slate-300 mx-auto" />
               <p>No apartments found matching your search filter.</p>
             </div>
           ) : (
-            <div className="space-y-5">
-              {groupedWingsMatrix.map((wingGroupItem) => {
-                const wingTotalFlats = wingGroupItem.floors.reduce(
-                  (totalFlatSum, currentFloor) =>
-                    totalFlatSum + currentFloor.flats.length,
-                  0
-                );
+            <div className="flex flex-col lg:flex-row gap-4 items-start">
+              {/* Left Sidebar: All Wings Filter + Wings List & Occupancy Overview */}
+              <div className="w-full lg:w-64 shrink-0 space-y-4">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-3 shadow-card space-y-2">
+                  <div className="px-2 py-1 flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                      Wings
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#64748B]">
+                      {societyTopologyData.wings.length} Active
+                    </span>
+                  </div>
 
-                return (
-                  <div
-                    key={wingGroupItem.wingName}
-                    className="border border-[#CBD5E1] rounded-xl overflow-hidden bg-white shadow-sm"
-                  >
-                    {/* Wing Header Bar */}
-                    <div className="bg-[#F8FAFC] border-b border-[#E2E8F0] px-5 py-3 flex items-center justify-between">
-                      <div className="flex items-center space-x-2.5">
-                        <span className="w-3 h-3 rounded-full bg-blue-600 shadow-sm" />
-                        <h3 className="text-sm font-bold text-[#0F172A] font-heading uppercase tracking-wide">
-                          Wing {wingGroupItem.wingName}
-                        </h3>
-                        <span className="text-xs text-[#64748B] font-semibold">
-                          • {wingTotalFlats} Apartments across {wingGroupItem.floors.length} Floors
-                        </span>
+                  <div className="space-y-1.5">
+                    {/* All Wings Option */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedWingFilter("ALL");
+                        setSelectedMatrixWingName(null);
+                        setSelectedMatrixFloor("ALL");
+                      }}
+                      className={`w-full px-3 py-2.5 rounded-xl text-left transition-all flex items-center justify-between cursor-pointer border ${
+                        selectedWingFilter === "ALL" && !selectedMatrixWingName
+                          ? "bg-blue-50/80 border-blue-200 border-l-4 border-l-blue-600 shadow-xs"
+                          : "bg-white border-transparent hover:bg-slate-50"
+                      }`}
+                    >
+                      <div>
+                        <div className="text-sm font-bold text-[#0F172A] font-heading">
+                          All Wings
+                        </div>
+                        <div className="text-xs text-[#64748B]">
+                          {totalFlatsCount} Apartments
+                        </div>
                       </div>
-                      <span className="text-xs text-[#64748B] font-mono">
-                        Click any unit to view occupants
+                      <span
+                        className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                          selectedWingFilter === "ALL" && !selectedMatrixWingName
+                            ? "bg-blue-100 text-blue-700"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {overallOccupancyPercent}%
                       </span>
-                    </div>
+                    </button>
 
-                    {/* Floors and Flats Rows */}
-                    <div className="divide-y divide-[#F1F5F9] p-3 space-y-1">
-                      {wingGroupItem.floors.map((floorGroupItem) => (
-                        <div
-                          key={floorGroupItem.floorNumber}
-                          className="py-2.5 px-3 flex flex-col md:flex-row md:items-center gap-3 hover:bg-[#F8FAFC] transition-colors rounded-lg"
+                    {/* Individual Wings */}
+                    {societyTopologyData.wings.map((wingItem) => {
+                      const wingFlats = societyTopologyData.flats.filter(
+                        (f) => f.wing_name === wingItem.wing_name
+                      );
+                      const wingOccupied = wingFlats.filter(
+                        (f) =>
+                          f.occupancy_status === "OWNER_OCCUPIED" ||
+                          f.occupancy_status === "TENANT_OCCUPIED"
+                      ).length;
+                      const wingPct =
+                        wingFlats.length > 0
+                          ? Math.round((wingOccupied / wingFlats.length) * 100)
+                          : 0;
+                      const isSelected =
+                        selectedWingFilter === wingItem.wing_name ||
+                        selectedMatrixWingName === wingItem.wing_name;
+
+                      return (
+                        <button
+                          key={wingItem.wing_id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedWingFilter(wingItem.wing_name);
+                            setSelectedMatrixWingName(wingItem.wing_name);
+                            setSelectedMatrixFloor("ALL");
+                          }}
+                          className={`w-full px-3 py-2.5 rounded-xl text-left transition-all flex items-center justify-between cursor-pointer border ${
+                            isSelected
+                              ? "bg-blue-50/80 border-blue-200 border-l-4 border-l-blue-600 shadow-xs"
+                              : "bg-white border-transparent hover:bg-slate-50"
+                          }`}
                         >
-                          {/* Floor Number Badge */}
-                          <div className="w-24 shrink-0 flex items-center gap-1.5">
-                            <span className="text-xs font-extrabold text-[#334155] bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
-                              Floor {floorGroupItem.floorNumber}
-                            </span>
+                          <div>
+                            <div className="text-sm font-bold text-[#0F172A] font-heading">
+                              Wing {wingItem.wing_name}
+                            </div>
+                            <div className="text-xs text-[#64748B]">
+                              {wingFlats.length} Apartments
+                            </div>
                           </div>
+                          <span
+                            className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                              isSelected
+                                ? "bg-blue-100 text-blue-700"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {wingPct}%
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-                          {/* Flat Badges across this floor */}
-                          <div className="flex-1 flex flex-wrap gap-2.5 items-center">
+                {/* Occupancy Overview Card */}
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-card text-center space-y-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                    <Building className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-[#64748B]">
+                      Occupancy Overview
+                    </div>
+                    <div className="text-2xl font-extrabold text-[#0F172A] font-heading mt-0.5">
+                      {overallOccupancyPercent}%
+                    </div>
+                  </div>
+                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-blue-600 rounded-full transition-all duration-500"
+                      style={{ width: `${overallOccupancyPercent}%` }}
+                    />
+                  </div>
+                  <div className="text-[11px] text-[#64748B]">
+                    {occupiedFlatsCount} of {totalFlatsCount} units occupied
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Panel: Selected Wing Floor Matrix */}
+              <div className="flex-1 w-full bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+                {/* Wing Header + Legend */}
+                <div className="bg-[#F8FAFC] border-b border-[#E2E8F0] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+                    <h3 className="text-sm font-bold text-[#0F172A] font-heading">
+                      Wing {activeMatrixWingGroup.wingName}
+                    </h3>
+                    <span className="text-xs text-[#64748B] font-medium">
+                      •{" "}
+                      {activeMatrixWingGroup.floors.reduce(
+                        (sum, fl) => sum + fl.flats.length,
+                        0
+                      )}{" "}
+                      Apartments across {activeMatrixWingGroup.floors.length} Floors
+                    </span>
+                  </div>
+
+                  {/* Status Legend */}
+                  <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#475569]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      Owner Occupied
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-500" />
+                      Tenant
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-amber-500" />
+                      Vacant
+                    </span>
+                  </div>
+                </div>
+
+                {/* Floor Selector + 4-Column Flat Cards */}
+                <div className="flex flex-col md:flex-row">
+                  {/* Vertical Floor Tabs */}
+                  <div className="w-full md:w-36 shrink-0 border-b md:border-b-0 md:border-r border-[#E2E8F0] bg-[#F8FAFC]/50 p-3 flex md:flex-col gap-1.5 overflow-x-auto">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMatrixFloor("ALL")}
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+                        selectedMatrixFloor === "ALL"
+                          ? "bg-blue-600 text-white shadow-xs"
+                          : "text-[#475569] hover:bg-slate-100"
+                      }`}
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>All Floors</span>
+                    </button>
+                    {activeMatrixWingGroup.floors.map((floorGroup) => {
+                      const isFloorSelected =
+                        String(selectedMatrixFloor) === String(floorGroup.floorNumber);
+                      return (
+                        <button
+                          key={floorGroup.floorNumber}
+                          type="button"
+                          onClick={() => setSelectedMatrixFloor(floorGroup.floorNumber)}
+                          className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer shrink-0 ${
+                            isFloorSelected
+                              ? "bg-blue-600 text-white shadow-xs"
+                              : "text-[#475569] hover:bg-slate-100"
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <Building className="w-3.5 h-3.5 opacity-80" />
+                            Floor {floorGroup.floorNumber}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Flat Cards Grid */}
+                  <div className="flex-1 p-4 space-y-5">
+                    {activeMatrixWingGroup.floors
+                      .filter(
+                        (floorGroup) =>
+                          selectedMatrixFloor === "ALL" ||
+                          String(floorGroup.floorNumber) === String(selectedMatrixFloor)
+                      )
+                      .map((floorGroupItem) => (
+                        <div key={floorGroupItem.floorNumber} className="space-y-2.5">
+                          {selectedMatrixFloor === "ALL" && (
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                              Floor {floorGroupItem.floorNumber}
+                            </div>
+                          )}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                             {floorGroupItem.flats.map((flatItem) => {
-                              const isOccupied =
-                                flatItem.occupancy_status === "OWNER_OCCUPIED" ||
+                              const isOwner =
+                                flatItem.occupancy_status === "OWNER_OCCUPIED";
+                              const isTenant =
                                 flatItem.occupancy_status === "TENANT_OCCUPIED";
-                              const displayOccupancyLabel =
-                                flatItem.occupancy_status === "OWNER_OCCUPIED"
-                                  ? "Owner Occupied"
-                                  : flatItem.occupancy_status === "TENANT_OCCUPIED"
-                                  ? "Tenant"
-                                  : "Vacant";
-
+                              const displayOccupancyLabel = isOwner
+                                ? "Owner Occupied"
+                                : isTenant
+                                ? "Tenant"
+                                : "Vacant";
+                              const dotColorClass = isOwner
+                                ? "bg-emerald-500"
+                                : isTenant
+                                ? "bg-blue-500"
+                                : "bg-amber-500";
+                              const textColorClass = isOwner
+                                ? "text-emerald-700"
+                                : isTenant
+                                ? "text-blue-700"
+                                : "text-amber-700";
                               const memberCount = (flatItem.members || []).length;
 
                               return (
@@ -1118,52 +1395,51 @@ B,201,Priya Sharma,9825333333,TENANT`;
                                   key={flatItem.flat_id}
                                   type="button"
                                   onClick={() => setSelectedFlatForDetails(flatItem)}
-                                  className="px-3.5 py-1.5 rounded-lg bg-white border border-[#CBD5E1] hover:border-blue-500 hover:ring-2 hover:ring-blue-100 hover:shadow-sm transition-all flex items-center gap-2.5 shadow-sm text-left group cursor-pointer"
+                                  className="p-3.5 rounded-xl bg-white border border-[#E2E8F0] hover:border-blue-500 hover:ring-2 hover:ring-blue-100 hover:shadow-sm transition-all text-left group cursor-pointer space-y-2"
                                   title={`Click to view member details for ${flatItem.wing_name}-${flatItem.flat_number}`}
                                 >
-                                  <span className="text-sm font-extrabold text-[#0F172A] font-mono group-hover:text-blue-600 transition-colors">
-                                    {flatItem.flat_number}
-                                  </span>
-
-                                  <div className="flex items-center gap-1 text-[11px]">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-base font-extrabold text-[#0F172A] font-mono group-hover:text-blue-600 transition-colors">
+                                      {flatItem.flat_number}
+                                    </span>
                                     <span
-                                      className={`w-1.5 h-1.5 rounded-full ${
-                                        isOccupied ? "bg-emerald-500" : "bg-slate-300"
-                                      }`}
-                                    />
-                                    <span
-                                      className={`font-semibold ${
-                                        isOccupied
-                                          ? "text-emerald-700"
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
+                                        memberCount > 0
+                                          ? "bg-blue-50 text-blue-700"
                                           : "text-slate-400"
                                       }`}
                                     >
-                                      {displayOccupancyLabel}
+                                      <Users className="w-3.5 h-3.5" />
+                                      {memberCount > 0 && <span>{memberCount}</span>}
                                     </span>
                                   </div>
 
-                                  {memberCount > 0 && (
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                      <Users className="w-2.5 h-2.5" />
-                                      <span>{memberCount}</span>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5 text-xs">
+                                      <span
+                                        className={`w-2 h-2 rounded-full ${dotColorClass}`}
+                                      />
+                                      <span className={`font-semibold ${textColorClass}`}>
+                                        {displayOccupancyLabel}
+                                      </span>
                                     </span>
-                                  )}
 
-                                  {flatItem.flat_type && flatItem.flat_type !== "REGULAR" && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                                      {flatItem.flat_type}
-                                    </span>
-                                  )}
+                                    {flatItem.flat_type &&
+                                      flatItem.flat_type !== "REGULAR" && (
+                                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
+                                          {flatItem.flat_type}
+                                        </span>
+                                      )}
+                                  </div>
                                 </button>
                               );
                             })}
                           </div>
                         </div>
                       ))}
-                    </div>
                   </div>
-                );
-              })}
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -1174,75 +1450,48 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* ===================================================================== */}
       {activeTab === "MEMBERS_PER_FLAT" && (
         <div className="space-y-4">
-          {/* Controls Bar: Search, Wing Filter, Type Filter */}
-          <div className="bg-white border border-[#CBD5E1] rounded-xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative w-72">
-                <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-2.5" />
+          {/* Single-Line Search, Wing Filter, Type Filter & Action Buttons Bar */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-2.5 shadow-card flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
+              <div className="relative w-44 sm:w-52 shrink-0">
+                <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Search resident name, phone, or flat..."
+                  placeholder="Search name, phone, flat..."
                   value={searchFilterKeyword}
                   onChange={(event) => setSearchFilterKeyword(event.target.value)}
-                  className="w-full pl-9 pr-3.5 py-1.5 text-xs border border-[#CBD5E1] rounded-lg text-[#0F172A] placeholder-[#94A3B8] font-medium focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-100"
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-xl text-[#0F172A] placeholder-[#94A3B8] font-medium bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
-              {/* Wing Filter */}
-              <div className="flex items-center space-x-1 overflow-x-auto">
-                <button
-                  type="button"
-                  onClick={() => setSelectedWingDirectoryFilter("ALL")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    selectedWingDirectoryFilter === "ALL"
-                      ? "bg-[#0F172A] text-white shadow-sm"
-                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
-                  }`}
-                >
-                  All Wings
-                </button>
+              {/* Wing Filter Dropdown */}
+              <select
+                value={selectedWingDirectoryFilter}
+                onChange={(e) => setSelectedWingDirectoryFilter(e.target.value)}
+                className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
+              >
+                <option value="ALL">All Wings</option>
                 {societyTopologyData.wings.map((wingItem) => (
-                  <button
-                    key={wingItem.wing_id}
-                    type="button"
-                    onClick={() => setSelectedWingDirectoryFilter(wingItem.wing_name)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      selectedWingDirectoryFilter === wingItem.wing_name
-                        ? "bg-blue-600 text-white shadow-sm"
-                        : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
-                    }`}
-                  >
+                  <option key={wingItem.wing_id} value={wingItem.wing_name}>
                     Wing {wingItem.wing_name}
-                  </button>
+                  </option>
                 ))}
-              </div>
+              </select>
 
-              {/* Resident Type Pills */}
-              <div className="flex items-center space-x-1 border-l border-slate-200 pl-2">
-                {[
-                  { key: "ALL", label: "All Types" },
-                  { key: "OWNER", label: "Owners & Family" },
-                  { key: "TENANT", label: "Tenants & Family" },
-                  { key: "FAMILY", label: "Family Only" },
-                ].map((filterOption) => (
-                  <button
-                    key={filterOption.key}
-                    onClick={() => setTypeFilter(filterOption.key)}
-                    className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
-                      typeFilter === filterOption.key
-                        ? "bg-blue-600 text-white"
-                        : "bg-[#F1F5F9] text-[#64748B] hover:text-[#0F172A]"
-                    }`}
-                  >
-                    {filterOption.label}
-                  </button>
-                ))}
-              </div>
+              {/* Resident Type Dropdown */}
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
+              >
+                <option value="ALL">All Types</option>
+                <option value="OWNER">Owners &amp; Family</option>
+                <option value="TENANT">Tenants &amp; Family</option>
+                <option value="FAMILY">Family Only</option>
+              </select>
             </div>
 
-            <div className="text-xs text-[#64748B] font-semibold">
-              Showing {filteredFlatsWithMembers.length} Flats with Members
-            </div>
+            {renderActionButtons()}
           </div>
 
           {/* Flats Grid */}
@@ -1496,25 +1745,15 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* TAB 3: MOBILE APP APPROVAL                                           */}
       {/* ===================================================================== */}
       {activeTab === "MOBILE_APP_APPROVAL" && (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm space-y-0">
-          {/* Header & Sub-tab navigation: Pending vs Approved History */}
-          <div className="p-4 border-b border-[#E2E8F0] bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-[#0F172A] font-heading flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-amber-600" />
-                Mobile Application Registrations & Document Verification
-              </h3>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Review, verify identity documents, and approve or audit member access for the mobile portal.
-              </p>
-            </div>
-
+        <div className="space-y-4">
+          {/* Single-Line Sub-Tabs & Action Buttons Bar */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-2.5 shadow-card flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
             {/* Sub-tabs: Pending Verifications vs Approved Members Document Archive */}
-            <div className="flex items-center gap-1.5 bg-slate-200/80 p-1 rounded-lg">
+            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setApprovalSubTab("PENDING")}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   approvalSubTab === "PENDING"
                     ? "bg-white text-[#0F172A] shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -1527,17 +1766,21 @@ B,201,Priya Sharma,9825333333,TENANT`;
               <button
                 type="button"
                 onClick={() => setApprovalSubTab("APPROVED_HISTORY")}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   approvalSubTab === "APPROVED_HISTORY"
                     ? "bg-white text-emerald-800 shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Approved Member Documents ({approvedMembersCount})</span>
+                <span>Approved Documents ({approvedMembersCount})</span>
               </button>
             </div>
+
+            {renderActionButtons()}
           </div>
+
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-card space-y-0">
 
           {/* SUB-VIEW 1: PENDING APPROVALS QUEUE */}
           {approvalSubTab === "PENDING" && (
@@ -1769,6 +2012,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
               )}
             </div>
           )}
+          </div>
         </div>
       )}
 

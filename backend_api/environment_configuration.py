@@ -26,12 +26,12 @@ class ApplicationEnvironmentConfiguration:
     )
 
     # MySQL Database connection configuration (Hostinger / Local)
-    mysql_database_host: str = os.environ.get("MYSQL_DATABASE_HOST", "127.0.0.1")
+    mysql_database_host: str = os.environ.get("MYSQL_DATABASE_HOST", "srv1328.hstgr.io")
     mysql_database_port: int = int(os.environ.get("MYSQL_DATABASE_PORT", "3306"))
-    mysql_database_user: str = os.environ.get("MYSQL_DATABASE_USER", "root")
-    mysql_database_password: str = os.environ.get("MYSQL_DATABASE_PASSWORD", "")
+    mysql_database_user: str = os.environ.get("MYSQL_DATABASE_USER", "u721775120_smartnivas")
+    mysql_database_password: str = os.environ.get("MYSQL_DATABASE_PASSWORD", "Jnetsb56@")
     mysql_database_name: str = os.environ.get(
-        "MYSQL_DATABASE_NAME", "smart_nivas_production_db"
+        "MYSQL_DATABASE_NAME", "u721775120_smartnivas"
     )
     mysql_connection_pool_size: int = int(
         os.environ.get("MYSQL_CONNECTION_POOL_SIZE", "10")

@@ -140,252 +140,224 @@ export function SocietyDashboardOverviewPage() {
   });
 
   return (
-    <div className="space-y-6 pb-12 relative">
-      {/* Subtle ambient light gradient backdrop for glassmorphism */}
-      <div className="absolute -top-10 left-1/4 w-96 h-96 bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute top-20 right-10 w-96 h-96 bg-emerald-100/30 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute top-80 left-10 w-80 h-80 bg-purple-100/30 rounded-full blur-3xl pointer-events-none -z-10" />
+    <div className="space-y-4 pb-12 relative">
+      {/* 1. ILLUSTRATED PAGE BANNER */}
+      <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
+        {/* Architectural Skyline Illustration (Right) */}
+        <svg
+          className="hidden md:block absolute right-0 bottom-0 h-full w-80 pointer-events-none opacity-90"
+          viewBox="0 0 320 110"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path d="M0 110 Q90 65 180 88 T320 68 L320 110 Z" fill="#EFF6FF" />
+          <rect x="135" y="42" width="26" height="68" rx="3" fill="#DBEAFE" />
+          <rect x="168" y="28" width="32" height="82" rx="3" fill="#BFDBFE" />
+          <rect x="208" y="16" width="38" height="94" rx="4" fill="#93C5FD" />
+          <rect x="254" y="34" width="34" height="76" rx="4" fill="#60A5FA" />
+          <rect x="215" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="215" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="215" y="51" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="51" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="262" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="275" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="262" y="57" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="275" y="57" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <circle cx="298" cy="86" r="10" fill="#86EFAC" opacity="0.8" />
+          <circle cx="195" cy="92" r="8" fill="#4ADE80" opacity="0.7" />
+        </svg>
 
-      {/* 1. MODERN FROSTED GLASS HERO HEADER */}
-      <div className="relative backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl p-6 transition-all">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60 shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Live Dashboard
-              </span>
-              <span className="text-xs font-medium text-slate-500">
-                {todayDateFormatted} • {societyCity}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900 font-heading">
+        <div className="relative px-6 py-4 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs shrink-0">
+            <Building2 className="w-6 h-6" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
                 {societyDisplayName}
               </h1>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200/60">
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80">
                 {dashboardMetrics.total_flats_count} Units
               </span>
             </div>
-
-            <p className="text-xs text-slate-500 max-w-2xl leading-relaxed">
-              Unified administration overview: maintenance collections, society accounts payable, apartment occupancy, live gate register, and member approvals.
+            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+              {todayDateFormatted} • {societyCity} — Maintenance, payables, occupancy, gate logs &amp; approvals
             </p>
-          </div>
-
-          {/* Frosted Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link
-              to="/Society/Admin/billing"
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs shadow-sm hover:shadow transition-all hover:-translate-y-0.5"
-            >
-              <IndianRupee className="w-4 h-4" />
-              <span>Generate Invoices</span>
-            </Link>
-
-            <Link
-              to="/Society/Admin/accounts-payable"
-              className="flex items-center gap-2 bg-white/80 hover:bg-white text-slate-800 border border-slate-200/90 font-semibold px-4 py-2.5 rounded-xl text-xs shadow-xs hover:shadow transition-all hover:-translate-y-0.5"
-            >
-              <Receipt className="w-4 h-4 text-rose-600" />
-              <span>Record Expense</span>
-            </Link>
-
-            <Link
-              to="/Society/Admin/residents?tab=MOBILE_APPROVALS"
-              className="relative flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs shadow-sm transition-all hover:-translate-y-0.5"
-            >
-              <UserCheck className="w-4 h-4" />
-              <span>KYC Approvals</span>
-              {dashboardMetrics.pending_approvals_count > 0 && (
-                <span className="ml-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold animate-pulse">
-                  {dashboardMetrics.pending_approvals_count}
-                </span>
-              )}
-            </Link>
           </div>
         </div>
       </div>
 
-      {/* 2. FROSTED GLASS METRIC RIBBON (6 Bento Tiles) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        {/* Metric 1: Apartments */}
-        <div className="backdrop-blur-md bg-white/70 border border-white/80 shadow-xs hover:shadow-md rounded-2xl p-4 transition-all hover:-translate-y-0.5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Apartments
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50/80 text-blue-600 flex items-center justify-center border border-blue-100">
+      {/* 2. KPI SUMMARY CARDS (3x2 at 1280px, 6-across on 2xl+) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3.5">
+        <Link
+          to="/Society/Admin/residents?tab=WINGS_AND_FLATS"
+          className="bg-white border border-[#E2E8F0] hover:border-blue-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
               <Layers className="w-4 h-4" />
             </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Apartments</div>
+              <div className="text-xl font-extrabold text-[#0F172A] font-heading leading-tight">
+                {dashboardMetrics.total_flats_count}
+              </div>
+              <div className="text-[11px] text-emerald-600 font-medium truncate">
+                {occupancyPercentage}% Occupied
+              </div>
+            </div>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-slate-900 font-heading">
-              {dashboardMetrics.total_flats_count}
-            </span>
-            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
-              {occupancyPercentage}% Occupied
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-500 pt-1.5 border-t border-slate-100/80 flex items-center justify-between">
-            <span>{totalOccupiedCount} occupied</span>
-            <Link
-              to="/Society/Admin/residents?tab=WINGS_AND_FLATS"
-              className="text-blue-600 font-semibold hover:underline"
-            >
-              Stack →
-            </Link>
-          </div>
-        </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </Link>
 
-        {/* Metric 2: Residents */}
-        <div className="backdrop-blur-md bg-white/70 border border-white/80 shadow-xs hover:shadow-md rounded-2xl p-4 transition-all hover:-translate-y-0.5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Residents
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50/80 text-emerald-600 flex items-center justify-center border border-emerald-100">
+        <Link
+          to="/Society/Admin/residents?tab=MEMBERS_PER_FLAT"
+          className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
               <Users className="w-4 h-4" />
             </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Residents</div>
+              <div className="text-xl font-extrabold text-[#0F172A] font-heading leading-tight">
+                {dashboardMetrics.total_residents_count}
+              </div>
+              <div className="text-[11px] text-[#64748B] truncate">
+                Active Members
+              </div>
+            </div>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-slate-900 font-heading">
-              {dashboardMetrics.total_residents_count}
-            </span>
-            <span className="text-[11px] font-medium text-slate-500">
-              Active Members
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-500 pt-1.5 border-t border-slate-100/80 flex items-center justify-between">
-            <span>Family Directory</span>
-            <Link
-              to="/Society/Admin/residents"
-              className="text-emerald-700 font-semibold hover:underline"
-            >
-              Directory →
-            </Link>
-          </div>
-        </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </Link>
 
-        {/* Metric 3: Maintenance Collections */}
-        <div className="backdrop-blur-md bg-white/70 border border-white/80 shadow-xs hover:shadow-md rounded-2xl p-4 transition-all hover:-translate-y-0.5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Collections
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-teal-50/80 text-teal-600 flex items-center justify-center border border-teal-100">
+        <Link
+          to="/Society/Admin/billing"
+          className="bg-white border border-[#E2E8F0] hover:border-teal-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600 shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Collections</div>
+              <div className="text-lg font-extrabold text-emerald-700 font-heading leading-tight truncate">
+                ₹{dashboardMetrics.total_collected_amount_inr.toLocaleString("en-IN")}
+              </div>
+              <div className="text-[11px] text-teal-700 font-medium truncate">
+                {collectionRate}% • Due ₹{dashboardMetrics.total_due_amount_inr.toLocaleString("en-IN")}
+              </div>
+            </div>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-xl font-black text-emerald-700 font-heading">
-              ₹{dashboardMetrics.total_collected_amount_inr.toLocaleString("en-IN")}
-            </span>
-            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
-              {collectionRate}%
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-500 pt-1.5 border-t border-slate-100/80 flex items-center justify-between">
-            <span>Due: ₹{dashboardMetrics.total_due_amount_inr.toLocaleString("en-IN")}</span>
-            <Link
-              to="/Society/Admin/billing"
-              className="text-teal-700 font-semibold hover:underline"
-            >
-              Billing →
-            </Link>
-          </div>
-        </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-teal-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </Link>
 
-        {/* Metric 4: Society Expenses */}
-        <div className="backdrop-blur-md bg-white/70 border border-white/80 shadow-xs hover:shadow-md rounded-2xl p-4 transition-all hover:-translate-y-0.5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Society Spend
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-rose-50/80 text-rose-600 flex items-center justify-center border border-rose-100">
+        <Link
+          to="/Society/Admin/accounts-payable"
+          className="bg-white border border-[#E2E8F0] hover:border-rose-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shrink-0">
               <Receipt className="w-4 h-4" />
             </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Society Spend</div>
+              <div className="text-lg font-extrabold text-rose-700 font-heading leading-tight truncate">
+                ₹{dashboardMetrics.total_expenses_amount_inr.toLocaleString("en-IN")}
+              </div>
+              <div className="text-[11px] text-[#64748B] truncate">
+                {dashboardMetrics.total_expense_vouchers_count} bills recorded
+              </div>
+            </div>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-xl font-black text-rose-700 font-heading">
-              ₹{dashboardMetrics.total_expenses_amount_inr.toLocaleString("en-IN")}
-            </span>
-            <span className="text-[11px] font-semibold text-slate-500">
-              {dashboardMetrics.total_expense_vouchers_count} bills
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-500 pt-1.5 border-t border-slate-100/80 flex items-center justify-between">
-            <span>Paid: ₹{dashboardMetrics.paid_expenses_amount_inr.toLocaleString("en-IN")}</span>
-            <Link
-              to="/Society/Admin/accounts-payable"
-              className="text-rose-600 font-semibold hover:underline"
-            >
-              Payouts →
-            </Link>
-          </div>
-        </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-rose-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </Link>
 
-        {/* Metric 5: Live Campus Visitors */}
-        <div className="backdrop-blur-md bg-white/70 border border-white/80 shadow-xs hover:shadow-md rounded-2xl p-4 transition-all hover:-translate-y-0.5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Live Visitors
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-purple-50/80 text-purple-600 flex items-center justify-center border border-purple-100">
+        <Link
+          to="/Society/Admin/visitor-logs"
+          className="bg-white border border-[#E2E8F0] hover:border-indigo-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
               <Clock className="w-4 h-4" />
             </div>
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-slate-900 font-heading">
-              {dashboardMetrics.active_campus_visitors_count}
-            </span>
-            <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-100">
-              On-Campus
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-500 pt-1.5 border-t border-slate-100/80 flex items-center justify-between">
-            <span>{dashboardMetrics.total_gates_count} Gates Live</span>
-            <Link
-              to="/Society/Admin/visitor-logs"
-              className="text-purple-700 font-semibold hover:underline"
-            >
-              Logs →
-            </Link>
-          </div>
-        </div>
-
-        {/* Metric 6: Action Items (KYC & Complaints) */}
-        <div className={`backdrop-blur-md rounded-2xl p-4 transition-all hover:-translate-y-0.5 space-y-2 ${
-          dashboardMetrics.pending_approvals_count > 0 || dashboardMetrics.open_helpdesk_tickets_count > 0
-            ? "bg-amber-50/70 border border-amber-200/80 shadow-xs"
-            : "bg-white/70 border border-white/80 shadow-xs"
-        }`}>
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider">
-              Pending Actions
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-100/80 text-amber-800 flex items-center justify-center border border-amber-200">
-              <AlertCircle className="w-4 h-4" />
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Live Visitors</div>
+              <div className="text-xl font-extrabold text-[#0F172A] font-heading leading-tight">
+                {dashboardMetrics.active_campus_visitors_count}
+              </div>
+              <div className="text-[11px] text-indigo-600 font-medium truncate">
+                {dashboardMetrics.total_gates_count} Gates Live
+              </div>
             </div>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-amber-950 font-heading">
-              {dashboardMetrics.pending_approvals_count + dashboardMetrics.open_helpdesk_tickets_count}
-            </span>
-            <span className="text-[11px] font-bold text-amber-900 bg-amber-200/60 px-2 py-0.5 rounded-full">
-              {dashboardMetrics.pending_approvals_count} KYC • {dashboardMetrics.open_helpdesk_tickets_count} Tkts
-            </span>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </Link>
+
+        <Link
+          to="/Society/Admin/residents?tab=MOBILE_APP_APPROVAL"
+          className={`bg-white border hover:border-amber-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group ${
+            dashboardMetrics.pending_approvals_count > 0 || dashboardMetrics.open_helpdesk_tickets_count > 0
+              ? "border-amber-200"
+              : "border-[#E2E8F0]"
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+              <AlertCircle className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Pending Actions</div>
+              <div className="text-xl font-extrabold text-amber-600 font-heading leading-tight">
+                {dashboardMetrics.pending_approvals_count + dashboardMetrics.open_helpdesk_tickets_count}
+              </div>
+              <div className="text-[11px] text-amber-700 font-medium truncate">
+                {dashboardMetrics.pending_approvals_count} KYC • {dashboardMetrics.open_helpdesk_tickets_count} Tkts
+              </div>
+            </div>
           </div>
-          <div className="text-[11px] text-amber-800 pt-1.5 border-t border-amber-200/60 flex items-center justify-between">
-            <span>Requires Review</span>
-            <Link
-              to="/Society/Admin/residents?tab=MOBILE_APPROVALS"
-              className="text-amber-900 font-bold hover:underline"
-            >
-              Inspect →
-            </Link>
-          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </Link>
+      </div>
+
+      {/* Quick Actions Bar (below KPI cards, keeping the top banner clean) */}
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl px-4 py-2.5 shadow-card flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+          Quick Actions
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/Society/Admin/billing"
+            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-1.5 rounded-xl text-xs shadow-sm transition-all whitespace-nowrap"
+          >
+            <IndianRupee className="w-3.5 h-3.5" />
+            <span>Generate Invoices</span>
+          </Link>
+
+          <Link
+            to="/Society/Admin/accounts-payable"
+            className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#334155] border border-[#E2E8F0] font-semibold px-3.5 py-1.5 rounded-xl text-xs shadow-xs transition-all whitespace-nowrap"
+          >
+            <Receipt className="w-3.5 h-3.5 text-rose-600" />
+            <span>Record Expense</span>
+          </Link>
+
+          <Link
+            to="/Society/Admin/residents?tab=MOBILE_APP_APPROVAL"
+            className="relative flex items-center gap-1.5 bg-white hover:bg-amber-50 text-[#0F172A] border border-amber-200 font-semibold px-3.5 py-1.5 rounded-xl text-xs shadow-xs transition-all whitespace-nowrap"
+          >
+            <UserCheck className="w-3.5 h-3.5 text-amber-600" />
+            <span>KYC Approvals</span>
+            {dashboardMetrics.pending_approvals_count > 0 && (
+              <span className="ml-0.5 bg-amber-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold animate-pulse">
+                {dashboardMetrics.pending_approvals_count}
+              </span>
+            )}
+          </Link>
         </div>
       </div>
 
@@ -430,7 +402,7 @@ export function SocietyDashboardOverviewPage() {
         {/* Dual Bento Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Bento Card 1: Maintenance Invoicing & Collections */}
-          <div className="backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] rounded-3xl p-6 flex flex-col justify-between space-y-6">
+          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 flex flex-col justify-between space-y-6">
             <div className="space-y-5">
               {/* Card Top Title */}
               <div className="flex items-center justify-between">
@@ -563,7 +535,7 @@ export function SocietyDashboardOverviewPage() {
           </div>
 
           {/* Bento Card 2: Society Expenses & Accounts Payable */}
-          <div className="backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] rounded-3xl p-6 flex flex-col justify-between space-y-6">
+          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 flex flex-col justify-between space-y-6">
             <div className="space-y-5">
               {/* Card Top Title */}
               <div className="flex items-center justify-between">
@@ -723,7 +695,7 @@ export function SocietyDashboardOverviewPage() {
           )}
 
           {/* Real-time Campus Visitor & Gate Activity Feed */}
-          <div className="backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] rounded-3xl p-6 space-y-4">
+          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-purple-500/20">
@@ -844,7 +816,7 @@ export function SocietyDashboardOverviewPage() {
           </div>
 
           {/* Active Helpdesk & Complaints Priority Queue */}
-          <div className="backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] rounded-3xl p-6 space-y-4">
+          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center shadow-md shadow-rose-500/20">
@@ -943,7 +915,7 @@ export function SocietyDashboardOverviewPage() {
         {/* Right Column (1 Col): Operations Hub & Circulars */}
         <div className="space-y-6">
           {/* Quick Operations Navigation Hub */}
-          <div className="backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] rounded-3xl p-6 space-y-4">
+          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4">
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
               Society Management Hub
             </h3>
@@ -1032,7 +1004,7 @@ export function SocietyDashboardOverviewPage() {
           </div>
 
           {/* Active Broadcast Circulars / Notices */}
-          <div className="backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] rounded-3xl p-6 space-y-4">
+          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center border border-cyan-100">
