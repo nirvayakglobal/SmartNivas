@@ -283,8 +283,8 @@ export function DesktopWebPortalLayout({
           </div>
         </header>
 
-        {/* Page Canvas with responsive padding */}
-        <main className="p-3 sm:p-5 md:p-8 flex-1 max-w-7xl w-full mx-auto">{children}</main>
+        {/* Page Canvas with minimal top spacing and responsive padding */}
+        <main className="px-3 sm:px-5 md:px-8 pt-3 pb-8 flex-1 max-w-7xl w-full mx-auto">{children}</main>
       </div>
     </div>
   );

@@ -780,81 +780,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
   const totalWingsCount = societyTopologyData.wings.length;
 
   return (
-    <div className="space-y-6 relative pb-10">
+    <div className="space-y-4 relative pb-10">
       {/* Subtle ambient light gradient backdrop for glassmorphism */}
       <div className="absolute -top-10 left-1/4 w-96 h-96 bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
       <div className="absolute top-20 right-10 w-96 h-96 bg-emerald-100/30 rounded-full blur-3xl pointer-events-none -z-10" />
-
-      {/* Modern Frosted Glass Hero Header */}
-      <div className="relative backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl p-6 transition-all">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60 shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                Apartments & Community Directory
-              </span>
-              <span className="text-xs font-medium text-slate-500">
-                {totalWingsCount} Wings • {totalFlatsCount} Flats • {societyResidentsList.length} Residents
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
-                <Building className="w-5 h-5" />
-              </div>
-              <div>
-                <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900 font-heading">
-                  Wings, Flats & Residents
-                </h1>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Architectural floor matrix, household member directory, document verification, and mobile app approval queue.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => handleOpenTransferModal(null)}
-              className="flex items-center space-x-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs shadow-sm hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
-            >
-              <ArrowRightLeft className="w-4 h-4" />
-              <span>Transfer Ownership</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setImportFeedbackMessage("");
-                setImportErrorMessage("");
-                setIsImportModalOpen(true);
-              }}
-              className="flex items-center space-x-1.5 bg-white/80 hover:bg-white border border-slate-200/90 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-xs shadow-xs hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
-            >
-              <Upload className="w-4 h-4 text-emerald-600" />
-              <span>Bulk CSV Import</span>
-            </button>
-
-            <button
-              onClick={() => setIsAddResidentModalOpen(true)}
-              className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs shadow-sm hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>Add Resident</span>
-            </button>
-
-            <button
-              onClick={handleExportCsv}
-              disabled={societyResidentsList.length === 0}
-              className="flex items-center space-x-1.5 bg-white/80 hover:bg-white border border-slate-200/90 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-xs shadow-xs hover:shadow transition-all disabled:opacity-50 cursor-pointer"
-            >
-              <Download className="w-4 h-4 text-slate-500" />
-              <span>Export CSV</span>
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* Global Alerts / Feedback */}
       {importFeedbackMessage && (
@@ -887,51 +816,97 @@ B,201,Priya Sharma,9825333333,TENANT`;
         </div>
       )}
 
-      {/* Main Frosted Tabs Navigation Bar */}
-      <div className="backdrop-blur-md bg-white/70 border border-white/80 shadow-xs rounded-2xl p-1.5 flex items-center gap-2 overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => handleSelectTab("WINGS_AND_FLATS")}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
-            activeTab === "WINGS_AND_FLATS"
-              ? "bg-white text-blue-700 shadow-sm border border-slate-200/80"
-              : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-          }`}
-        >
-          <Layers className="w-4 h-4 text-blue-600" />
-          <span>Wings & Flat Directory ({totalFlatsCount})</span>
-        </button>
+      {/* Main Frosted Tabs Navigation & Action Bar */}
+      <div className="backdrop-blur-md bg-white/70 border border-white/80 shadow-xs rounded-2xl p-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => handleSelectTab("WINGS_AND_FLATS")}
+            className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+              activeTab === "WINGS_AND_FLATS"
+                ? "bg-white text-blue-700 shadow-sm border border-slate-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+            }`}
+          >
+            <Layers className="w-4 h-4 text-blue-600" />
+            <span>Wings & Flat Directory ({totalFlatsCount})</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => handleSelectTab("MEMBERS_PER_FLAT")}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
-            activeTab === "MEMBERS_PER_FLAT"
-              ? "bg-white text-blue-700 shadow-sm border border-slate-200/80"
-              : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-          }`}
-        >
-          <Users className="w-4 h-4 text-emerald-600" />
-          <span>Members & Residents Directory ({societyResidentsList.length})</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTab("MEMBERS_PER_FLAT")}
+            className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+              activeTab === "MEMBERS_PER_FLAT"
+                ? "bg-white text-blue-700 shadow-sm border border-slate-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+            }`}
+          >
+            <Users className="w-4 h-4 text-emerald-600" />
+            <span>Members & Residents Directory ({societyResidentsList.length})</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => handleSelectTab("MOBILE_APP_APPROVAL")}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0 relative ${
-            activeTab === "MOBILE_APP_APPROVAL"
-              ? "bg-white text-amber-900 shadow-sm border border-amber-200"
-              : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-          }`}
-        >
-          <Smartphone className="w-4 h-4 text-amber-600" />
-          <span>Mobile App Approval</span>
-          {pendingApprovalsList.length > 0 && (
-            <span className="bg-amber-600 text-white text-[10px] px-2 py-0.5 rounded-full font-extrabold animate-pulse">
-              {pendingApprovalsList.length}
-            </span>
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTab("MOBILE_APP_APPROVAL")}
+            className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0 relative ${
+              activeTab === "MOBILE_APP_APPROVAL"
+                ? "bg-white text-amber-900 shadow-sm border border-amber-200"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+            }`}
+          >
+            <Smartphone className="w-4 h-4 text-amber-600" />
+            <span>Mobile App Approval</span>
+            {pendingApprovalsList.length > 0 && (
+              <span className="bg-amber-600 text-white text-[10px] px-2 py-0.5 rounded-full font-extrabold animate-pulse">
+                {pendingApprovalsList.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => handleOpenTransferModal(null)}
+            className="flex items-center space-x-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs shadow-sm hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
+          >
+            <ArrowRightLeft className="w-3.5 h-3.5" />
+            <span>Transfer Ownership</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setImportFeedbackMessage("");
+              setImportErrorMessage("");
+              setIsImportModalOpen(true);
+            }}
+            className="flex items-center space-x-1.5 bg-white/80 hover:bg-white border border-slate-200/90 text-slate-700 font-semibold px-3.5 py-2 rounded-xl text-xs shadow-xs hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Bulk CSV Import</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsAddResidentModalOpen(true)}
+            className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs shadow-sm hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Add Resident</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={societyResidentsList.length === 0}
+            className="flex items-center space-x-1.5 bg-white/80 hover:bg-white border border-slate-200/90 text-slate-700 font-semibold px-3.5 py-2 rounded-xl text-xs shadow-xs hover:shadow transition-all disabled:opacity-50 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <span>Export CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* ===================================================================== */}
