@@ -94,22 +94,46 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   // WhatsApp and System Share
   const handleShareOnWhatsApp = async () => {
     if (!createdPass) return;
-    const message = `*Smart Nivas Visitor Gate Pass*\n\n` +
-      `Hello ${createdPass.visitor_name},\n` +
-      `You have been invited to Shilp Serenity!\n\n` +
-      `🔑 *Entry Passcode:* ${createdPass.passcode}\n` +
+
+    const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(
+      createdPass.passcode
+    )}`;
+
+    const message =
+      `*Smart Nivas Visitor Gate Pass*\n\n` +
+      `Hello *${createdPass.visitor_name}*,\n` +
+      `You have an invitation for entry at *Shilp Serenity*!\n\n` +
+      `🔑 *6-Digit Passcode:* ${createdPass.passcode}\n\n` +
+      `📱 *Scan QR Code at Gate:* \n${qrImageUrl}\n\n` +
       `Show this 6-digit passcode or QR code to the Security Guard at the gate.\n\n` +
-      `*Valid Until:* ${new Date(createdPass.valid_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}\n` +
       `_Powered by Smart Nivas_`;
 
-    const url = `whatsapp://send?text=${encodeURIComponent(message)}`;
-    const canOpen = await Linking.canOpenURL(url).catch(() => false);
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappAppUrl = `whatsapp://send?text=${encodedMessage}`;
+    const whatsappWebUrl = `https://api.whatsapp.com/send?text=${encodedMessage}`;
 
-    if (canOpen) {
-      await Linking.openURL(url);
-    } else {
-      // Fallback to system share sheet
-      await Share.share({ message });
+    try {
+      const canOpen = await Linking.canOpenURL(whatsappAppUrl);
+      if (canOpen) {
+        await Linking.openURL(whatsappAppUrl);
+      } else {
+        const canOpenWeb = await Linking.canOpenURL(whatsappWebUrl);
+        if (canOpenWeb) {
+          await Linking.openURL(whatsappWebUrl);
+        } else {
+          await Share.share({
+            title: "Smart Nivas Gate Pass",
+            message: message,
+          });
+        }
+      }
+    } catch (err) {
+      console.log("Error sharing on WhatsApp:", err);
+      // Fallback to system share
+      await Share.share({
+        title: "Smart Nivas Gate Pass",
+        message: message,
+      }).catch(() => {});
     }
   };
 
