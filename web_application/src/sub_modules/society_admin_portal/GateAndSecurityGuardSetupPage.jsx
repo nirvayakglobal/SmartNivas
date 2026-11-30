@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   ShieldCheck,
   DoorClosed,
@@ -50,9 +50,11 @@ export function GateAndSecurityGuardSetupPage() {
   const [isUpdatingGuard, setIsUpdatingGuard] = useState(false);
   const [togglingGuardId, setTogglingGuardId] = useState(null);
 
-  // Guards History Filter State
-  const [guardFilterStatus, setGuardFilterStatus] = useState("ALL"); // ALL | ACTIVE | PREVIOUS
+  // Guards Search & Section Refs
   const [guardSearchQuery, setGuardSearchQuery] = useState("");
+  const [previousGuardSearchQuery, setPreviousGuardSearchQuery] = useState("");
+  const activeGuardsSectionRef = useRef(null);
+  const previousGuardsSectionRef = useRef(null);
 
   const fetchGatesAndGuards = async () => {
     setIsLoadingGatesAndGuards(true);
@@ -225,8 +227,41 @@ export function GateAndSecurityGuardSetupPage() {
     }
   };
 
-  const activeGuardsCount = gatesAndGuardsData.guards.filter((g) => g.is_active).length;
-  const previousGuardsCount = gatesAndGuardsData.guards.filter((g) => !g.is_active).length;
+  const activeGuards = gatesAndGuardsData.guards.filter((g) => !!g.is_active);
+  const previousGuards = gatesAndGuardsData.guards.filter((g) => !g.is_active);
+  const activeGuardsCount = activeGuards.length;
+  const previousGuardsCount = previousGuards.length;
+
+  const filteredActiveGuards = activeGuards.filter((guardItem) => {
+    const query = guardSearchQuery.trim().toLowerCase();
+    if (!query) return true;
+    return (
+      guardItem.full_name?.toLowerCase().includes(query) ||
+      guardItem.phone_number?.includes(query)
+    );
+  });
+
+  const filteredPreviousGuards = previousGuards.filter((guardItem) => {
+    const query = previousGuardSearchQuery.trim().toLowerCase();
+    if (!query) return true;
+    return (
+      guardItem.full_name?.toLowerCase().includes(query) ||
+      guardItem.phone_number?.includes(query)
+    );
+  });
+
+  const formatEnrolledDate = (dateValue) => {
+    if (!dateValue) return "—";
+    return new Date(dateValue).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const scrollToSection = (sectionRef) => {
+    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className="space-y-4 pb-10">
@@ -288,7 +323,7 @@ export function GateAndSecurityGuardSetupPage() {
 
         <button
           type="button"
-          onClick={() => setGuardFilterStatus("ALL")}
+          onClick={() => scrollToSection(activeGuardsSectionRef)}
           className="bg-white border border-[#E2E8F0] hover:border-indigo-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
         >
           <div className="flex items-center gap-3.5 min-w-0">
@@ -310,7 +345,7 @@ export function GateAndSecurityGuardSetupPage() {
 
         <button
           type="button"
-          onClick={() => setGuardFilterStatus("ACTIVE")}
+          onClick={() => scrollToSection(activeGuardsSectionRef)}
           className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
         >
           <div className="flex items-center gap-3.5 min-w-0">
@@ -332,7 +367,7 @@ export function GateAndSecurityGuardSetupPage() {
 
         <button
           type="button"
-          onClick={() => setGuardFilterStatus("PREVIOUS")}
+          onClick={() => scrollToSection(previousGuardsSectionRef)}
           className="bg-white border border-[#E2E8F0] hover:border-amber-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
         >
           <div className="flex items-center gap-3.5 min-w-0">
@@ -438,26 +473,33 @@ export function GateAndSecurityGuardSetupPage() {
           </form>
         </div>
 
-        {/* Right Column: Security Guards Provisioning */}
-        <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-4 shadow-card flex flex-col justify-between">
+        {/* Right Column: Active Security Guards Provisioning */}
+        <div
+          ref={activeGuardsSectionRef}
+          className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-4 shadow-card flex flex-col justify-between"
+        >
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#E2E8F0] pb-3 gap-2">
               <div>
                 <h3 className="text-sm font-bold text-[#0F172A] font-heading flex items-center gap-2">
                   <Shield className="w-4 h-4 text-blue-600" />
-                  Security Guard Personnel Accounts
+                  Active Security Guard Personnel
                 </h3>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Manage active gate personnel &amp; track complete duty service history.
+                  Manage currently active gate personnel with 4-digit rapid-entry PIN access.
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-0.5 rounded-full border border-emerald-200">
                   {activeGuardsCount} Active
                 </span>
-                <span className="text-xs bg-slate-100 text-slate-600 font-semibold px-2.5 py-0.5 rounded-full border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection(previousGuardsSectionRef)}
+                  className="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold px-2.5 py-0.5 rounded-full border border-amber-200 transition-colors cursor-pointer"
+                >
                   {previousGuardsCount} Previous
-                </span>
+                </button>
               </div>
             </div>
 
@@ -475,202 +517,96 @@ export function GateAndSecurityGuardSetupPage() {
               </div>
             )}
 
-            {/* Filter & Search Bar for Guard Roster */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#F8FAFC] p-2.5 rounded-xl border border-[#E2E8F0]">
-              <div className="relative flex-1">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  placeholder="Search by guard name or phone..."
-                  value={guardSearchQuery}
-                  onChange={(e) => setGuardSearchQuery(e.target.value)}
-                  className="w-full bg-white border border-[#E2E8F0] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
-
-              {/* Status Tabs: All, Active, Previously Served */}
-              <div className="flex items-center space-x-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setGuardFilterStatus("ALL")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
-                    guardFilterStatus === "ALL"
-                      ? "bg-[#0F172A] text-white"
-                      : "bg-white text-slate-600 hover:bg-slate-100 border border-[#E2E8F0]"
-                  }`}
-                >
-                  All ({gatesAndGuardsData.guards.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGuardFilterStatus("ACTIVE")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
-                    guardFilterStatus === "ACTIVE"
-                      ? "bg-blue-600 text-white"
-                      : "bg-white text-slate-600 hover:bg-slate-100 border border-[#E2E8F0]"
-                  }`}
-                >
-                  Active ({activeGuardsCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGuardFilterStatus("PREVIOUS")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors flex items-center gap-1 cursor-pointer ${
-                    guardFilterStatus === "PREVIOUS"
-                      ? "bg-amber-600 text-white"
-                      : "bg-white text-slate-600 hover:bg-slate-100 border border-[#E2E8F0]"
-                  }`}
-                >
-                  <History className="w-3 h-3" />
-                  <span>Previously Served ({previousGuardsCount})</span>
-                </button>
-              </div>
+            {/* Search Bar for Active Guards */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search active guards by name or phone..."
+                value={guardSearchQuery}
+                onChange={(e) => setGuardSearchQuery(e.target.value)}
+                className="w-full bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              />
             </div>
 
-            {/* Existing Guards List */}
+            {/* Active Guards List */}
             <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-              {gatesAndGuardsData.guards.length === 0 ? (
-                <div className="text-center py-6 text-xs text-[#94A3B8] italic">
-                  No guard accounts registered yet.
+              {isLoadingGatesAndGuards ? (
+                <div className="text-center py-6 text-xs text-[#94A3B8]">
+                  Loading guard accounts...
+                </div>
+              ) : activeGuards.length === 0 ? (
+                <div className="text-center py-6 text-xs text-[#94A3B8] italic bg-slate-50 rounded-lg border border-dashed border-slate-200">
+                  No active guard accounts. Create a new guard below or reactivate a previously served guard.
+                </div>
+              ) : filteredActiveGuards.length === 0 ? (
+                <div className="text-center py-8 text-xs text-[#94A3B8] italic bg-slate-50 rounded-lg border border-dashed border-slate-200">
+                  No active guards match "{guardSearchQuery}".
                 </div>
               ) : (
-                (() => {
-                  const filteredGuards = gatesAndGuardsData.guards.filter((guardItem) => {
-                    const matchesSearch =
-                      guardItem.full_name
-                        .toLowerCase()
-                        .includes(guardSearchQuery.toLowerCase()) ||
-                      guardItem.phone_number.includes(guardSearchQuery);
+                filteredActiveGuards.map((guardItem) => {
+                  const isToggling = togglingGuardId === guardItem.user_id;
 
-                    if (!matchesSearch) return false;
-
-                    if (guardFilterStatus === "ACTIVE") return !!guardItem.is_active;
-                    if (guardFilterStatus === "PREVIOUS") return !guardItem.is_active;
-                    return true;
-                  });
-
-                  if (filteredGuards.length === 0) {
-                    return (
-                      <div className="text-center py-8 text-xs text-[#94A3B8] italic bg-slate-50 rounded-lg border border-dashed border-slate-200">
-                        No guards match the selected filter.
-                      </div>
-                    );
-                  }
-
-                  return filteredGuards.map((guardItem) => {
-                    const isActive = !!guardItem.is_active;
-                    const isToggling = togglingGuardId === guardItem.user_id;
-
-                    return (
-                      <div
-                        key={guardItem.user_id}
-                        className={`flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-lg border gap-3 transition-all ${
-                          isActive
-                            ? "bg-[#F8FAFC] border-[#E2E8F0] shadow-2xs hover:border-slate-300"
-                            : "bg-amber-50/40 border-amber-200/80 hover:border-amber-300"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                              isActive
-                                ? "bg-blue-100 text-blue-700 border border-blue-200"
-                                : "bg-amber-100 text-amber-800 border border-amber-200"
-                            }`}
-                          >
-                            {guardItem.full_name?.charAt(0)?.toUpperCase() || "G"}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span
-                                className={`text-sm font-bold font-heading ${
-                                  isActive ? "text-[#0F172A]" : "text-slate-700"
-                                }`}
-                              >
-                                {guardItem.full_name}
-                              </span>
-                              <span
-                                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                                  isActive
-                                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                                    : "text-amber-800 bg-amber-100 border-amber-200"
-                                }`}
-                              >
-                                {isActive ? "Active Duty" : "Previously Served / Inactive"}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-3 text-xs text-[#64748B] mt-1 flex-wrap">
-                              <div className="flex items-center gap-1 font-mono">
-                                <Phone className="w-3 h-3 text-slate-400" />
-                                <span>{guardItem.phone_number}</span>
-                              </div>
-                              {guardItem.created_at && (
-                                <div className="flex items-center gap-1 text-[11px] text-slate-500">
-                                  <Calendar className="w-3 h-3 text-slate-400" />
-                                  <span>
-                                    Enrolled:{" "}
-                                    {new Date(guardItem.created_at).toLocaleDateString(
-                                      "en-IN",
-                                      {
-                                        day: "numeric",
-                                        month: "short",
-                                        year: "numeric",
-                                      }
-                                    )}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                  return (
+                    <div
+                      key={guardItem.user_id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-lg border gap-3 transition-all bg-[#F8FAFC] border-[#E2E8F0] shadow-2xs hover:border-slate-300"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0 bg-blue-100 text-blue-700 border border-blue-200">
+                          {guardItem.full_name?.charAt(0)?.toUpperCase() || "G"}
                         </div>
-
-                        <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-                          {/* Edit Guard Button */}
-                          <button
-                            type="button"
-                            onClick={() => handleStartEditGuard(guardItem)}
-                            title="Edit Guard Details or Reset PIN"
-                            className="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 rounded-md transition-colors text-xs flex items-center gap-1"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                            <span className="text-[11px] font-medium hidden sm:inline">
-                              Edit
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-bold font-heading text-[#0F172A]">
+                              {guardItem.full_name}
                             </span>
-                          </button>
-
-                          {/* Inactivate / Reactivate Toggle Button */}
-                          <button
-                            type="button"
-                            disabled={isToggling}
-                            onClick={() => handleToggleGuardStatus(guardItem)}
-                            title={
-                              isActive
-                                ? "Inactivate Guard (Moves to previously served records)"
-                                : "Reactivate Guard (Restores active duty & gate app access)"
-                            }
-                            className={`px-3 py-1 text-xs font-semibold rounded-md border transition-colors flex items-center gap-1.5 ${
-                              isActive
-                                ? "text-rose-700 bg-white hover:bg-rose-50 border-rose-200"
-                                : "text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200"
-                            }`}
-                          >
-                            {isActive ? (
-                              <>
-                                <UserX className="w-3.5 h-3.5" />
-                                <span>{isToggling ? "Updating..." : "Mark Inactive"}</span>
-                              </>
-                            ) : (
-                              <>
-                                <UserCheck className="w-3.5 h-3.5" />
-                                <span>{isToggling ? "Updating..." : "Reactivate Duty"}</span>
-                              </>
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border text-emerald-700 bg-emerald-50 border-emerald-200">
+                              Active Duty
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 text-xs text-[#64748B] mt-1 flex-wrap">
+                            <div className="flex items-center gap-1 font-mono">
+                              <Phone className="w-3 h-3 text-slate-400" />
+                              <span>{guardItem.phone_number}</span>
+                            </div>
+                            {guardItem.created_at && (
+                              <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                                <Calendar className="w-3 h-3 text-slate-400" />
+                                <span>Enrolled: {formatEnrolledDate(guardItem.created_at)}</span>
+                              </div>
                             )}
-                          </button>
+                          </div>
                         </div>
                       </div>
-                    );
-                  });
-                })()
+
+                      <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleStartEditGuard(guardItem)}
+                          title="Edit Guard Details or Reset PIN"
+                          className="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 rounded-md transition-colors text-xs flex items-center gap-1 cursor-pointer"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                          <span className="text-[11px] font-medium hidden sm:inline">
+                            Edit
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isToggling}
+                          onClick={() => handleToggleGuardStatus(guardItem)}
+                          title="Mark Inactive (Moves guard to Previously Served list below)"
+                          className="px-3 py-1 text-xs font-semibold rounded-md border transition-colors flex items-center gap-1.5 text-rose-700 bg-white hover:bg-rose-50 border-rose-200 cursor-pointer"
+                        >
+                          <UserX className="w-3.5 h-3.5" />
+                          <span>{isToggling ? "Updating..." : "Mark Inactive"}</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>
@@ -736,6 +672,145 @@ export function GateAndSecurityGuardSetupPage() {
             </button>
           </form>
         </div>
+      </div>
+
+      {/* Previously Occupied / Served Guards List (Full-Width Historical Roster) */}
+      <div
+        ref={previousGuardsSectionRef}
+        className="bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden"
+      >
+        <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F8FAFC]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
+              <History className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-[#0F172A] font-heading">
+                  Previously Served Security Guards
+                </h3>
+                <span className="text-xs bg-amber-100 text-amber-800 font-semibold px-2.5 py-0.5 rounded-full border border-amber-200">
+                  {previousGuardsCount} {previousGuardsCount === 1 ? "Guard" : "Guards"}
+                </span>
+              </div>
+              <p className="text-xs text-[#64748B] mt-0.5">
+                Historical roster of guards who previously served the society. Reactivate any guard to restore gate duty access.
+              </p>
+            </div>
+          </div>
+
+          <div className="relative w-full sm:w-72 shrink-0">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              placeholder="Search previous guards by name or phone..."
+              value={previousGuardSearchQuery}
+              onChange={(e) => setPreviousGuardSearchQuery(e.target.value)}
+              className="w-full bg-white border border-[#E2E8F0] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+        </div>
+
+        {isLoadingGatesAndGuards ? (
+          <div className="text-center py-10 text-xs text-[#94A3B8]">
+            Loading historical guard records...
+          </div>
+        ) : previousGuards.length === 0 ? (
+          <div className="text-center py-10 px-4 text-xs text-[#94A3B8] italic">
+            No previously served guards recorded yet. Marking an active guard as inactive moves them to this list.
+          </div>
+        ) : filteredPreviousGuards.length === 0 ? (
+          <div className="text-center py-10 px-4 text-xs text-[#94A3B8] italic">
+            No previously served guards match "{previousGuardSearchQuery}".
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <th className="py-2.5 px-4 w-14">#</th>
+                  <th className="py-2.5 px-4">Guard Name</th>
+                  <th className="py-2.5 px-4">Phone Number</th>
+                  <th className="py-2.5 px-4">Enrolled Date</th>
+                  <th className="py-2.5 px-4">Status</th>
+                  <th className="py-2.5 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0] text-xs">
+                {filteredPreviousGuards.map((guardItem, index) => {
+                  const isToggling = togglingGuardId === guardItem.user_id;
+
+                  return (
+                    <tr
+                      key={guardItem.user_id}
+                      className="hover:bg-amber-50/30 transition-colors"
+                    >
+                      <td className="py-3 px-4 font-mono text-[#64748B]">
+                        {index + 1}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center font-bold text-xs shrink-0">
+                            {guardItem.full_name?.charAt(0)?.toUpperCase() || "G"}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-[#0F172A] font-heading text-sm">
+                              {guardItem.full_name}
+                            </div>
+                            <div className="text-[11px] text-[#64748B] font-mono">
+                              ID #{guardItem.user_id}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[#334155]">
+                        <div className="flex items-center gap-1.5">
+                          <Phone className="w-3.5 h-3.5 text-slate-400" />
+                          <span>{guardItem.phone_number}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-[#64748B]">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          <span>{formatEnrolledDate(guardItem.created_at)}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border text-amber-800 bg-amber-100 border-amber-200">
+                          Previously Served
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleStartEditGuard(guardItem)}
+                            title="Edit Guard Details or Reset PIN"
+                            className="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 rounded-md transition-colors text-xs flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span className="text-[11px] font-medium">Edit</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isToggling}
+                            onClick={() => handleToggleGuardStatus(guardItem)}
+                            title="Reactivate Guard (Restores active duty & gate app access)"
+                            className="px-3 py-1 text-xs font-semibold rounded-md border transition-colors flex items-center gap-1.5 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200 cursor-pointer"
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>{isToggling ? "Updating..." : "Reactivate Duty"}</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Edit Guard Modal */}
