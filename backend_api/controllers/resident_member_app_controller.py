@@ -115,12 +115,6 @@ def create_resident_member_blueprint(
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        flat_info = None
-        if user.flat_id:
-            # Look up flat details
-            with topo_repo.database_read_scope() if hasattr(topo_repo, "database_read_scope") else None:
-                pass
-
         pending_visitors = []
         if user.flat_id:
             pending_visitors = service.get_pending_visitor_approvals(user.flat_id)

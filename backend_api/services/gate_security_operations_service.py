@@ -9,7 +9,7 @@ Business logic layer for:
 """
 
 from typing import Any, Dict, List, Optional, Tuple
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import random
 
 from backend_api.repositories.gate_visitor_and_preapproval_repository import (
@@ -158,7 +158,8 @@ class GateSecurityOperationsService:
             return False, "Visitor name is required.", None
 
         six_digit = f"{random.randint(100000, 999999)}"
-        valid_from = datetime.now()
+        # Use UTC timestamp to align with MySQL server UTC timestamp
+        valid_from = datetime.now(timezone.utc).replace(tzinfo=None)
         valid_until = valid_from + timedelta(hours=max(1, min(valid_hours, 72)))
 
         pre_id = self.gate_repository.create_pre_approval(

@@ -5,8 +5,8 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Default local Wi-Fi development host
-export const BASE_API_URL = "http://192.168.1.22:5000";
+// Default production host
+export const BASE_API_URL = "https://smartnivas.nirvayakglobal.com";
 
 export async function mobileApiRequest(endpoint, options = {}) {
   try {
