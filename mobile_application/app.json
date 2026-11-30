@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "mobile_application",
+    "slug": "mobile_application",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.smartnivas.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Smart Nivas Gate to access your camera to scan visitor QR passes and take photos."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "cfded31e-306f-4505-a71f-2939d1674e44"
+      }
+    }
+  }
+}

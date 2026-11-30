@@ -160,7 +160,7 @@ CREATE TABLE society_visitors (
     society_id INT NOT NULL,
     visitor_phone_number VARCHAR(20) NOT NULL,
     visitor_full_name VARCHAR(120) NOT NULL,
-    latest_photo_url VARCHAR(255) NULL,
+    latest_photo_url MEDIUMTEXT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uq_society_visitor_phone (society_id, visitor_phone_number),
     CONSTRAINT fk_visitor_society FOREIGN KEY (society_id) REFERENCES societies(society_id) ON DELETE CASCADE
@@ -201,7 +201,7 @@ CREATE TABLE visit_logs (
     visitor_category ENUM('GUEST', 'DELIVERY', 'CAB', 'SERVICE') NOT NULL,
     company_brand_name VARCHAR(80) NULL,
     vehicle_registration_number VARCHAR(30) NULL,
-    visitor_photo_url VARCHAR(255) NULL,
+    visitor_photo_url MEDIUMTEXT NULL,
     approval_status ENUM('PENDING', 'APPROVED', 'DENIED', 'LEAVE_AT_GATE', 'AUTO_PREAPPROVED') DEFAULT 'PENDING',
     decided_by_resident_user_id INT NULL,
     parcel_pickup_otp VARCHAR(6) NULL,

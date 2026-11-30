@@ -1,0 +1,1285 @@
+import React, { useState, useEffect } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  SafeAreaView,
+  Image,
+  Modal,
+  FlatList,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import { Ionicons } from "@expo/vector-icons";
+import { mobileApiRequest } from "../../services/apiClient";
+
+export default function SecurityGuardMainScreen({ onLogout }) {
+  const [activeTab, setActiveTab] = useState("walkin"); // walkin | passcode | active
+  const [flats, setFlats] = useState([]);
+  const [activeVisitors, setActiveVisitors] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState({ text: "", type: "" });
+
+  // Form state
+  const [selectedFlat, setSelectedFlat] = useState(null);
+  const [flatPastVisitors, setFlatPastVisitors] = useState([]);
+  const [isFlatModalOpen, setIsFlatModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [visitorName, setVisitorName] = useState("");
+  const [visitorPhone, setVisitorPhone] = useState("");
+  const [visitorCategory, setVisitorCategory] = useState("GUEST");
+  const [companyBrand, setCompanyBrand] = useState("");
+  const [vehicleReg, setVehicleReg] = useState("");
+  const [photoBase64, setPhotoBase64] = useState(null);
+
+  // Passcode & Scanner state
+  const [passcodeInput, setPasscodeInput] = useState("");
+  const [isScannerModalOpen, setIsScannerModalOpen] = useState(false);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [isScannedLocked, setIsScannedLocked] = useState(false);
+
+  // Polling tracker for last pending visit
+  const [lastLoggedVisit, setLastLoggedVisit] = useState(null);
+
+  useEffect(() => {
+    fetchFlats();
+    fetchActiveVisitors();
+  }, []);
+
+  // Poll status of pending walk-in visit
+  useEffect(() => {
+    if (!lastLoggedVisit || lastLoggedVisit.approval_status !== "PENDING") return;
+    const interval = setInterval(async () => {
+      const res = await mobileApiRequest(
+        `/api/guard/visit-status/${lastLoggedVisit.visit_log_id}`
+      );
+      if (res.ok && res.data?.data) {
+        const updated = res.data.data;
+        if (updated.approval_status !== "PENDING") {
+          setLastLoggedVisit(updated);
+          fetchActiveVisitors();
+
+          if (updated.approval_status === "APPROVED" || updated.approval_status === "LEAVE_AT_GATE") {
+            // Clear form on approval
+            setSelectedFlat(null);
+            setFlatPastVisitors([]);
+            setVisitorName("");
+            setVisitorPhone("");
+            setVehicleReg("");
+            setCompanyBrand("");
+            setPhotoBase64(null);
+            setStatusMessage({
+              text: `Entry APPROVED for ${updated.visitor_full_name}! Form cleared.`,
+              type: "success",
+            });
+          } else if (updated.approval_status === "DENIED") {
+            // Keep details on denial
+            setStatusMessage({
+              text: `Entry DENIED for ${updated.visitor_full_name}. Details retained.`,
+              type: "error",
+            });
+          }
+        }
+      }
+    }, 2500);
+    return () => clearInterval(interval);
+  }, [lastLoggedVisit]);
+
+  const fetchFlats = async () => {
+    const res = await mobileApiRequest("/api/guard/flats-lookup");
+    if (res.ok && res.data?.data) {
+      setFlats(res.data.data);
+    }
+  };
+
+  const fetchPastVisitorsForFlat = async (flatId) => {
+    if (!flatId) {
+      setFlatPastVisitors([]);
+      return;
+    }
+    const res = await mobileApiRequest(`/api/guard/flat-past-visitors/${flatId}`);
+    if (res.ok && res.data?.data) {
+      setFlatPastVisitors(res.data.data);
+    } else {
+      setFlatPastVisitors([]);
+    }
+  };
+
+  const handleSelectPastVisitor = (pastVisitor) => {
+    setVisitorName(pastVisitor.visitor_full_name || "");
+    setVisitorPhone(pastVisitor.visitor_phone_number || "");
+    setVisitorCategory(pastVisitor.visitor_category || "GUEST");
+    setCompanyBrand(pastVisitor.company_brand_name || "");
+    setVehicleReg(pastVisitor.vehicle_registration_number || "");
+    if (pastVisitor.visitor_photo_url) {
+      setPhotoBase64(pastVisitor.visitor_photo_url);
+    }
+  };
+
+  const fetchActiveVisitors = async () => {
+    const res = await mobileApiRequest("/api/guard/active-visitors");
+    if (res.ok && res.data?.data) {
+      setActiveVisitors(res.data.data);
+    }
+  };
+
+  // Camera & Photo Picking with Expo Image Picker
+  const handleTakePhoto = async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert("Camera Permission", "Camera access is needed to capture visitor photos.");
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: false,
+      quality: 0.6,
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets?.[0]?.base64) {
+      setPhotoBase64(`data:image/jpeg;base64,${result.assets[0].base64}`);
+    }
+  };
+
+  const handlePickPhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: false,
+      quality: 0.6,
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets?.[0]?.base64) {
+      setPhotoBase64(`data:image/jpeg;base64,${result.assets[0].base64}`);
+    }
+  };
+
+  const handleWalkinSubmit = async () => {
+    if (!selectedFlat || !visitorName.trim()) {
+      setStatusMessage({ text: "Please select a flat and enter visitor name.", type: "error" });
+      return;
+    }
+
+    setLoading(true);
+    setStatusMessage({ text: "", type: "" });
+
+    const res = await mobileApiRequest("/api/guard/walkin-entry", {
+      method: "POST",
+      body: JSON.stringify({
+        flat_id: selectedFlat.flat_id,
+        visitor_full_name: visitorName.trim(),
+        visitor_phone_number: visitorPhone.trim(),
+        visitor_category: visitorCategory,
+        company_brand_name: companyBrand.trim() || undefined,
+        vehicle_registration_number: vehicleReg.trim() || undefined,
+        visitor_photo_url: photoBase64,
+      }),
+    });
+
+    setLoading(false);
+
+    if (res.ok && res.data?.success) {
+      setLastLoggedVisit(res.data.data);
+      setStatusMessage({ text: "Request sent to resident! Awaiting approval...", type: "info" });
+    } else {
+      setStatusMessage({ text: res.data?.message || "Failed to record entry.", type: "error" });
+    }
+  };
+
+  const handlePasscodeVerify = async (codeToVerify) => {
+    const code = (codeToVerify || passcodeInput || "").trim();
+    if (code.length !== 6) {
+      setStatusMessage({ text: "Enter a valid 6-digit passcode.", type: "error" });
+      return;
+    }
+
+    setLoading(true);
+    const res = await mobileApiRequest("/api/guard/verify-passcode", {
+      method: "POST",
+      body: JSON.stringify({ passcode: code }),
+    });
+    setLoading(false);
+
+    // Never persist entered passcode in input field
+    setPasscodeInput("");
+
+    if (res.ok && res.data?.success) {
+      setStatusMessage({ text: res.data.message, type: "success" });
+      fetchActiveVisitors();
+    } else {
+      setStatusMessage({ text: res.data?.message || "Invalid or expired passcode.", type: "error" });
+    }
+  };
+
+  const handleOpenScanner = async () => {
+    if (!cameraPermission?.granted) {
+      const permission = await requestCameraPermission();
+      if (!permission.granted) {
+        Alert.alert(
+          "Camera Permission Required",
+          "Please grant camera access to scan visitor QR passes."
+        );
+        return;
+      }
+    }
+    setIsScannedLocked(false);
+    setIsScannerModalOpen(true);
+  };
+
+  const handleBarCodeScanned = ({ data }) => {
+    if (isScannedLocked) return;
+    setIsScannedLocked(true);
+    setIsScannerModalOpen(false);
+
+    if (data) {
+      // Find 6 digit passcode in scanned content (handles raw '123456' or URLs/text containing passcode)
+      const cleaned = String(data).trim();
+      const match = cleaned.match(/\b\d{6}\b/);
+      const code = match ? match[0] : cleaned;
+      handlePasscodeVerify(code);
+    }
+  };
+
+  const handleCheckout = async (visitLogId) => {
+    const res = await mobileApiRequest(`/api/guard/checkout/${visitLogId}`, {
+      method: "POST",
+    });
+    if (res.ok) {
+      fetchActiveVisitors();
+      setStatusMessage({ text: "Visitor checkout recorded.", type: "success" });
+    }
+  };
+
+  const filteredFlats = flats.filter((f) => {
+    const q = searchQuery.toLowerCase();
+    const flatStr = `${f.wing_name}-${f.flat_number}`.toLowerCase();
+    const nameStr = (f.resident_name || "").toLowerCase();
+    return flatStr.includes(q) || nameStr.includes(q);
+  });
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      {/* Top Bar */}
+      <View style={styles.topBar}>
+        <View style={styles.topBarTitleRow}>
+          <View style={styles.guardBadge}>
+            <Ionicons name="shield-checkmark" size={18} color="#10b981" />
+          </View>
+          <View>
+            <Text style={styles.topBarHeading}>Smart Nivas Gate</Text>
+            <Text style={styles.topBarStatus}>GATE SECURITY ACTIVE</Text>
+          </View>
+        </View>
+        <TouchableOpacity onPress={onLogout} style={styles.logoutButton}>
+          <Ionicons name="log-out-outline" size={20} color="#94a3b8" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Tabs */}
+      <View style={styles.tabsRow}>
+        <TouchableOpacity
+          style={[styles.tabButton, activeTab === "walkin" && styles.tabButtonActive]}
+          onPress={() => { setActiveTab("walkin"); setStatusMessage({ text: "", type: "" }); }}
+        >
+          <Ionicons name="person-add" size={16} color={activeTab === "walkin" ? "#ffffff" : "#94a3b8"} />
+          <Text style={[styles.tabButtonText, activeTab === "walkin" && styles.tabButtonTextActive]}>
+            Walk-in
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.tabButton, activeTab === "passcode" && styles.tabButtonActive]}
+          onPress={() => { setActiveTab("passcode"); setStatusMessage({ text: "", type: "" }); }}
+        >
+          <Ionicons name="keypad" size={16} color={activeTab === "passcode" ? "#ffffff" : "#94a3b8"} />
+          <Text style={[styles.tabButtonText, activeTab === "passcode" && styles.tabButtonTextActive]}>
+            Passcode
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.tabButton, activeTab === "active" && styles.tabButtonActive]}
+          onPress={() => { setActiveTab("active"); setStatusMessage({ text: "", type: "" }); fetchActiveVisitors(); }}
+        >
+          <Ionicons name="people" size={16} color={activeTab === "active" ? "#ffffff" : "#94a3b8"} />
+          <Text style={[styles.tabButtonText, activeTab === "active" && styles.tabButtonTextActive]}>
+            Inside ({activeVisitors.length})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Status Alert Banner */}
+      {statusMessage.text ? (
+        <View style={[
+          styles.statusBanner,
+          statusMessage.type === "error" ? styles.statusBannerError :
+          statusMessage.type === "success" ? styles.statusBannerSuccess : styles.statusBannerInfo
+        ]}>
+          <Ionicons
+            name={statusMessage.type === "error" ? "alert-circle" : "checkmark-circle"}
+            size={18}
+            color="#ffffff"
+          />
+          <Text style={styles.statusBannerText}>{statusMessage.text}</Text>
+        </View>
+      ) : null}
+
+      <ScrollView contentContainerStyle={styles.scrollBody}>
+        {/* Waiting card */}
+        {lastLoggedVisit && lastLoggedVisit.approval_status === "PENDING" && (
+          <View style={styles.pendingCard}>
+            <View style={styles.pendingHeader}>
+              <Text style={styles.pendingTag}>Waiting for Resident</Text>
+              <ActivityIndicator size="small" color="#f59e0b" />
+            </View>
+            <Text style={styles.pendingVisitorName}>{lastLoggedVisit.visitor_full_name}</Text>
+            <Text style={styles.pendingCallingFlat}>
+              Calling Flat {lastLoggedVisit.wing_name}-{lastLoggedVisit.flat_number}
+            </Text>
+          </View>
+        )}
+
+        {/* TAB 1: Walk-In Form */}
+        {activeTab === "walkin" && (
+          <View style={styles.formContainer}>
+            {/* Photo Section */}
+            <Text style={styles.sectionLabel}>Visitor Photo</Text>
+            {photoBase64 ? (
+              <View style={styles.photoPreviewCard}>
+                <Image source={{ uri: photoBase64 }} style={styles.photoPreviewImage} />
+                <View style={styles.photoInfoCol}>
+                  <Text style={styles.photoSuccessTag}>✓ Photo Ready</Text>
+                  <TouchableOpacity onPress={handleTakePhoto} style={styles.retakeButton}>
+                    <Ionicons name="camera" size={14} color="#6366f1" />
+                    <Text style={styles.retakeText}>Retake Photo</Text>
+                  </TouchableOpacity>
+                </View>
+                <TouchableOpacity onPress={() => setPhotoBase64(null)} style={styles.deletePhotoButton}>
+                  <Ionicons name="trash" size={16} color="#ef4444" />
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.photoActionRow}>
+                <TouchableOpacity style={styles.photoButtonPrimary} onPress={handleTakePhoto}>
+                  <Ionicons name="camera" size={20} color="#6366f1" />
+                  <Text style={styles.photoButtonPrimaryText}>Open Camera</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.photoButtonSecondary} onPress={handlePickPhoto}>
+                  <Ionicons name="images-outline" size={20} color="#94a3b8" />
+                  <Text style={styles.photoButtonSecondaryText}>Choose Gallery</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Flat Selector Button */}
+            <Text style={styles.sectionLabel}>Destination Flat & Resident</Text>
+            <TouchableOpacity
+              style={[styles.flatSelectorButton, selectedFlat && styles.flatSelectorButtonSelected]}
+              onPress={() => { setSearchQuery(""); setIsFlatModalOpen(true); }}
+            >
+              {selectedFlat ? (
+                <View style={styles.selectedFlatInfo}>
+                  <View style={styles.selectedWingBadge}>
+                    <Text style={styles.selectedWingText}>{selectedFlat.wing_name}-{selectedFlat.flat_number}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.selectedResidentName}>{selectedFlat.resident_name || "Vacant Flat"}</Text>
+                    {selectedFlat.resident_phone ? (
+                      <Text style={styles.selectedResidentPhone}>📞 {selectedFlat.resident_phone}</Text>
+                    ) : null}
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.flatSelectorPlaceholder}>
+                  <Ionicons name="search" size={16} color="#94a3b8" />
+                  <Text style={styles.flatSelectorPlaceholderText}>Tap to search flat or resident...</Text>
+                </View>
+              )}
+              <Ionicons name="chevron-down" size={18} color="#94a3b8" />
+            </TouchableOpacity>
+
+            {/* FREQUENT / PAST VISITORS CHIPS (QUICK AUTOFILL) */}
+            {selectedFlat && flatPastVisitors.length > 0 && (
+              <View style={styles.pastVisitorsSection}>
+                <View style={styles.pastVisitorsHeader}>
+                  <Ionicons name="flash" size={14} color="#f59e0b" />
+                  <Text style={styles.pastVisitorsTitle}>Frequent Visitors for {selectedFlat.wing_name}-{selectedFlat.flat_number} (1-Tap AutoFill):</Text>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pastChipsRow}>
+                  {flatPastVisitors.map((pv, idx) => (
+                    <TouchableOpacity
+                      key={idx}
+                      style={styles.pastVisitorChip}
+                      onPress={() => handleSelectPastVisitor(pv)}
+                      activeOpacity={0.7}
+                    >
+                      {pv.visitor_photo_url ? (
+                        <Image source={{ uri: pv.visitor_photo_url }} style={styles.pastChipThumb} />
+                      ) : (
+                        <View style={styles.pastChipPlaceholder}>
+                          <Ionicons name="person" size={12} color="#6366f1" />
+                        </View>
+                      )}
+                      <View style={{ marginLeft: 6 }}>
+                        <Text style={styles.pastChipName}>{pv.visitor_full_name}</Text>
+                        <Text style={styles.pastChipCat}>{pv.visitor_category}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+
+            {/* Visitor Name */}
+            <Text style={styles.sectionLabel}>Visitor Full Name</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="e.g. Ramesh Patel"
+              placeholderTextColor="#64748b"
+              value={visitorName}
+              onChangeText={setVisitorName}
+            />
+
+            {/* Phone & Category */}
+            <View style={styles.twoColRow}>
+              <View style={{ flex: 1, marginRight: 8 }}>
+                <Text style={styles.sectionLabel}>Phone Number</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="10-digit number"
+                  placeholderTextColor="#64748b"
+                  keyboardType="phone-pad"
+                  value={visitorPhone}
+                  onChangeText={setVisitorPhone}
+                />
+              </View>
+
+              <View style={{ flex: 1, marginLeft: 8 }}>
+                <Text style={styles.sectionLabel}>Category</Text>
+                <View style={styles.categoryPickerRow}>
+                  {["GUEST", "DELIVERY", "CAB", "SERVICE"].map((cat) => (
+                    <TouchableOpacity
+                      key={cat}
+                      style={[styles.catChip, visitorCategory === cat && styles.catChipActive]}
+                      onPress={() => setVisitorCategory(cat)}
+                    >
+                      <Text style={[styles.catChipText, visitorCategory === cat && styles.catChipTextActive]}>
+                        {cat}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            </View>
+
+            {visitorCategory === "DELIVERY" && (
+              <View style={{ marginTop: 10 }}>
+                <Text style={styles.sectionLabel}>Delivery Company / App</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="e.g. Zomato, Swiggy, Amazon"
+                  placeholderTextColor="#64748b"
+                  value={companyBrand}
+                  onChangeText={setCompanyBrand}
+                />
+              </View>
+            )}
+
+            {/* Vehicle Number */}
+            <Text style={styles.sectionLabel}>Vehicle Number (Optional)</Text>
+            <TextInput
+              style={[styles.textInput, { textTransform: "uppercase" }]}
+              placeholder="e.g. GJ01AB1234"
+              placeholderTextColor="#64748b"
+              autoCapitalize="characters"
+              value={vehicleReg}
+              onChangeText={setVehicleReg}
+            />
+
+            {/* Submit */}
+            <TouchableOpacity
+              style={styles.submitButton}
+              onPress={handleWalkinSubmit}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              {loading ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <Text style={styles.submitButtonText}>Notify Resident & Request Entry</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* TAB 2: Passcode & QR Scanner */}
+        {activeTab === "passcode" && (
+          <View style={styles.passcodeContainer}>
+            {/* Hero Interactive Scanner Card */}
+            <TouchableOpacity
+              style={styles.heroScannerCard}
+              onPress={handleOpenScanner}
+              activeOpacity={0.85}
+            >
+              <View style={styles.heroScannerTopRow}>
+                <View style={styles.heroScannerIconBubble}>
+                  <Ionicons name="qr-code" size={28} color="#6366f1" />
+                </View>
+                <View style={styles.heroScannerBadge}>
+                  <View style={styles.livePulseDot} />
+                  <Text style={styles.heroScannerBadgeText}>CAMERA SCANNER</Text>
+                </View>
+              </View>
+
+              <Text style={styles.heroScannerTitle}>Scan Visitor QR Code</Text>
+              <Text style={styles.heroScannerDesc}>
+                Point camera at the guest's WhatsApp pass to instantly verify and grant entry
+              </Text>
+
+              <View style={styles.heroScannerCTA}>
+                <Ionicons name="camera-reverse-outline" size={18} color="#ffffff" />
+                <Text style={styles.heroScannerCTAText}>Launch Scanner</Text>
+                <Ionicons name="arrow-forward" size={16} color="#ffffff" style={{ marginLeft: "auto" }} />
+              </View>
+            </TouchableOpacity>
+
+            <View style={styles.orDividerRow}>
+              <View style={styles.orDividerLine} />
+              <Text style={styles.orDividerText}>OR ENTER 6-DIGIT PASSCODE</Text>
+              <View style={styles.orDividerLine} />
+            </View>
+
+            <View style={styles.manualPinBox}>
+              <Text style={styles.manualPinLabel}>Enter Visitor PIN</Text>
+              <TextInput
+                style={styles.passcodeInput}
+                placeholder="• • • • • •"
+                placeholderTextColor="#475569"
+                keyboardType="numeric"
+                maxLength={6}
+                secureTextEntry={true}
+                value={passcodeInput}
+                onChangeText={setPasscodeInput}
+              />
+
+              <TouchableOpacity
+                style={styles.verifyButton}
+                onPress={() => handlePasscodeVerify()}
+                disabled={loading}
+                activeOpacity={0.8}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <>
+                    <Ionicons name="checkmark-done-circle" size={20} color="#ffffff" style={{ marginRight: 6 }} />
+                    <Text style={styles.verifyButtonText}>Verify & Grant Entry</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* TAB 3: Inside Campus */}
+        {activeTab === "active" && (
+          <View style={styles.insideContainer}>
+            <View style={styles.insideHeaderRow}>
+              <Text style={styles.insideHeading}>Active Visitors Inside Campus</Text>
+              <TouchableOpacity onPress={fetchActiveVisitors}>
+                <Ionicons name="refresh" size={18} color="#818cf8" />
+              </TouchableOpacity>
+            </View>
+
+            {activeVisitors.length === 0 ? (
+              <Text style={styles.emptyText}>No visitors currently inside.</Text>
+            ) : (
+              activeVisitors.map((item) => (
+                <View key={item.visit_log_id} style={styles.visitorCard}>
+                  {item.visitor_photo_url ? (
+                    <Image source={{ uri: item.visitor_photo_url }} style={styles.visitorAvatar} />
+                  ) : (
+                    <View style={styles.visitorAvatarPlaceholder}>
+                      <Ionicons name="person" size={20} color="#94a3b8" />
+                    </View>
+                  )}
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <Text style={styles.visitorName}>{item.visitor_full_name}</Text>
+                      <View style={[
+                        styles.entryTypeBadge,
+                        item.approval_status === "AUTO_PREAPPROVED" ? styles.entryTypePasscode : styles.entryTypeWalkin
+                      ]}>
+                        <Ionicons
+                          name={item.approval_status === "AUTO_PREAPPROVED" ? "keypad" : "walk"}
+                          size={10}
+                          color={item.approval_status === "AUTO_PREAPPROVED" ? "#38bdf8" : "#a78bfa"}
+                        />
+                        <Text style={[
+                          styles.entryTypeBadgeText,
+                          item.approval_status === "AUTO_PREAPPROVED" ? { color: "#38bdf8" } : { color: "#a78bfa" }
+                        ]}>
+                          {item.approval_status === "AUTO_PREAPPROVED" ? "PASSCODE" : "WALK-IN"}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={styles.visitorFlat}>
+                      {item.wing_name}-{item.flat_number} {item.resident_name ? `(${item.resident_name})` : ""}
+                    </Text>
+                    <Text style={styles.visitorDetails}>
+                      {item.visitor_category} {item.vehicle_registration_number ? `• ${item.vehicle_registration_number}` : ""}
+                    </Text>
+                  </View>
+                  <TouchableOpacity style={styles.checkoutButton} onPress={() => handleCheckout(item.visit_log_id)}>
+                    <Text style={styles.checkoutButtonText}>Check Out</Text>
+                  </TouchableOpacity>
+                </View>
+              ))
+            )}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Flat & Resident Picker Modal */}
+      <Modal visible={isFlatModalOpen} animationType="slide">
+        <SafeAreaView style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Select Destination Flat</Text>
+            <TouchableOpacity onPress={() => setIsFlatModalOpen(false)}>
+              <Ionicons name="close-circle" size={26} color="#94a3b8" />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.searchBoxWrapper}>
+            <Ionicons name="search" size={18} color="#94a3b8" style={{ marginRight: 8 }} />
+            <TextInput
+              style={styles.searchTextInput}
+              placeholder="Search flat number or resident..."
+              placeholderTextColor="#94a3b8"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+
+          <FlatList
+            data={filteredFlats}
+            keyExtractor={(item) => String(item.flat_id)}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={styles.flatRow}
+                onPress={() => {
+                  // If changing flat, clear previously filled visitor details to avoid wrong flat association
+                  if (selectedFlat?.flat_id !== item.flat_id) {
+                    setVisitorName("");
+                    setVisitorPhone("");
+                    setVehicleReg("");
+                    setCompanyBrand("");
+                    setPhotoBase64(null);
+                  }
+                  setSelectedFlat(item);
+                  setIsFlatModalOpen(false);
+                  fetchPastVisitorsForFlat(item.flat_id);
+                }}
+              >
+                <View style={styles.flatBadgeBox}>
+                  <Text style={styles.flatBadgeText}>{item.wing_name}-{item.flat_number}</Text>
+                </View>
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text style={styles.flatResidentText}>{item.resident_name || "Vacant Flat"}</Text>
+                  {item.resident_phone ? (
+                    <Text style={styles.flatPhoneText}>📞 {item.resident_phone}</Text>
+                  ) : null}
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
+
+      {/* Full-Screen Camera QR Scanner Modal */}
+      <Modal visible={isScannerModalOpen} animationType="slide" onRequestClose={() => setIsScannerModalOpen(false)}>
+        <SafeAreaView style={styles.scannerModalContainer}>
+          <View style={styles.scannerHeader}>
+            <TouchableOpacity
+              onPress={() => setIsScannerModalOpen(false)}
+              style={styles.scannerCloseButton}
+            >
+              <Ionicons name="close" size={24} color="#ffffff" />
+            </TouchableOpacity>
+            <Text style={styles.scannerHeaderTitle}>Scan Visitor WhatsApp QR</Text>
+            <View style={{ width: 40 }} />
+          </View>
+
+          <View style={styles.scannerCameraWrapper}>
+            <CameraView
+              style={StyleSheet.absoluteFillObject}
+              facing="back"
+              barcodeScannerSettings={{
+                barcodeTypes: ["qr"],
+              }}
+              onBarcodeScanned={isScannedLocked ? undefined : handleBarCodeScanned}
+            />
+
+            {/* Visual Guide Box */}
+            <View style={styles.scannerOverlay}>
+              <View style={styles.scannerTargetBox}>
+                <View style={[styles.cornerBorder, styles.cornerTL]} />
+                <View style={[styles.cornerBorder, styles.cornerTR]} />
+                <View style={[styles.cornerBorder, styles.cornerBL]} />
+                <View style={[styles.cornerBorder, styles.cornerBR]} />
+              </View>
+              <Text style={styles.scannerPromptText}>
+                Align the guest's WhatsApp QR pass within the frame
+              </Text>
+            </View>
+          </View>
+        </SafeAreaView>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: "#0f172a" },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#1e293b",
+  },
+  topBarTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  guardBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "rgba(16, 185, 129, 0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  topBarHeading: { color: "#ffffff", fontSize: 15, fontWeight: "700" },
+  topBarStatus: { color: "#10b981", fontSize: 10, fontWeight: "800", letterSpacing: 0.5 },
+  logoutButton: { padding: 6 },
+  tabsRow: {
+    flexDirection: "row",
+    padding: 8,
+    gap: 8,
+    backgroundColor: "#1e293b",
+  },
+  tabButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  tabButtonActive: { backgroundColor: "#4f46e5" },
+  tabButtonText: { color: "#94a3b8", fontSize: 12, fontWeight: "700" },
+  tabButtonTextActive: { color: "#ffffff" },
+  statusBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 12,
+  },
+  statusBannerError: { backgroundColor: "#dc2626" },
+  statusBannerSuccess: { backgroundColor: "#059669" },
+  statusBannerInfo: { backgroundColor: "#2563eb" },
+  statusBannerText: { color: "#ffffff", fontSize: 12, fontWeight: "600", flex: 1 },
+  scrollBody: { padding: 16 },
+  pendingCard: {
+    backgroundColor: "rgba(245, 158, 11, 0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(245, 158, 11, 0.4)",
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 16,
+  },
+  pendingHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  pendingTag: { color: "#f59e0b", fontSize: 11, fontWeight: "800", textTransform: "uppercase" },
+  pendingVisitorName: { color: "#ffffff", fontSize: 15, fontWeight: "700", marginTop: 4 },
+  pendingCallingFlat: { color: "#cbd5e1", fontSize: 12, marginTop: 2 },
+  formContainer: {},
+  sectionLabel: { color: "#cbd5e1", fontSize: 12, fontWeight: "600", marginBottom: 6, marginTop: 10 },
+  photoPreviewCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1e293b",
+    padding: 12,
+    borderRadius: 16,
+  },
+  photoPreviewImage: { width: 80, height: 80, borderRadius: 12 },
+  photoInfoCol: { flex: 1, marginLeft: 14 },
+  photoSuccessTag: { color: "#10b981", fontSize: 12, fontWeight: "700", marginBottom: 6 },
+  retakeButton: { flexDirection: "row", alignItems: "center", gap: 4 },
+  retakeText: { color: "#818cf8", fontSize: 12, fontWeight: "600" },
+  deletePhotoButton: { padding: 8 },
+  photoActionRow: { flexDirection: "row", gap: 10 },
+  photoButtonPrimary: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#1e293b",
+    borderWidth: 1,
+    borderColor: "#334155",
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  photoButtonPrimaryText: { color: "#818cf8", fontSize: 12, fontWeight: "700" },
+  photoButtonSecondary: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#1e293b",
+    borderWidth: 1,
+    borderColor: "#334155",
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  photoButtonSecondaryText: { color: "#94a3b8", fontSize: 12, fontWeight: "600" },
+  flatSelectorButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#1e293b",
+    borderWidth: 1,
+    borderColor: "#334155",
+    borderRadius: 14,
+    padding: 12,
+  },
+  flatSelectorButtonSelected: { borderColor: "#6366f1" },
+  selectedFlatInfo: { flexDirection: "row", alignItems: "center", flex: 1, gap: 10 },
+  selectedWingBadge: {
+    backgroundColor: "#4f46e5",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  selectedWingText: { color: "#ffffff", fontWeight: "800", fontSize: 12 },
+  selectedResidentName: { color: "#ffffff", fontWeight: "700", fontSize: 13 },
+  selectedResidentPhone: { color: "#94a3b8", fontSize: 11, marginTop: 2 },
+  flatSelectorPlaceholder: { flexDirection: "row", alignItems: "center", gap: 8 },
+  flatSelectorPlaceholderText: { color: "#64748b", fontSize: 13 },
+  textInput: {
+    backgroundColor: "#1e293b",
+    borderWidth: 1,
+    borderColor: "#334155",
+    borderRadius: 14,
+    height: 48,
+    paddingHorizontal: 14,
+    color: "#ffffff",
+    fontSize: 14,
+  },
+  twoColRow: { flexDirection: "row" },
+  categoryPickerRow: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
+  catChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    backgroundColor: "#1e293b",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#334155",
+  },
+  catChipActive: { backgroundColor: "#4f46e5", borderColor: "#6366f1" },
+  catChipText: { color: "#94a3b8", fontSize: 10, fontWeight: "700" },
+  catChipTextActive: { color: "#ffffff" },
+  submitButton: {
+    backgroundColor: "#059669",
+    height: 52,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 20,
+    shadowColor: "#059669",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  submitButtonText: { color: "#ffffff", fontSize: 15, fontWeight: "700" },
+  passcodeContainer: { alignItems: "center", paddingVertical: 20 },
+  passcodeHeading: { color: "#ffffff", fontSize: 18, fontWeight: "700" },
+  passcodeSub: { color: "#94a3b8", fontSize: 12, marginTop: 4, textAlign: "center" },
+  passcodeInput: {
+    backgroundColor: "#1e293b",
+    width: "100%",
+    height: 64,
+    borderRadius: 18,
+    color: "#a5b4fc",
+    fontSize: 28,
+    fontWeight: "900",
+    textAlign: "center",
+    letterSpacing: 10,
+    marginVertical: 20,
+  },
+  verifyButton: {
+    backgroundColor: "#4f46e5",
+    width: "100%",
+    height: 50,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  verifyButtonText: { color: "#ffffff", fontSize: 15, fontWeight: "700" },
+  insideContainer: {},
+  insideHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  insideHeading: { color: "#cbd5e1", fontSize: 13, fontWeight: "700" },
+  emptyText: { color: "#64748b", textAlign: "center", marginTop: 30, fontSize: 13 },
+  visitorCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1e293b",
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 10,
+  },
+  visitorAvatar: { width: 44, height: 44, borderRadius: 10 },
+  visitorAvatarPlaceholder: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: "#334155",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  visitorName: { color: "#ffffff", fontWeight: "700", fontSize: 14 },
+  visitorFlat: { color: "#818cf8", fontSize: 12, fontWeight: "600", marginTop: 2 },
+  visitorDetails: { color: "#64748b", fontSize: 10, marginTop: 2 },
+  entryTypeBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  entryTypePasscode: {
+    backgroundColor: "rgba(56, 189, 248, 0.15)",
+    borderColor: "rgba(56, 189, 248, 0.3)",
+  },
+  entryTypeWalkin: {
+    backgroundColor: "rgba(167, 139, 250, 0.15)",
+    borderColor: "rgba(167, 139, 250, 0.3)",
+  },
+  entryTypeBadgeText: {
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
+  checkoutButton: {
+    backgroundColor: "#334155",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  checkoutButtonText: { color: "#ffffff", fontSize: 11, fontWeight: "700" },
+  modalContainer: { flex: 1, backgroundColor: "#0f172a" },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#1e293b",
+  },
+  modalTitle: { color: "#ffffff", fontSize: 16, fontWeight: "700" },
+  searchBoxWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1e293b",
+    margin: 16,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    height: 44,
+  },
+  searchTextInput: { flex: 1, color: "#ffffff", fontSize: 14 },
+  flatRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#1e293b",
+  },
+  flatBadgeBox: {
+    backgroundColor: "#312e81",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  flatBadgeText: { color: "#a5b4fc", fontWeight: "800", fontSize: 12 },
+  flatResidentText: { color: "#ffffff", fontWeight: "700", fontSize: 14 },
+  flatPhoneText: { color: "#10b981", fontSize: 11, marginTop: 2 },
+  pastVisitorsSection: {
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  pastVisitorsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginBottom: 6,
+  },
+  pastVisitorsTitle: {
+    color: "#f59e0b",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  pastChipsRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingVertical: 2,
+  },
+  pastVisitorChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1e293b",
+    borderWidth: 1,
+    borderColor: "#334155",
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  pastChipThumb: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+  },
+  pastChipPlaceholder: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: "rgba(99, 102, 241, 0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pastChipName: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  pastChipCat: {
+    color: "#94a3b8",
+    fontSize: 9,
+    fontWeight: "600",
+  },
+  // Modern Passcode & Scanner Styles
+  heroScannerCard: {
+    width: "100%",
+    backgroundColor: "#1e1b4b",
+    borderWidth: 1.5,
+    borderColor: "#4338ca",
+    borderRadius: 20,
+    padding: 18,
+    shadowColor: "#4f46e5",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 6,
+    marginBottom: 6,
+  },
+  heroScannerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  heroScannerIconBubble: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: "rgba(99, 102, 241, 0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(129, 140, 248, 0.3)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroScannerBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(16, 185, 129, 0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(16, 185, 129, 0.3)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 6,
+  },
+  livePulseDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#10b981",
+  },
+  heroScannerBadgeText: {
+    color: "#34d399",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.6,
+  },
+  heroScannerTitle: {
+    color: "#ffffff",
+    fontSize: 18,
+    fontWeight: "800",
+    marginBottom: 4,
+  },
+  heroScannerDesc: {
+    color: "#a5b4fc",
+    fontSize: 12,
+    lineHeight: 18,
+    marginBottom: 16,
+  },
+  heroScannerCTA: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#4f46e5",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    gap: 8,
+  },
+  heroScannerCTAText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  orDividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: 18,
+    gap: 10,
+    width: "100%",
+  },
+  orDividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: "#334155",
+  },
+  orDividerText: {
+    color: "#64748b",
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+  },
+  manualPinBox: {
+    width: "100%",
+    backgroundColor: "#1e293b",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#334155",
+    padding: 16,
+  },
+  manualPinLabel: {
+    color: "#94a3b8",
+    fontSize: 12,
+    fontWeight: "600",
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  scannerModalContainer: {
+    flex: 1,
+    backgroundColor: "#000000",
+  },
+  scannerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    backgroundColor: "#0f172a",
+    zIndex: 10,
+  },
+  scannerCloseButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scannerHeaderTitle: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  scannerCameraWrapper: {
+    flex: 1,
+    position: "relative",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  scannerOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+  },
+  scannerTargetBox: {
+    width: 250,
+    height: 250,
+    borderRadius: 20,
+    position: "relative",
+  },
+  cornerBorder: {
+    position: "absolute",
+    width: 32,
+    height: 32,
+    borderColor: "#4f46e5",
+  },
+  cornerTL: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 4,
+    borderLeftWidth: 4,
+    borderTopLeftRadius: 16,
+  },
+  cornerTR: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 4,
+    borderRightWidth: 4,
+    borderTopRightRadius: 16,
+  },
+  cornerBL: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 4,
+    borderLeftWidth: 4,
+    borderBottomLeftRadius: 16,
+  },
+  cornerBR: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 4,
+    borderRightWidth: 4,
+    borderBottomRightRadius: 16,
+  },
+  scannerPromptText: {
+    marginTop: 24,
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "center",
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+});
