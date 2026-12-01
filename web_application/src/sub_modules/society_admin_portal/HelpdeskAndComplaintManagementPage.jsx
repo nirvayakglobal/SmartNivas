@@ -19,6 +19,7 @@ import {
   ChevronRight,
   ExternalLink,
   ChevronDown,
+  ArrowRight,
 } from "lucide-react";
 
 import { TicketDetailModal } from "./components/TicketDetailModal";
@@ -353,146 +354,269 @@ export function HelpdeskAndComplaintManagementPage() {
     }
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header and Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 bg-blue-100 text-blue-700 rounded-lg">
-              <LifeBuoy className="w-5 h-5" />
-            </span>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Helpdesk & Complaint Management
-            </h1>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Track resident maintenance complaints, enforce category SLA turnaround times, and manage internal technician notes.
-          </p>
-        </div>
+  const openCount = tickets.filter((t) => t.status === "OPEN").length;
+  const assignedCount = tickets.filter((t) => t.status === "ASSIGNED").length;
+  const inProgressCount = tickets.filter((t) => t.status === "IN_PROGRESS").length;
+  const resolvedCount = tickets.filter((t) => t.status === "RESOLVED").length;
 
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => {
-              if (categories.length > 0 && !newTicketForm.category_id) {
-                setNewTicketForm((prev) => ({
-                  ...prev,
-                  category_id: categories[0].category_id,
-                }));
-              }
-              setIsCreateTicketModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition"
-          >
-            <Plus className="w-4 h-4" />
-            Log New Complaint
-          </button>
+  return (
+    <div className="space-y-4 pb-10 font-sans">
+      {/* Illustrated Page Banner */}
+      <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
+        {/* Architectural Skyline Illustration (Right) */}
+        <svg
+          className="hidden md:block absolute right-0 bottom-0 h-full w-80 pointer-events-none opacity-90"
+          viewBox="0 0 320 110"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path d="M0 110 Q90 65 180 88 T320 68 L320 110 Z" fill="#EFF6FF" />
+          <rect x="135" y="42" width="26" height="68" rx="3" fill="#DBEAFE" />
+          <rect x="168" y="28" width="32" height="82" rx="3" fill="#BFDBFE" />
+          <rect x="208" y="16" width="38" height="94" rx="4" fill="#93C5FD" />
+          <rect x="254" y="34" width="34" height="76" rx="4" fill="#60A5FA" />
+          <rect x="215" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="215" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="262" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="275" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <circle cx="298" cy="86" r="10" fill="#86EFAC" opacity="0.8" />
+          <circle cx="195" cy="92" r="8" fill="#4ADE80" opacity="0.7" />
+        </svg>
+
+        <div className="relative px-6 py-4 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs shrink-0">
+            <LifeBuoy className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
+              Helpdesk &amp; Complaint Management
+            </h1>
+            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+              Track resident maintenance complaints, enforce category SLA turnaround times, and manage technician notes
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Tab Navigation Navigation Bar */}
-      <div className="flex border-b border-slate-200 gap-6 overflow-x-auto pb-0.5">
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
+          type="button"
           onClick={() => setActiveTab("KANBAN")}
-          className={`pb-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition ${
-            activeTab === "KANBAN"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-700"
-          }`}
+          className="bg-white border border-[#E2E8F0] hover:border-amber-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
         >
-          <Layers className="w-4 h-4" />
-          Kanban Ticketing Board
-          <span className="ml-1 px-2 py-0.5 rounded-full text-2xs bg-slate-100 text-slate-700 font-bold">
-            {tickets.length}
-          </span>
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Open Tickets</div>
+              <div className="text-2xl font-extrabold text-amber-600 font-heading leading-tight">
+                {openCount}
+              </div>
+              <div className="text-xs text-amber-600 font-medium truncate">
+                Awaiting Triage
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all shrink-0" />
         </button>
 
         <button
-          onClick={() => setActiveTab("CONFIG")}
-          className={`pb-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition ${
-            activeTab === "CONFIG"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-700"
-          }`}
+          type="button"
+          onClick={() => setActiveTab("KANBAN")}
+          className="bg-white border border-[#E2E8F0] hover:border-blue-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
         >
-          <Settings className="w-4 h-4" />
-          Categories & SLA Timers
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+              <User className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Assigned</div>
+              <div className="text-2xl font-extrabold text-[#0F172A] font-heading leading-tight">
+                {assignedCount}
+              </div>
+              <div className="text-xs text-blue-600 font-medium truncate">
+                Staff / Vendor Mapped
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all shrink-0" />
         </button>
 
         <button
+          type="button"
+          onClick={() => setActiveTab("KANBAN")}
+          className="bg-white border border-[#E2E8F0] hover:border-indigo-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">In Progress</div>
+              <div className="text-2xl font-extrabold text-indigo-700 font-heading leading-tight">
+                {inProgressCount}
+              </div>
+              <div className="text-xs text-indigo-600 font-medium truncate">
+                Active Diagnosis
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("KANBAN")}
+          className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Resolved</div>
+              <div className="text-2xl font-extrabold text-emerald-700 font-heading leading-tight">
+                {resolvedCount}
+              </div>
+              <div className="text-xs text-emerald-600 font-medium truncate">
+                Completed Within SLA
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+      </div>
+
+      {/* Single-Line Tab Navigation + Log Complaint Action */}
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-2 shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setActiveTab("KANBAN")}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              activeTab === "KANBAN"
+                ? "bg-blue-600 text-white shadow-sm"
+                : "text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100"
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Kanban Board</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                activeTab === "KANBAN"
+                  ? "bg-blue-500 text-white"
+                  : "bg-slate-100 text-[#334155]"
+              }`}
+            >
+              {tickets.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("CONFIG")}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              activeTab === "CONFIG"
+                ? "bg-blue-600 text-white shadow-sm"
+                : "text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100"
+            }`}
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>Categories &amp; SLA Timers</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("REPORTS");
+              loadReports();
+            }}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              activeTab === "REPORTS"
+                ? "bg-blue-600 text-white shadow-sm"
+                : "text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100"
+            }`}
+          >
+            <BarChart3 className="w-3.5 h-3.5" />
+            <span>TAT &amp; Volume Analytics</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
           onClick={() => {
-            setActiveTab("REPORTS");
-            loadReports();
+            if (categories.length > 0 && !newTicketForm.category_id) {
+              setNewTicketForm((prev) => ({
+                ...prev,
+                category_id: categories[0].category_id,
+              }));
+            }
+            setIsCreateTicketModalOpen(true);
           }}
-          className={`pb-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition ${
-            activeTab === "REPORTS"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-700"
-          }`}
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
         >
-          <BarChart3 className="w-4 h-4" />
-          TAT & Volume Analytics
+          <Plus className="w-4 h-4" />
+          <span>Log New Complaint</span>
         </button>
       </div>
 
       {/* TAB 1: KANBAN BOARD */}
       {activeTab === "KANBAN" && (
         <div className="space-y-4">
-          {/* Quick Filters Row */}
-          <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 flex-wrap flex-1">
-              <div className="relative min-w-[220px]">
-                <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+          {/* Single-Line Quick Filters Row */}
+          <div className="bg-white px-4 py-3 rounded-2xl border border-[#E2E8F0] shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap lg:flex-nowrap items-center gap-2">
+              <div className="relative w-full sm:w-64 shrink-0">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search by ticket #, title, flat, resident..."
+                  placeholder="Search ticket #, title, flat, resident..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full text-xs pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full text-xs pl-8 pr-3 py-1.5 bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
-              {/* Category Filter */}
-              <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Filter className="w-3.5 h-3.5" />
-                <span>Category:</span>
-                <select
-                  value={selectedCategoryFilter}
-                  onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-                  className="bg-slate-50 border border-slate-200 rounded-md px-2 py-1.5 text-slate-700 focus:outline-none font-medium"
-                >
-                  <option value="ALL">All Categories</option>
-                  {categories.map((c) => (
-                    <option key={c.category_id} value={c.category_id}>
-                      {c.category_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <select
+                value={selectedCategoryFilter}
+                onChange={(e) => setSelectedCategoryFilter(e.target.value)}
+                aria-label="Filter by category"
+                className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#334155] focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
+              >
+                <option value="ALL">All Categories</option>
+                {categories.map((c) => (
+                  <option key={c.category_id} value={c.category_id}>
+                    {c.category_name}
+                  </option>
+                ))}
+              </select>
 
-              {/* Wing Filter */}
-              <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                <span>Wing:</span>
-                <select
-                  value={selectedWingFilter}
-                  onChange={(e) => setSelectedWingFilter(e.target.value)}
-                  className="bg-slate-50 border border-slate-200 rounded-md px-2 py-1.5 text-slate-700 focus:outline-none font-medium"
-                >
-                  <option value="ALL">All Wings</option>
-                  <option value="Wing A">Wing A</option>
-                  <option value="Wing B">Wing B</option>
-                  <option value="Wing C">Wing C</option>
-                </select>
-              </div>
+              <select
+                value={selectedWingFilter}
+                onChange={(e) => setSelectedWingFilter(e.target.value)}
+                aria-label="Filter by wing"
+                className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#334155] focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
+              >
+                <option value="ALL">All Wings</option>
+                <option value="Wing A">Wing A</option>
+                <option value="Wing B">Wing B</option>
+                <option value="Wing C">Wing C</option>
+              </select>
             </div>
 
-            <div className="text-xs text-slate-500 font-medium">
-              💡 Tip: Drag & drop cards between columns to change ticket status
+            <div className="text-xs text-[#64748B] font-medium whitespace-nowrap">
+              Drag &amp; drop cards between columns to update status
             </div>
           </div>
 
           {/* Kanban Columns Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
             {kanbanColumns.map((col) => {
               const colTickets = tickets.filter((t) => t.status === col.id);
 
@@ -501,16 +625,16 @@ export function HelpdeskAndComplaintManagementPage() {
                   key={col.id}
                   onDragOver={handleDragOver}
                   onDrop={(e) => handleDrop(e, col.id)}
-                  className="bg-slate-100/70 border border-slate-200/80 rounded-xl p-3 min-h-[580px] flex flex-col"
+                  className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3 min-h-[540px] flex flex-col"
                 >
                   {/* Column Header */}
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200/80">
+                  <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#E2E8F0]">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs text-slate-800">
+                      <span className="font-bold text-xs text-[#0F172A] font-heading">
                         {col.title}
                       </span>
                       <span
-                        className={`text-2xs font-bold px-2 py-0.5 rounded-full border ${col.badgeColor}`}
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${col.badgeColor}`}
                       >
                         {colTickets.length}
                       </span>
@@ -518,9 +642,9 @@ export function HelpdeskAndComplaintManagementPage() {
                   </div>
 
                   {/* Cards List in Column */}
-                  <div className="space-y-3 flex-1 overflow-y-auto">
+                  <div className="space-y-2.5 flex-1 overflow-y-auto">
                     {colTickets.length === 0 ? (
-                      <div className="h-32 border-2 border-dashed border-slate-200 rounded-lg flex items-center justify-center text-2xs text-slate-400 text-center p-3">
+                      <div className="h-32 border-2 border-dashed border-[#E2E8F0] rounded-xl flex items-center justify-center text-xs text-[#94A3B8] text-center p-3">
                         Drop tickets here to mark as {col.title}
                       </div>
                     ) : (
@@ -530,66 +654,70 @@ export function HelpdeskAndComplaintManagementPage() {
                           draggable
                           onDragStart={(e) => handleDragStart(e, ticket.ticket_id)}
                           onClick={() => openTicketDetail(ticket.ticket_id)}
-                          className="bg-white rounded-lg p-3.5 border border-slate-200 hover:border-blue-400 hover:shadow-md transition cursor-pointer space-y-2.5 group relative"
+                          className="bg-white rounded-xl p-3 border border-[#E2E8F0] hover:border-blue-400 hover:shadow-card transition cursor-pointer space-y-2 group relative"
                         >
                           {/* Card Top Pill Row */}
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-2xs font-mono font-bold text-slate-700 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-[11px] font-mono font-bold text-[#334155] bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 rounded-md whitespace-nowrap truncate">
                               {ticket.ticket_number}
                             </span>
 
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className={`text-3xs font-bold px-1.5 py-0.5 rounded uppercase border ${getPriorityBadge(
-                                  ticket.priority
-                                )}`}
-                              >
-                                {ticket.priority}
-                              </span>
-                            </div>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase border whitespace-nowrap shrink-0 ${getPriorityBadge(
+                                ticket.priority
+                              )}`}
+                            >
+                              {ticket.priority}
+                            </span>
                           </div>
 
                           {/* Overdue Warning Alert Banner on Card */}
                           {ticket.is_overdue && (
-                            <div className="flex items-center gap-1 px-2 py-1 bg-red-50 text-red-700 border border-red-200 rounded text-3xs font-semibold">
-                              <AlertTriangle className="w-3 h-3 text-red-600 shrink-0" />
-                              <span>Overdue by {ticket.hours_delta} hrs!</span>
+                            <div className="flex items-center gap-1.5 px-2 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-semibold whitespace-nowrap">
+                              <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />
+                              <span className="truncate">Overdue by {ticket.hours_delta} hrs!</span>
                             </div>
                           )}
 
                           {/* Ticket Title */}
-                          <h4 className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition leading-snug line-clamp-2">
+                          <h4 className="text-xs font-bold text-[#0F172A] group-hover:text-blue-600 transition leading-snug line-clamp-2">
                             {ticket.title}
                           </h4>
 
                           {/* Unit & Category Tags */}
-                          <div className="flex items-center justify-between text-2xs text-slate-500 pt-1 border-t border-slate-100">
-                            <span className="flex items-center gap-1 font-semibold text-slate-700">
-                              <Building className="w-3 h-3 text-blue-600" />
-                              {ticket.wing_name} · {ticket.flat_number}
+                          <div className="flex items-center justify-between gap-2 text-[11px] pt-1.5 border-t border-slate-100">
+                            <span className="flex items-center gap-1 font-semibold text-[#334155] whitespace-nowrap shrink-0">
+                              <Building className="w-3 h-3 text-blue-600 shrink-0" />
+                              <span>{ticket.wing_name} · {ticket.flat_number}</span>
                             </span>
-                            <span className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded text-3xs font-medium border border-blue-100">
+                            <span
+                              title={ticket.category_name}
+                              className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md text-[10px] font-semibold border border-blue-100 truncate max-w-[115px]"
+                            >
                               {ticket.category_name}
                             </span>
                           </div>
 
                           {/* Card Footer: Quick Assign & SLA Indicator */}
                           <div className="flex items-center justify-between pt-1 gap-2">
-                            {/* Inline Quick Assign Dropdown */}
-                            <QuickAssignDropdown
-                              ticket={ticket}
-                              assignees={assignees}
-                              onAssignChange={handleAssignChange}
-                            />
+                            <div className="min-w-0">
+                              <QuickAssignDropdown
+                                ticket={ticket}
+                                assignees={assignees}
+                                onAssignChange={handleAssignChange}
+                              />
+                            </div>
 
                             <div
-                              className="text-3xs text-slate-400 flex items-center gap-1"
+                              className="text-[11px] font-mono text-[#64748B] flex items-center gap-1 whitespace-nowrap shrink-0"
                               title={`Target SLA: ${ticket.sla_resolution_hours} hours`}
                             >
-                              <Clock className="w-3 h-3 text-slate-400" />
-                              {ticket.status === "RESOLVED"
-                                ? `${ticket.turnaround_minutes || 0}m TAT`
-                                : `${ticket.sla_resolution_hours}h SLA`}
+                              <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                              <span>
+                                {ticket.status === "RESOLVED"
+                                  ? `${ticket.turnaround_minutes || 0}m TAT`
+                                  : `${ticket.sla_resolution_hours}h SLA`}
+                              </span>
                             </div>
                           </div>
                         </div>

@@ -108,97 +108,117 @@ export function FinancialReportsPage() {
   };
 
   return (
-    <div className="space-y-6 antialiased pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 font-heading tracking-tight flex items-center gap-2.5">
-            <FileText className="w-6 h-6 text-blue-600" />
-            Financial & Statutory Reports
-          </h1>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
-            Defaulters aging analysis (30/60/90+ days), collection register by payment mode & GST output filing statement.
-          </p>
+    <div className="space-y-4 antialiased pb-10 font-sans">
+      {/* Illustrated Page Banner */}
+      <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
+        {/* Architectural Skyline Illustration (Right) */}
+        <svg
+          className="hidden md:block absolute right-0 bottom-0 h-full w-80 pointer-events-none opacity-90"
+          viewBox="0 0 320 110"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path d="M0 110 Q90 65 180 88 T320 68 L320 110 Z" fill="#EFF6FF" />
+          <rect x="135" y="42" width="26" height="68" rx="3" fill="#DBEAFE" />
+          <rect x="168" y="28" width="32" height="82" rx="3" fill="#BFDBFE" />
+          <rect x="208" y="16" width="38" height="94" rx="4" fill="#93C5FD" />
+          <rect x="254" y="34" width="34" height="76" rx="4" fill="#60A5FA" />
+          <rect x="215" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="215" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="262" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="275" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <circle cx="298" cy="86" r="10" fill="#86EFAC" opacity="0.8" />
+          <circle cx="195" cy="92" r="8" fill="#4ADE80" opacity="0.7" />
+        </svg>
+
+        <div className="relative px-6 py-4 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs shrink-0">
+            <FileText className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
+              Financial &amp; Statutory Reports
+            </h1>
+            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+              Defaulters aging analysis (30/60/90+ days), collection register by payment mode &amp; GST output filing statement
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Single-Line Report Switcher Tabs + Export Action */}
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-2 shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {[
+            { id: "DEFAULTERS", label: "Defaulters & Aging", icon: Clock },
+            { id: "COLLECTIONS", label: "Collection Register", icon: ArrowDownLeft },
+            { id: "GST", label: "GST Output Statement", icon: Receipt },
+          ].map((tabItem) => {
+            const IconComponent = tabItem.icon;
+            const isActive = activeReportTab === tabItem.id;
+            return (
+              <button
+                key={tabItem.id}
+                type="button"
+                onClick={() => setActiveReportTab(tabItem.id)}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                  isActive
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100"
+                }`}
+              >
+                <IconComponent className="w-3.5 h-3.5" />
+                <span>{tabItem.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Global CSV Download Button */}
-        <div>
+        <div className="flex items-center justify-end shrink-0">
           {activeReportTab === "DEFAULTERS" && defaultersData?.defaulters?.length > 0 && (
             <button
+              type="button"
               onClick={() => exportToCSV("defaulters_aging_report", defaultersData.defaulters)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-4 h-4 text-blue-600" />
+              <Download className="w-3.5 h-3.5 text-blue-600" />
               <span>Download Aging CSV</span>
             </button>
           )}
 
           {activeReportTab === "COLLECTIONS" && collectionData?.receipts?.length > 0 && (
             <button
+              type="button"
               onClick={() => exportToCSV("collection_receipts_report", collectionData.receipts)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-4 h-4 text-emerald-600" />
+              <Download className="w-3.5 h-3.5 text-emerald-600" />
               <span>Download Receipts CSV</span>
             </button>
           )}
 
           {activeReportTab === "GST" && gstData?.invoice_register?.length > 0 && (
             <button
+              type="button"
               onClick={() => exportToCSV("gst_output_register", gstData.invoice_register)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-4 h-4 text-indigo-600" />
+              <Download className="w-3.5 h-3.5 text-indigo-600" />
               <span>Download GSTR-1 Register CSV</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Report Switcher Tabs */}
-      <div className="flex border-b border-slate-200 gap-4 text-xs font-bold overflow-x-auto">
-        <button
-          onClick={() => setActiveReportTab("DEFAULTERS")}
-          className={`pb-3 px-1 border-b-2 transition flex items-center gap-2 ${
-            activeReportTab === "DEFAULTERS"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          <span>Defaulters & Aging (30 / 60 / 90+ Days)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveReportTab("COLLECTIONS")}
-          className={`pb-3 px-1 border-b-2 transition flex items-center gap-2 ${
-            activeReportTab === "COLLECTIONS"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <ArrowDownLeft className="w-4 h-4" />
-          <span>Payment Collection Register</span>
-        </button>
-
-        <button
-          onClick={() => setActiveReportTab("GST")}
-          className={`pb-3 px-1 border-b-2 transition flex items-center gap-2 ${
-            activeReportTab === "GST"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <Receipt className="w-4 h-4" />
-          <span>Tax / GST Output Statement</span>
-        </button>
-      </div>
-
-      {/* Date Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      {/* Single-Line Date Filter & Search Bar */}
+      <div className="bg-white px-4 py-3 rounded-2xl border border-[#E2E8F0] shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         {activeReportTab === "DEFAULTERS" ? (
           <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5 whitespace-nowrap">
               <Calendar className="w-3.5 h-3.5 text-blue-600" />
               Aging As of Date:
             </span>
@@ -206,12 +226,12 @@ export function FinancialReportsPage() {
               type="date"
               value={asOfDate}
               onChange={(e) => setAsOfDate(e.target.value)}
-              className="px-3 py-1.5 text-xs font-mono border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600"
+              className="px-3 py-1.5 text-xs font-mono bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             />
           </div>
         ) : (
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="text-xs font-semibold text-[#64748B] flex items-center gap-1.5 whitespace-nowrap">
               <Calendar className="w-3.5 h-3.5 text-blue-600" />
               Period:
             </span>
@@ -220,31 +240,37 @@ export function FinancialReportsPage() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="px-3 py-1.5 text-xs font-mono border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600"
+                className="px-3 py-1.5 text-xs font-mono bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
-              <span className="text-xs text-slate-400">to</span>
+              <span className="text-xs text-[#94A3B8]">to</span>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="px-3 py-1.5 text-xs font-mono border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600"
+                className="px-3 py-1.5 text-xs font-mono bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             {activeReportTab === "COLLECTIONS" && (
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs ml-4 font-semibold">
+              <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={() => setGroupBy("DAILY")}
-                  className={`px-3 py-1 rounded-lg transition ${
-                    groupBy === "DAILY" ? "bg-white text-blue-700 font-bold shadow-xs" : "text-slate-500"
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                    groupBy === "DAILY"
+                      ? "bg-blue-600 text-white"
+                      : "bg-[#F8FAFC] text-[#64748B] hover:bg-slate-100 border border-[#E2E8F0]"
                   }`}
                 >
                   Daily
                 </button>
                 <button
+                  type="button"
                   onClick={() => setGroupBy("MONTHLY")}
-                  className={`px-3 py-1 rounded-lg transition ${
-                    groupBy === "MONTHLY" ? "bg-white text-blue-700 font-bold shadow-xs" : "text-slate-500"
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                    groupBy === "MONTHLY"
+                      ? "bg-blue-600 text-white"
+                      : "bg-[#F8FAFC] text-[#64748B] hover:bg-slate-100 border border-[#E2E8F0]"
                   }`}
                 >
                   Monthly
@@ -255,14 +281,14 @@ export function FinancialReportsPage() {
         )}
 
         {/* Search Input for filtering table rows */}
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <div className="relative w-full lg:w-64 shrink-0">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
           <input
             type="text"
             placeholder="Search within report..."
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
-            className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 w-48 sm:w-64"
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           />
         </div>
       </div>

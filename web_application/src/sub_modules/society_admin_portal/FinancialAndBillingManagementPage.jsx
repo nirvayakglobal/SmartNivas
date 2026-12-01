@@ -195,52 +195,17 @@ export function FinancialAndBillingManagementPage() {
           <circle cx="195" cy="92" r="8" fill="#4ADE80" opacity="0.7" />
         </svg>
 
-        <div className="relative px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs shrink-0">
-              <IndianRupee className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
-                Maintenance &amp; Income
-              </h1>
-              <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-                Accounts receivable ledger, {isQuarterly ? "quarterly" : "monthly"} maintenance billing, and real-time payment reconciliation
-              </p>
-            </div>
+        <div className="relative px-6 py-4 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs shrink-0">
+            <IndianRupee className="w-6 h-6" />
           </div>
-
-          {/* Global Action Buttons */}
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsConfigModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-white hover:bg-slate-50 border border-[#E2E8F0] shadow-xs transition-all cursor-pointer"
-            >
-              <Settings className="w-4 h-4 text-slate-500" />
-              <span>Rules &amp; Bank Setup</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedFlatForPayment(null);
-                setIsPaymentDrawerOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-white hover:bg-slate-50 border border-[#E2E8F0] shadow-xs transition-all cursor-pointer"
-            >
-              <CreditCard className="w-4 h-4 text-emerald-600" />
-              <span>Record Payment</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsInvoiceModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Generate Invoices</span>
-            </button>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
+              Maintenance &amp; Income
+            </h1>
+            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+              Accounts receivable ledger, {isQuarterly ? "quarterly" : "monthly"} maintenance billing, and real-time payment reconciliation
+            </p>
           </div>
         </div>
       </div>
@@ -476,6 +441,44 @@ export function FinancialAndBillingManagementPage() {
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Compact Billing Operations Toolbar */}
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl px-4 py-2.5 shadow-card flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs font-semibold text-[#64748B]">
+          Billing &amp; Collection Actions
+        </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setIsConfigModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer"
+          >
+            <Settings className="w-4 h-4 text-slate-500" />
+            <span>Rules &amp; Bank Setup</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedFlatForPayment(null);
+              setIsPaymentDrawerOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer"
+          >
+            <CreditCard className="w-4 h-4 text-emerald-600" />
+            <span>Record Payment</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsInvoiceModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Generate Invoices</span>
+          </button>
         </div>
       </div>
 
