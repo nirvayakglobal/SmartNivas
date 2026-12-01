@@ -27,6 +27,9 @@ echo  - For UI hot-reload, run `npm run dev` in web_application\ (http://localho
 echo =====================================================================
 echo.
 
+echo Opening CRM, Society Admin, and Swagger API Docs in your browser...
+start "" /b cmd /c "timeout /t 2 /nobreak >nul && start "" "http://127.0.0.1:5001/CRM/login" && start "" "http://127.0.0.1:5001/Society/Admin/login" && start "" "http://127.0.0.1:5001/api/docs""
+
 python -c "from passenger_wsgi import application; application.run(host='127.0.0.1', port=5001, debug=True)"
 
 pause
