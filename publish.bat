@@ -1,0 +1,62 @@
+@echo off
+title Smart Nivas - Publish Production Package
+
+set "PUBLISH_DIR=%~dp0Publish"
+
+echo =====================================================================
+echo  SMART NIVAS - PUBLISH TO %PUBLISH_DIR%
+echo =====================================================================
+echo.
+
+cd /d "%~dp0"
+
+echo [1/4] Building Frontend (web_application)...
+cd web_application
+call npm run build
+if errorlevel 1 (
+    echo [ERROR] Frontend build failed! Publish aborted.
+    pause
+    exit /b 1
+)
+cd ..
+
+echo.
+echo [2/4] Syncing runtime files to %PUBLISH_DIR%...
+if not exist "%PUBLISH_DIR%" mkdir "%PUBLISH_DIR%"
+if not exist "%PUBLISH_DIR%\logs" mkdir "%PUBLISH_DIR%\logs"
+
+copy /Y "passenger_wsgi.py" "%PUBLISH_DIR%\passenger_wsgi.py" >nul
+
+robocopy "backend_api" "%PUBLISH_DIR%\backend_api" /MIR /XD __pycache__ .pytest_cache /XF test_*.py verification_*.py /NFL /NDL /NJH /NJS /NC /NS
+if errorlevel 8 (
+    echo [ERROR] Failed to sync backend_api.
+    pause
+    exit /b 1
+)
+
+robocopy "web_application\dist" "%PUBLISH_DIR%\web_application\dist" /MIR /NFL /NDL /NJH /NJS /NC /NS
+if errorlevel 8 (
+    echo [ERROR] Failed to sync web_application\dist.
+    pause
+    exit /b 1
+)
+
+echo.
+echo [3/4] Checking web.config in %PUBLISH_DIR%...
+if not exist "%PUBLISH_DIR%\web.config" (
+    copy /Y "web.config" "%PUBLISH_DIR%\web.config" >nul
+    echo Copied initial web.config to %PUBLISH_DIR%.
+) else (
+    echo Preserved existing %PUBLISH_DIR%\web.config.
+)
+
+echo.
+echo [4/4] Reloading IIS (SmartNivas)...
+powershell -NoProfile -Command "try { Import-Module WebAdministration -ErrorAction Stop; Restart-WebAppPool -Name 'SmartNivas' -ErrorAction Stop; Write-Host 'IIS App Pool SmartNivas restarted.' } catch { (Get-Item '%PUBLISH_DIR%\web.config').LastWriteTime = Get-Date; Write-Host 'Touched published web.config to trigger IIS reload.' }"
+
+echo.
+echo =====================================================================
+echo  Published! Live at: https://smartnivas.nirvayakglobal.com
+echo =====================================================================
+if "%~1"=="--no-pause" exit /b 0
+pause
