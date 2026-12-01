@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -11,10 +11,12 @@ import {
   ActivityIndicator,
   Platform,
   Share,
-  Linking,
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Sharing from "expo-sharing";
+import { File, Paths } from "expo-file-system";
+import { captureRef } from "react-native-view-shot";
 import { mobileApiRequest } from "../../services/apiClient";
 
 export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
@@ -28,6 +30,9 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const [category, setCategory] = useState("GUEST");
   const [validHours, setValidHours] = useState(12);
   const [createdPass, setCreatedPass] = useState(null);
+  const [qrImageLoaded, setQrImageLoaded] = useState(false);
+  const [sharingPass, setSharingPass] = useState(false);
+  const qrPassCardRef = useRef(null);
 
   useEffect(() => {
     fetchPendingVisitors();
@@ -85,55 +90,75 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     });
 
     if (res.ok && res.data?.data) {
+      setQrImageLoaded(false);
       setCreatedPass(res.data.data);
       setGuestName("");
       fetchHistory();
     }
   };
 
-  // WhatsApp and System Share
+  // Share QR Gate Pass as an actual PNG image (for WhatsApp & other apps)
   const handleShareOnWhatsApp = async () => {
-    if (!createdPass) return;
+    if (!createdPass || sharingPass) return;
 
-    const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(
+    setSharingPass(true);
+    const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&format=png&data=${encodeURIComponent(
       createdPass.passcode
     )}`;
 
-    const message =
-      `*Smart Nivas Visitor Gate Pass*\n\n` +
-      `Hello *${createdPass.visitor_name}*,\n` +
-      `You have an invitation for entry at *Shilp Serenity*!\n\n` +
-      `🔑 *6-Digit Passcode:* ${createdPass.passcode}\n\n` +
-      `📱 *Scan QR Code at Gate:* \n${qrImageUrl}\n\n` +
-      `Show this 6-digit passcode or QR code to the Security Guard at the gate.\n\n` +
-      `_Powered by Smart Nivas_`;
-
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappAppUrl = `whatsapp://send?text=${encodedMessage}`;
-    const whatsappWebUrl = `https://api.whatsapp.com/send?text=${encodedMessage}`;
-
     try {
-      const canOpen = await Linking.canOpenURL(whatsappAppUrl);
-      if (canOpen) {
-        await Linking.openURL(whatsappAppUrl);
-      } else {
-        const canOpenWeb = await Linking.canOpenURL(whatsappWebUrl);
-        if (canOpenWeb) {
-          await Linking.openURL(whatsappWebUrl);
-        } else {
-          await Share.share({
-            title: "Smart Nivas Gate Pass",
-            message: message,
+      let imageFileUri = null;
+
+      // Capture the styled Gate Pass Card (includes QR code, guest name & passcode) as PNG
+      if (qrImageLoaded && qrPassCardRef.current) {
+        try {
+          imageFileUri = await captureRef(qrPassCardRef, {
+            format: "png",
+            quality: 1.0,
+            result: "tmpfile",
           });
+        } catch (captureErr) {
+          console.log("ViewShot capture fallback to direct QR PNG:", captureErr);
         }
       }
+
+      // Fallback: download the QR PNG directly into app cache if view capture wasn't ready
+      if (!imageFileUri) {
+        const targetFile = new File(
+          Paths.cache,
+          `smartnivas_qr_${createdPass.passcode}.png`
+        );
+        const downloadedFile = await File.downloadFileAsync(qrImageUrl, targetFile, {
+          idempotent: true,
+        });
+        imageFileUri = downloadedFile.uri;
+      }
+
+      if (imageFileUri && !imageFileUri.startsWith("file://")) {
+        imageFileUri = `file://${imageFileUri}`;
+      }
+
+      const sharingAvailable = await Sharing.isAvailableAsync();
+      if (sharingAvailable && imageFileUri) {
+        await Sharing.shareAsync(imageFileUri, {
+          mimeType: "image/png",
+          UTI: "public.png",
+          dialogTitle: "Share Visitor QR Pass on WhatsApp",
+        });
+      } else {
+        Alert.alert(
+          "Sharing Unavailable",
+          "Native file sharing is not supported on this device."
+        );
+      }
     } catch (err) {
-      console.log("Error sharing on WhatsApp:", err);
-      // Fallback to system share
-      await Share.share({
-        title: "Smart Nivas Gate Pass",
-        message: message,
-      }).catch(() => {});
+      console.log("Error sharing QR image:", err);
+      Alert.alert(
+        "Share Failed",
+        "Could not prepare the QR pass image. Please check your internet connection and try again."
+      );
+    } finally {
+      setSharingPass(false);
     }
   };
 
@@ -328,36 +353,62 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
             {createdPass ? (
               <View style={styles.passcodeBadgeCard}>
-                <Text style={styles.passcodeCardHeader}>Guest Pass for {createdPass.visitor_name}</Text>
-                
-                {/* Visual QR Code Generator */}
-                <View style={styles.qrContainer}>
-                  <Image
-                    source={{
-                      uri: `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
-                        createdPass.passcode
-                      )}`,
-                    }}
-                    style={{ width: 140, height: 140, borderRadius: 8 }}
-                    resizeMode="contain"
-                  />
+                {/* Capturable Visitor Pass Card (rendered to PNG for WhatsApp image sharing) */}
+                <View
+                  ref={qrPassCardRef}
+                  collapsable={false}
+                  style={styles.shareablePassCard}
+                >
+                  <Text style={styles.passBrandTag}>SMART NIVAS • GATE PASS</Text>
+                  <Text style={styles.passcodeCardHeader}>
+                    Guest Pass for {createdPass.visitor_name}
+                  </Text>
+
+                  {/* Visual QR Code Generator */}
+                  <View style={styles.qrContainer}>
+                    <Image
+                      source={{
+                        uri: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=png&data=${encodeURIComponent(
+                          createdPass.passcode
+                        )}`,
+                      }}
+                      style={{ width: 160, height: 160, borderRadius: 8 }}
+                      resizeMode="contain"
+                      onLoad={() => setQrImageLoaded(true)}
+                    />
+                  </View>
+
+                  {/* Big 6-Digit Passcode */}
+                  <Text style={styles.passcodeBigNumber}>{createdPass.passcode}</Text>
+                  <Text style={styles.passcodeExpiry}>
+                    Valid for next {validHours} hours • Show at Gate
+                  </Text>
                 </View>
 
-                {/* Big 6-Digit Passcode */}
-                <Text style={styles.passcodeBigNumber}>{createdPass.passcode}</Text>
-                <Text style={styles.passcodeExpiry}>Valid for next 12 hours</Text>
-
-                {/* WhatsApp Share Button */}
+                {/* WhatsApp Share Button (Shares Pass Image) */}
                 <TouchableOpacity
-                  style={styles.whatsappShareButton}
+                  style={[styles.whatsappShareButton, sharingPass && { opacity: 0.75 }]}
                   onPress={handleShareOnWhatsApp}
+                  disabled={sharingPass}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="logo-whatsapp" size={18} color="#ffffff" />
-                  <Text style={styles.whatsappButtonText}>Share on WhatsApp</Text>
+                  {sharingPass ? (
+                    <ActivityIndicator color="#ffffff" size="small" />
+                  ) : (
+                    <Ionicons name="logo-whatsapp" size={18} color="#ffffff" />
+                  )}
+                  <Text style={styles.whatsappButtonText}>
+                    {sharingPass ? "Preparing QR Image..." : "Share QR Image on WhatsApp"}
+                  </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.newPassBtn} onPress={() => setCreatedPass(null)}>
+                <TouchableOpacity
+                  style={styles.newPassBtn}
+                  onPress={() => {
+                    setQrImageLoaded(false);
+                    setCreatedPass(null);
+                  }}
+                >
                   <Text style={styles.newPassBtnText}>+ Create Another Pass</Text>
                 </TouchableOpacity>
               </View>
@@ -591,7 +642,22 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 6,
   },
-  passcodeCardHeader: { color: "#c7d2fe", fontSize: 13, fontWeight: "700" },
+  shareablePassCard: {
+    backgroundColor: "#4f46e5",
+    width: "100%",
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    alignItems: "center",
+  },
+  passBrandTag: {
+    color: "#a5b4fc",
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+    marginBottom: 4,
+  },
+  passcodeCardHeader: { color: "#e0e7ff", fontSize: 14, fontWeight: "700", textAlign: "center" },
   qrContainer: {
     backgroundColor: "#ffffff",
     padding: 12,

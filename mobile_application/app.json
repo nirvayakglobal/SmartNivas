@@ -30,7 +30,8 @@
         {
           "cameraPermission": "Allow Smart Nivas Gate to access your camera to scan visitor QR passes and take photos."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "eas": {
