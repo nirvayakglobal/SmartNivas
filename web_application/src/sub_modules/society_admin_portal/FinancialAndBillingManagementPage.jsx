@@ -22,6 +22,7 @@ import {
   Sparkles,
   Building2,
   Edit3,
+  ArrowRight,
 } from "lucide-react";
 
 import { BulkInvoiceGeneratorModal } from "./components/BulkInvoiceGeneratorModal";
@@ -167,64 +168,75 @@ export function FinancialAndBillingManagementPage() {
   const isQuarterly = billingConfig?.billing_cycle === "QUARTERLY";
 
   return (
-    <div className="space-y-6 antialiased pb-12 font-sans relative">
-      {/* Subtle ambient light gradient backdrop for glassmorphism */}
-      <div className="absolute -top-10 left-1/4 w-96 h-96 bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute top-20 right-10 w-96 h-96 bg-emerald-100/30 rounded-full blur-3xl pointer-events-none -z-10" />
+    <div className="space-y-4 pb-10 font-sans">
+      {/* Illustrated Page Banner */}
+      <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
+        {/* Architectural Skyline Illustration (Right) */}
+        <svg
+          className="hidden md:block absolute right-0 bottom-0 h-full w-80 pointer-events-none opacity-90"
+          viewBox="0 0 320 110"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path d="M0 110 Q90 65 180 88 T320 68 L320 110 Z" fill="#EFF6FF" />
+          <rect x="135" y="42" width="26" height="68" rx="3" fill="#DBEAFE" />
+          <rect x="168" y="28" width="32" height="82" rx="3" fill="#BFDBFE" />
+          <rect x="208" y="16" width="38" height="94" rx="4" fill="#93C5FD" />
+          <rect x="254" y="34" width="34" height="76" rx="4" fill="#60A5FA" />
+          <rect x="215" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="25" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="215" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="230" y="38" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="262" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <rect x="275" y="44" width="7" height="7" rx="1" fill="#EFF6FF" />
+          <circle cx="298" cy="86" r="10" fill="#86EFAC" opacity="0.8" />
+          <circle cx="195" cy="92" r="8" fill="#4ADE80" opacity="0.7" />
+        </svg>
 
-      {/* Modern Frosted Glass Hero Header */}
-      <div className="relative backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl p-6 transition-all">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60 shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                Accounts Receivable & Invoicing
-              </span>
-              <span className="text-xs font-semibold text-slate-500">
-                {isQuarterly ? "Quarterly Cycle" : "Monthly Cycle"} • {flatsLedger.length} Flats Registered
-              </span>
+        <div className="relative px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs shrink-0">
+              <IndianRupee className="w-6 h-6" />
             </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
-                <IndianRupee className="w-5 h-5" />
-              </div>
-              <div>
-                <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900 font-heading">
-                  Maintenance & Income
-                </h1>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Accounts receivable ledger, tiered flat-wise maintenance calculations, and real-time reconciliation.
-                </p>
-              </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
+                Maintenance &amp; Income
+              </h1>
+              <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+                Accounts receivable ledger, {isQuarterly ? "quarterly" : "monthly"} maintenance billing, and real-time payment reconciliation
+              </p>
             </div>
           </div>
 
           {/* Global Action Buttons */}
-          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
             <button
+              type="button"
               onClick={() => setIsConfigModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white/80 hover:bg-white border border-slate-200/90 shadow-xs hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-white hover:bg-slate-50 border border-[#E2E8F0] shadow-xs transition-all cursor-pointer"
             >
               <Settings className="w-4 h-4 text-slate-500" />
-              <span>Rules & Bank Setup</span>
+              <span>Rules &amp; Bank Setup</span>
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 setSelectedFlatForPayment(null);
                 setIsPaymentDrawerOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white/80 hover:bg-white border border-slate-200/90 shadow-xs hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-white hover:bg-slate-50 border border-[#E2E8F0] shadow-xs transition-all cursor-pointer"
             >
               <CreditCard className="w-4 h-4 text-emerald-600" />
               <span>Record Payment</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setIsInvoiceModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm hover:shadow transition-all hover:-translate-y-0.5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Generate Invoices</span>
@@ -233,135 +245,189 @@ export function FinancialAndBillingManagementPage() {
         </div>
       </div>
 
-      {/* =========================================================================
-          ACTIVE TIERED RATE BANNER (Light Modern Frosted Glass Bento)
-         ========================================================================= */}
-      <div className="p-5 rounded-2xl backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-2xs">
-              <Sparkles className="w-3 h-3 text-amber-500" />
-              Active Pricing Engine
-            </span>
-            <span className="text-xs font-bold text-slate-800">
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => setFilterStatus("ALL")}
+          className="bg-white border border-[#E2E8F0] hover:border-blue-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+              <FileSpreadsheet className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Total Invoiced</div>
+              <div className="text-2xl font-extrabold text-[#0F172A] font-heading leading-tight">
+                ₹{(dashboardSummary?.total_billed_inr || 0).toLocaleString("en-IN")}
+              </div>
+              <div className="text-xs text-[#64748B] truncate">
+                {dashboardSummary?.total_invoices_issued || 0} bills issued
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFilterStatus("CLEARED")}
+          className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+              <ArrowDownLeft className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Collected Receipts</div>
+              <div className="text-2xl font-extrabold text-emerald-700 font-heading leading-tight">
+                ₹{(dashboardSummary?.total_collected_inr || 0).toLocaleString("en-IN")}
+              </div>
+              <div className="text-xs text-emerald-600 font-medium truncate">
+                Credited &amp; Reconciled
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFilterStatus("DEFAULTERS")}
+          className="bg-white border border-[#E2E8F0] hover:border-rose-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Outstanding Dues</div>
+              <div className="text-2xl font-extrabold text-rose-600 font-heading leading-tight">
+                ₹{(dashboardSummary?.total_outstanding_inr || 0).toLocaleString("en-IN")}
+              </div>
+              <div className="text-xs text-rose-600 font-medium truncate">
+                {dashboardSummary?.defaulters_count || 0} Defaulter flats
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-rose-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setFilterStatus("ALL");
+            setFilterType("ALL");
+          }}
+          className="bg-white border border-[#E2E8F0] hover:border-indigo-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Registered Flats</div>
+              <div className="text-2xl font-extrabold text-[#0F172A] font-heading leading-tight">
+                {flatsLedger.length}
+              </div>
+              <div className="text-xs text-indigo-600 font-medium truncate">
+                {isQuarterly ? "Quarterly Cycle" : "Monthly Cycle"}
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+      </div>
+
+      {/* Pricing Engine & Financial Performance Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Left Column: Active Pricing Engine & Settlement Info */}
+        <div className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-card flex flex-col justify-between space-y-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] font-heading">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                Active Pricing Engine
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsConfigModalOpen(true)}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] hover:bg-slate-100 text-[#334155] border border-[#E2E8F0] transition-colors cursor-pointer"
+              >
+                Modify Rates
+              </button>
+            </div>
+
+            <div className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-3 py-2">
               {isTiered
                 ? `Flat-Type & Occupancy Matrix (${isQuarterly ? "Quarterly" : "Monthly"})`
                 : billingConfig?.calculation_mode === "PER_SQFT_AREA"
                 ? `₹${billingConfig?.rate_per_sqft_inr}/sq.ft. Area`
                 : `Uniform ₹${billingConfig?.fixed_monthly_rate_inr}/flat`}
-            </span>
-          </div>
-          <p className="text-xs text-slate-600 font-medium">
-            Shilp Serenity Model: Regular Flats <span className="font-semibold text-slate-900">₹{isQuarterly ? "7,200 (Owner) / ₹9,000 (Tenant)" : "2,400 (Owner) / ₹3,000 (Tenant)"}</span> • Penthouses <span className="font-semibold text-slate-900">₹{isQuarterly ? "8,700 (Owner) / ₹10,500 (Tenant)" : "2,900 (Owner) / ₹3,500 (Tenant)"}</span> per quarter.
-          </p>
-        </div>
+            </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="text-right">
-            <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">Late Payment Fine</span>
-            <span className="text-sm font-extrabold text-amber-600 font-mono">
-              ₹{billingConfig?.penalty_amount_or_rate || 500} / mo
-            </span>
+            <p className="text-xs text-[#64748B] leading-relaxed">
+              Regular Flats:{" "}
+              <span className="font-semibold text-[#0F172A]">
+                ₹{isQuarterly ? "7,200 (Owner) / ₹9,000 (Tenant)" : "2,400 (Owner) / ₹3,000 (Tenant)"}
+              </span>
+              <br />
+              Penthouses:{" "}
+              <span className="font-semibold text-[#0F172A]">
+                ₹{isQuarterly ? "8,700 (Owner) / ₹10,500 (Tenant)" : "2,900 (Owner) / ₹3,500 (Tenant)"}
+              </span>
+            </p>
           </div>
-          <button
-            onClick={() => setIsConfigModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all cursor-pointer"
-          >
-            Modify Rates
-          </button>
-        </div>
-      </div>
 
-      {/* =========================================================================
-          SECTION 1: FROSTED GLASS BENTO GRID (KPIS & PERFORMANCE CHART)
-         ========================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Left Column: 3 Bento KPI Cards */}
-        <div className="space-y-4">
-          {/* Total Billed */}
-          <div className="backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] p-5 rounded-2xl flex items-center justify-between hover:shadow-md transition-all">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Total Invoiced
-              </p>
-              <h2 className="text-2xl font-black text-slate-900 font-heading mt-1">
-                ₹{(dashboardSummary?.total_billed_inr || 0).toLocaleString("en-IN")}
-              </h2>
-              <span className="text-[11px] text-slate-500 font-medium">
-                {dashboardSummary?.total_invoices_issued || 0} bills issued across cycles
+          <div className="pt-3 border-t border-[#E2E8F0] space-y-1.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[#64748B]">Late Payment Fine</span>
+              <span className="font-bold text-amber-600 font-mono">
+                ₹{billingConfig?.penalty_amount_or_rate || 500} / mo
               </span>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-blue-50/80 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0 shadow-xs">
-              <FileSpreadsheet className="w-6 h-6" />
-            </div>
-          </div>
-
-          {/* Total Collected */}
-          <div className="backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] p-5 rounded-2xl flex items-center justify-between hover:shadow-md transition-all">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Collected Receipts
-              </p>
-              <h2 className="text-2xl font-black text-emerald-600 font-heading mt-1">
-                ₹{(dashboardSummary?.total_collected_inr || 0).toLocaleString("en-IN")}
-              </h2>
-              <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Credited & Reconciled
+            <div className="flex items-center justify-between">
+              <span className="text-[#64748B]">Due Date</span>
+              <span className="font-semibold text-[#0F172A]">
+                {billingConfig?.due_day_of_month || 10}th (+{billingConfig?.grace_period_days || 5}d grace)
               </span>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50/80 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 shadow-xs">
-              <ArrowDownLeft className="w-6 h-6" />
-            </div>
-          </div>
-
-          {/* Outstanding Dues */}
-          <div className="backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] p-5 rounded-2xl flex items-center justify-between hover:shadow-md transition-all">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Outstanding Dues
-              </p>
-              <h2 className="text-2xl font-black text-rose-600 font-heading mt-1">
-                ₹{(dashboardSummary?.total_outstanding_inr || 0).toLocaleString("en-IN")}
-              </h2>
-              <span className="text-[11px] text-rose-500 font-semibold flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" />
-                {dashboardSummary?.defaulters_count || 0} Defaulter flats pending payment
+            <div className="flex items-center justify-between">
+              <span className="text-[#64748B]">Settlement Bank</span>
+              <span className="font-semibold text-[#0F172A] truncate max-w-[160px]">
+                {billingConfig?.bank_name || "Configured"}
               </span>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-rose-50/80 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0 shadow-xs">
-              <Clock className="w-6 h-6" />
             </div>
           </div>
         </div>
 
-        {/* Right Column: Monthly Invoicing vs Collection Bar Chart (Spans 2 cols) */}
-        <div className="lg:col-span-2 backdrop-blur-xl bg-white/75 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] p-6 rounded-2xl flex flex-col justify-between">
+        {/* Right Column: Monthly Invoicing vs Collection Bar Chart */}
+        <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-card flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b border-[#E2E8F0] pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 font-heading">
+                <h3 className="text-sm font-bold text-[#0F172A] font-heading">
                   Financial Performance (Billed vs Collected)
                 </h3>
-                <p className="text-xs text-slate-400">
-                  Real-time collection velocity across historical maintenance periods.
+                <p className="text-xs text-[#64748B]">
+                  Real-time collection velocity across maintenance billing periods
                 </p>
               </div>
               <div className="flex items-center gap-4 text-xs font-semibold">
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded bg-blue-600" />
-                  <span className="text-slate-600">Billed</span>
+                  <span className="text-[#334155]">Billed</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded bg-emerald-500" />
-                  <span className="text-slate-600">Collected</span>
+                  <span className="text-[#334155]">Collected</span>
                 </div>
               </div>
             </div>
 
             {/* Visual Bar Chart */}
             {dashboardSummary?.monthly_trends && dashboardSummary.monthly_trends.length > 0 ? (
-              <div className="h-52 flex items-end justify-between gap-3 pt-6 px-2">
+              <div className="h-44 flex items-end justify-between gap-3 pt-4 px-2">
                 {dashboardSummary.monthly_trends.map((item, idx) => {
                   const maxVal = Math.max(
                     ...dashboardSummary.monthly_trends.map((m) =>
@@ -377,21 +443,19 @@ export function FinancialAndBillingManagementPage() {
                       key={idx}
                       className="flex-1 flex flex-col items-center gap-2 h-full justify-end group"
                     >
-                      <div className="w-full flex items-end justify-center gap-1.5 h-40">
-                        {/* Billed Bar */}
+                      <div className="w-full flex items-end justify-center gap-1.5 h-36">
                         <div
                           style={{ height: `${billedHeight}%` }}
-                          className="w-1/2 max-w-[28px] bg-blue-600/80 group-hover:bg-blue-600 rounded-t-lg transition-all relative shadow-2xs"
+                          className="w-1/2 max-w-[28px] bg-blue-600/85 group-hover:bg-blue-600 rounded-t-lg transition-all shadow-2xs"
                           title={`Billed: ₹${item.billed_amount}`}
                         />
-                        {/* Collected Bar */}
                         <div
                           style={{ height: `${collectedHeight}%` }}
-                          className="w-1/2 max-w-[28px] bg-emerald-500/80 group-hover:bg-emerald-500 rounded-t-lg transition-all relative shadow-2xs"
+                          className="w-1/2 max-w-[28px] bg-emerald-500/85 group-hover:bg-emerald-500 rounded-t-lg transition-all shadow-2xs"
                           title={`Collected: ₹${item.collected_amount}`}
                         />
                       </div>
-                      <span className="text-[10px] font-semibold text-slate-500 truncate max-w-full">
+                      <span className="text-[10px] font-semibold text-[#64748B] truncate max-w-full">
                         {item.billing_period_label.split(" ")[0]}
                       </span>
                     </div>
@@ -399,121 +463,85 @@ export function FinancialAndBillingManagementPage() {
                 })}
               </div>
             ) : (
-              <div className="h-48 flex flex-col items-center justify-center text-slate-400 text-xs">
+              <div className="h-44 flex flex-col items-center justify-center text-[#94A3B8] text-xs">
                 <FileSpreadsheet className="w-8 h-8 text-slate-300 mb-2" />
                 <p>No billing cycles generated yet.</p>
                 <button
+                  type="button"
                   onClick={() => setIsInvoiceModalOpen(true)}
-                  className="mt-2 text-blue-600 font-bold hover:underline"
+                  className="mt-2 text-blue-600 font-bold hover:underline cursor-pointer"
                 >
                   Generate First Invoice Batch
                 </button>
               </div>
             )}
           </div>
-
-          <div className="pt-4 flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 mt-2">
-            <span>
-              Society Due Date:{" "}
-              <strong className="text-slate-700">{billingConfig?.due_day_of_month || 10}th of period</strong> (+{billingConfig?.grace_period_days || 5} days grace)
-            </span>
-            <span>
-              Bank: <strong className="text-slate-700">{billingConfig?.bank_name || "Configured"}</strong> ({billingConfig?.upi_vpa || "UPI active"})
-            </span>
-          </div>
         </div>
       </div>
 
-      {/* =========================================================================
-          SECTION 2: FLAT-BY-FLAT LEDGER DATA GRID (Frosted Glass Bento Container)
-         ========================================================================= */}
-      <div className="backdrop-blur-xl bg-white/80 border border-white/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] rounded-2xl overflow-hidden">
-        {/* Table Controls */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/40">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-bold text-slate-900 font-heading">
+      {/* Flat-by-Flat Accounts Receivable Ledger */}
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+        {/* Single-Line Table Controls */}
+        <div className="px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <h3 className="text-sm font-bold text-[#0F172A] font-heading">
               Flat-by-Flat Accounts Receivable Ledger
             </h3>
-            <span className="text-xs bg-slate-100/90 text-slate-600 px-2.5 py-0.5 rounded-full font-bold font-mono border border-slate-200/60">
+            <span className="text-xs bg-white text-[#334155] px-2.5 py-0.5 rounded-full font-semibold border border-[#E2E8F0]">
               {filteredFlats.length} Flats
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2">
             {/* Search Input */}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <div className="relative w-full sm:w-52 shrink-0">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
               <input
                 type="text"
                 placeholder="Search flat, resident..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200/90 rounded-xl focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none w-44 sm:w-56 transition-all"
+                className="w-full bg-white border border-[#E2E8F0] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
-            {/* Type Filter Tabs */}
-            <div className="flex items-center bg-slate-100/80 p-0.5 rounded-xl text-xs font-semibold border border-slate-200/60">
-              <button
-                onClick={() => setFilterType("ALL")}
-                className={`px-2.5 py-1 rounded-lg transition ${
-                  filterType === "ALL" ? "bg-white text-blue-700 font-bold shadow-2xs" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                All Types
-              </button>
-              <button
-                onClick={() => setFilterType("REGULAR")}
-                className={`px-2.5 py-1 rounded-lg transition ${
-                  filterType === "REGULAR" ? "bg-white text-blue-700 font-bold shadow-2xs" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Regular
-              </button>
-              <button
-                onClick={() => setFilterType("PENTHOUSE")}
-                className={`px-2.5 py-1 rounded-lg transition ${
-                  filterType === "PENTHOUSE" ? "bg-white text-amber-700 font-bold shadow-2xs" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Penthouse
-              </button>
-              <button
-                onClick={() => setFilterType("TENANTS")}
-                className={`px-2.5 py-1 rounded-lg transition ${
-                  filterType === "TENANTS" ? "bg-white text-indigo-700 font-bold shadow-2xs" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Tenants
-              </button>
-            </div>
+            {/* Category Dropdown */}
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              aria-label="Filter by flat category"
+              className="bg-white border border-[#E2E8F0] rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#334155] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 cursor-pointer shrink-0"
+            >
+              <option value="ALL">All Types</option>
+              <option value="REGULAR">Regular</option>
+              <option value="PENTHOUSE">Penthouse</option>
+              <option value="TENANTS">Tenants</option>
+            </select>
 
-            {/* Defaulter / Cleared Filter Tabs */}
-            <div className="flex items-center bg-slate-100/80 p-0.5 rounded-xl text-xs font-semibold border border-slate-200/60">
-              <button
-                onClick={() => setFilterStatus("ALL")}
-                className={`px-2.5 py-1 rounded-lg transition ${
-                  filterStatus === "ALL" ? "bg-white text-slate-800 font-bold shadow-2xs" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                All Dues
-              </button>
-              <button
-                onClick={() => setFilterStatus("DEFAULTERS")}
-                className={`px-2.5 py-1 rounded-lg transition ${
-                  filterStatus === "DEFAULTERS" ? "bg-white text-rose-600 font-bold shadow-2xs" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Defaulters
-              </button>
-              <button
-                onClick={() => setFilterStatus("CLEARED")}
-                className={`px-2.5 py-1 rounded-lg transition ${
-                  filterStatus === "CLEARED" ? "bg-white text-emerald-600 font-bold shadow-2xs" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Cleared
-              </button>
+            {/* Status Filter Pills */}
+            <div className="flex items-center gap-1 shrink-0">
+              {[
+                { key: "ALL", label: "All Dues" },
+                { key: "DEFAULTERS", label: "Defaulters" },
+                { key: "CLEARED", label: "Cleared" },
+              ].map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setFilterStatus(pill.key)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    filterStatus === pill.key
+                      ? pill.key === "DEFAULTERS"
+                        ? "bg-rose-600 text-white"
+                        : pill.key === "CLEARED"
+                        ? "bg-emerald-600 text-white"
+                        : "bg-blue-600 text-white"
+                      : "bg-white text-slate-600 hover:bg-slate-100 border border-[#E2E8F0]"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -521,7 +549,7 @@ export function FinancialAndBillingManagementPage() {
         {/* Table Content */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/70 border-b border-slate-200/80 text-slate-500 font-semibold uppercase tracking-wider">
+            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] font-semibold uppercase text-[11px] tracking-wider">
               <tr>
                 <th className="py-3 px-4">Flat Unit</th>
                 <th className="py-3 px-4">Flat Category & Occupancy</th>
