@@ -10,14 +10,23 @@ Business logic layer for:
 
 from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime, timedelta, timezone
+import logging
 import random
 
+from backend_api.repositories.device_fcm_token_repository import (
+    DeviceFcmTokenRepository,
+)
 from backend_api.repositories.gate_visitor_and_preapproval_repository import (
     GateVisitorAndPreapprovalRepository,
 )
 from backend_api.repositories.society_topology_and_user_repository import (
     SocietyTopologyAndUserRepository,
 )
+from backend_api.services.fcm_push_notification_service import (
+    FcmPushNotificationService,
+)
+
+logger = logging.getLogger(__name__)
 
 
 class GateSecurityOperationsService:
@@ -29,10 +38,21 @@ class GateSecurityOperationsService:
         self,
         gate_repository: Optional[GateVisitorAndPreapprovalRepository] = None,
         topology_repository: Optional[SocietyTopologyAndUserRepository] = None,
+        device_token_repository: Optional[DeviceFcmTokenRepository] = None,
+        fcm_notification_service: Optional[FcmPushNotificationService] = None,
     ) -> None:
         self.gate_repository = gate_repository or GateVisitorAndPreapprovalRepository()
         self.topology_repository = (
             topology_repository or SocietyTopologyAndUserRepository()
+        )
+        self.device_token_repository = (
+            device_token_repository or DeviceFcmTokenRepository()
+        )
+        self.fcm_notification_service = (
+            fcm_notification_service
+            or FcmPushNotificationService(
+                device_token_repository=self.device_token_repository
+            )
         )
 
     def get_flats_directory(self, society_id: int) -> List[Dict[str, Any]]:
@@ -76,6 +96,13 @@ class GateSecurityOperationsService:
         )
 
         log = self.gate_repository.get_visit_log_by_id(visit_log_id)
+        self._notify_residents_of_walkin(
+            flat_id=int(flat_id),
+            visit_log_id=visit_log_id,
+            visitor_full_name=visitor_full_name.strip(),
+            visitor_category=category_clean,
+            visit_log_record=log,
+        )
         return True, "Walk-in visitor recorded; waiting for resident approval.", log
 
     def check_visit_status(self, visit_log_id: int) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
@@ -142,7 +169,120 @@ class GateSecurityOperationsService:
         )
         if not success:
             return False, "Visitor request not pending or already resolved."
+
+        updated_visit_log = self.gate_repository.get_visit_log_by_id(visit_log_id)
+        self._notify_guard_of_decision(
+            visit_log_id=visit_log_id,
+            decision_status=decision_clean,
+            parcel_otp=parcel_otp,
+            visit_log_record=updated_visit_log,
+        )
         return True, f"Visitor request marked as {decision_clean}."
+
+    def _notify_residents_of_walkin(
+        self,
+        flat_id: int,
+        visit_log_id: int,
+        visitor_full_name: str,
+        visitor_category: str,
+        visit_log_record: Optional[Dict[str, Any]],
+    ) -> None:
+        try:
+            resident_device_tokens: List[str] = (
+                self.device_token_repository.get_active_tokens_for_flat(flat_id)
+            )
+            if not resident_device_tokens:
+                return
+
+            wing_name: str = (visit_log_record or {}).get("wing_name") or ""
+            flat_number: str = (visit_log_record or {}).get("flat_number") or str(flat_id)
+            flat_label: str = (
+                f"{wing_name}-{flat_number}" if wing_name else str(flat_number)
+            )
+
+            self.fcm_notification_service.send_push_to_tokens(
+                device_tokens=resident_device_tokens,
+                notification_title=f"Visitor at Gate: {visitor_full_name}",
+                notification_body=(
+                    f"{visitor_category.title()} arrival for Flat {flat_label}. "
+                    "Tap to Approve or Deny."
+                ),
+                data_payload={
+                    "event_type": "WALKIN_APPROVAL_REQUEST",
+                    "visit_log_id": str(visit_log_id),
+                    "flat_id": str(flat_id),
+                    "visitor_full_name": visitor_full_name,
+                    "visitor_category": visitor_category,
+                },
+            )
+        except Exception as notification_error:
+            logger.warning(
+                "Non-blocking walk-in FCM push error for visit_log_id=%s: %s",
+                visit_log_id,
+                notification_error,
+            )
+
+    def _notify_guard_of_decision(
+        self,
+        visit_log_id: int,
+        decision_status: str,
+        parcel_otp: Optional[str],
+        visit_log_record: Optional[Dict[str, Any]],
+    ) -> None:
+        try:
+            if not visit_log_record:
+                return
+
+            guard_device_tokens: List[str] = []
+            entry_guard_user_id = visit_log_record.get("entry_guard_user_id")
+            if entry_guard_user_id:
+                guard_device_tokens = (
+                    self.device_token_repository.get_active_tokens_for_user(
+                        int(entry_guard_user_id)
+                    )
+                )
+
+            society_id = visit_log_record.get("society_id")
+            if not guard_device_tokens and society_id:
+                guard_device_tokens = (
+                    self.device_token_repository.get_active_guard_tokens_for_society(
+                        int(society_id)
+                    )
+                )
+
+            if not guard_device_tokens:
+                return
+
+            visitor_name: str = (
+                visit_log_record.get("visitor_full_name") or "Visitor"
+            )
+            wing_name: str = visit_log_record.get("wing_name") or ""
+            flat_number: str = visit_log_record.get("flat_number") or ""
+            flat_label: str = (
+                f"{wing_name}-{flat_number}" if wing_name else str(flat_number)
+            )
+            decision_label: str = decision_status.replace("_", " ").title()
+
+            self.fcm_notification_service.send_push_to_tokens(
+                device_tokens=guard_device_tokens,
+                notification_title=f"Gate Decision: {decision_label}",
+                notification_body=(
+                    f"{visitor_name} (Flat {flat_label}) marked as {decision_label}."
+                ),
+                data_payload={
+                    "event_type": "VISITOR_DECISION_UPDATE",
+                    "visit_log_id": str(visit_log_id),
+                    "approval_status": decision_status,
+                    "visitor_full_name": visitor_name,
+                    "parcel_pickup_otp": parcel_otp or "",
+                },
+            )
+        except Exception as notification_error:
+            logger.warning(
+                "Non-blocking guard decision FCM push error for visit_log_id=%s: %s",
+                visit_log_id,
+                notification_error,
+            )
 
     def create_guest_preapproval(
         self,

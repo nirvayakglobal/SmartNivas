@@ -1,0 +1,139 @@
+"""
+Device FCM Push Token Data Access Repository for Smart Nivas
+Manages persistence and lookup of mobile Firebase Cloud Messaging tokens
+for Resident Members and Security Guards.
+"""
+
+from typing import List, Optional
+from backend_api.database.mysql_connection_pool_manager import (
+    database_transaction_scope,
+    database_read_scope,
+)
+
+
+class DeviceFcmTokenRepository:
+    """
+    Repository for registering, querying, and pruning device FCM registration tokens.
+    """
+
+    def upsert_device_token(
+        self,
+        user_id: int,
+        society_id: Optional[int],
+        flat_id: Optional[int],
+        user_role: str,
+        device_token: str,
+        platform: str = "ANDROID",
+    ) -> None:
+        """
+        Inserts or reassigns an FCM device token to the currently authenticated user.
+        """
+        with database_transaction_scope() as database_cursor:
+            upsert_token_sql: str = """
+                INSERT INTO device_fcm_tokens (
+                    user_id, society_id, flat_id, user_role, device_token, platform, is_active
+                ) VALUES (%s, %s, %s, %s, %s, %s, TRUE)
+                ON DUPLICATE KEY UPDATE
+                    user_id = VALUES(user_id),
+                    society_id = VALUES(society_id),
+                    flat_id = VALUES(flat_id),
+                    user_role = VALUES(user_role),
+                    platform = VALUES(platform),
+                    is_active = TRUE,
+                    updated_at = CURRENT_TIMESTAMP
+            """
+            database_cursor.execute(
+                upsert_token_sql,
+                (
+                    user_id,
+                    society_id,
+                    flat_id,
+                    user_role,
+                    device_token,
+                    platform,
+                ),
+            )
+
+    def deactivate_device_token(
+        self,
+        device_token: str,
+        user_id: Optional[int] = None,
+    ) -> bool:
+        """
+        Marks an FCM device token inactive (for example, on user logout).
+        """
+        with database_transaction_scope() as database_cursor:
+            if user_id is not None:
+                deactivate_sql: str = """
+                    UPDATE device_fcm_tokens
+                    SET is_active = FALSE
+                    WHERE device_token = %s AND user_id = %s
+                """
+                database_cursor.execute(deactivate_sql, (device_token, user_id))
+            else:
+                deactivate_sql = """
+                    UPDATE device_fcm_tokens
+                    SET is_active = FALSE
+                    WHERE device_token = %s
+                """
+                database_cursor.execute(deactivate_sql, (device_token,))
+            return database_cursor.rowcount > 0
+
+    def delete_stale_device_token(self, device_token: str) -> bool:
+        """
+        Deletes a permanently unregistered or invalid FCM token.
+        """
+        with database_transaction_scope() as database_cursor:
+            delete_sql: str = """
+                DELETE FROM device_fcm_tokens
+                WHERE device_token = %s
+            """
+            database_cursor.execute(delete_sql, (device_token,))
+            return database_cursor.rowcount > 0
+
+    def get_active_tokens_for_flat(self, flat_id: int) -> List[str]:
+        """
+        Returns all active FCM tokens belonging to approved resident devices in a flat.
+        """
+        with database_read_scope() as database_cursor:
+            query_sql: str = """
+                SELECT DISTINCT device_token
+                FROM device_fcm_tokens
+                WHERE flat_id = %s
+                  AND user_role = 'RESIDENT'
+                  AND is_active = TRUE
+            """
+            database_cursor.execute(query_sql, (flat_id,))
+            token_rows = database_cursor.fetchall()
+            return [token_row["device_token"] for token_row in token_rows]
+
+    def get_active_tokens_for_user(self, user_id: int) -> List[str]:
+        """
+        Returns all active FCM tokens registered for a specific user ID.
+        """
+        with database_read_scope() as database_cursor:
+            query_sql: str = """
+                SELECT DISTINCT device_token
+                FROM device_fcm_tokens
+                WHERE user_id = %s
+                  AND is_active = TRUE
+            """
+            database_cursor.execute(query_sql, (user_id,))
+            token_rows = database_cursor.fetchall()
+            return [token_row["device_token"] for token_row in token_rows]
+
+    def get_active_guard_tokens_for_society(self, society_id: int) -> List[str]:
+        """
+        Returns all active FCM tokens registered for guards in a society.
+        """
+        with database_read_scope() as database_cursor:
+            query_sql: str = """
+                SELECT DISTINCT device_token
+                FROM device_fcm_tokens
+                WHERE society_id = %s
+                  AND user_role = 'GUARD'
+                  AND is_active = TRUE
+            """
+            database_cursor.execute(query_sql, (society_id,))
+            token_rows = database_cursor.fetchall()
+            return [token_row["device_token"] for token_row in token_rows]

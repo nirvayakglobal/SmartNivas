@@ -51,6 +51,9 @@ from backend_api.controllers.security_guard_gate_controller import (
 from backend_api.controllers.resident_member_app_controller import (
     create_resident_member_blueprint,
 )
+from backend_api.controllers.mobile_push_notifications_controller import (
+    create_mobile_push_notifications_blueprint,
+)
 
 
 def create_smart_nivas_flask_application(
@@ -133,6 +136,12 @@ def create_smart_nivas_flask_application(
     flask_application.register_blueprint(
         resident_member_blueprint,
         url_prefix="/api/member",
+    )
+
+    mobile_push_notifications_blueprint = create_mobile_push_notifications_blueprint()
+    flask_application.register_blueprint(
+        mobile_push_notifications_blueprint,
+        url_prefix="/api/notifications",
     )
 
     # Global Health Check & API Metadata Endpoint

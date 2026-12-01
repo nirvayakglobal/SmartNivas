@@ -19,6 +19,7 @@ def reset_database_to_clean_slate():
             "visit_logs",
             "pre_approvals",
             "push_subscriptions",
+            "device_fcm_tokens",
             "notices",
             "society_visitors",
             "gates",

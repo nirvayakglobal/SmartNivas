@@ -12,9 +12,11 @@ import {
   Platform,
   Share,
   Alert,
+  AppState,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Sharing from "expo-sharing";
+import * as Notifications from "expo-notifications";
 import { File, Paths } from "expo-file-system";
 import { captureRef } from "react-native-view-shot";
 import { mobileApiRequest } from "../../services/apiClient";
@@ -39,12 +41,52 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     fetchHistory();
   }, []);
 
-  // Poll for pending visitors every 2.5 seconds
+  // Event-driven updates via FCM push notifications + foreground resume sync (replaces 2.5s polling)
   useEffect(() => {
-    const interval = setInterval(() => {
-      fetchPendingVisitors();
-    }, 2500);
-    return () => clearInterval(interval);
+    if (Platform.OS === "web") {
+      return undefined;
+    }
+
+    const receivedSubscription = Notifications.addNotificationReceivedListener(
+      (incomingNotification) => {
+        const eventType =
+          incomingNotification?.request?.content?.data?.event_type;
+        if (!eventType || eventType === "WALKIN_APPROVAL_REQUEST") {
+          fetchPendingVisitors();
+          fetchHistory();
+        }
+      }
+    );
+
+    const responseSubscription =
+      Notifications.addNotificationResponseReceivedListener(
+        (notificationResponse) => {
+          const eventType =
+            notificationResponse?.notification?.request?.content?.data
+              ?.event_type;
+          if (!eventType || eventType === "WALKIN_APPROVAL_REQUEST") {
+            setActiveTab("home");
+            fetchPendingVisitors();
+            fetchHistory();
+          }
+        }
+      );
+
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (nextAppState) => {
+        if (nextAppState === "active") {
+          fetchPendingVisitors();
+          fetchHistory();
+        }
+      }
+    );
+
+    return () => {
+      receivedSubscription.remove();
+      responseSubscription.remove();
+      appStateSubscription.remove();
+    };
   }, []);
 
   const fetchPendingVisitors = async () => {
