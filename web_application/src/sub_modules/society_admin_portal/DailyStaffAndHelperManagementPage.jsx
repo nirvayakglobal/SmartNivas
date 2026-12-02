@@ -25,24 +25,19 @@ import {
   Download,
   AlertCircle,
   X,
+  ArrowRight,
+  Upload,
+  Trash2,
+  FileCheck,
 } from "lucide-react";
 
 export function DailyStaffAndHelperManagementPage() {
-  const [activeTab, setActiveTab] = useState("ROSTER"); // ROSTER | LIVE_ATTENDANCE | CONFIG | REPORTS
+  const [activeTab, setActiveTab] = useState("ROSTER"); // ROSTER | REPORTS
   const [roster, setRoster] = useState([]);
-  const [liveFeed, setLiveFeed] = useState([]);
   const [attendanceReport, setAttendanceReport] = useState([]);
   const [blacklistReport, setBlacklistReport] = useState([]);
-  const [staffConfig, setStaffConfig] = useState({
-    enforce_mandatory_id_proof: true,
-    enforce_mandatory_police_verification: false,
-    daily_entry_start_time: "06:00",
-    daily_entry_cutoff_time: "22:00",
-    allow_emergency_night_entry: false,
-  });
 
   const [isLoading, setIsLoading] = useState(false);
-  const [isConfigSaving, setIsConfigSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -65,9 +60,13 @@ export function DailyStaffAndHelperManagementPage() {
   const [blacklistReason, setBlacklistReason] = useState("");
   const [isBlacklistSubmitting, setIsBlacklistSubmitting] = useState(false);
 
-  const [selectedStaffForDetail, setSelectedStaffForDetail] = useState(null);
+  const [viewingStaffDocs, setViewingStaffDocs] = useState(null);
+  const [previewingDocument, setPreviewingDocument] = useState(null);
   const [isAddStaffModalOpen, setIsAddStaffModalOpen] = useState(false);
   const [isGateScanModalOpen, setIsGateScanModalOpen] = useState(false);
+  const [newStaffDocuments, setNewStaffDocuments] = useState([]);
+  const [selectedUploadDocType, setSelectedUploadDocType] = useState("Aadhaar");
+  const [uploadedPhotoName, setUploadedPhotoName] = useState("");
 
   // New Staff Form
   const [newStaffForm, setNewStaffForm] = useState({
@@ -90,27 +89,54 @@ export function DailyStaffAndHelperManagementPage() {
     "Maid",
     "Cook",
     "Driver",
+    "Plumbing",
+    "Electrician",
+    "Carpenter",
     "Gardener",
     "Cleaner",
     "Car Washer",
-    "Plumber",
-    "Electrician",
+    "Nanny / Babysitter",
     "Security",
     "Other",
   ];
 
+  // Convert uploaded image/PDF to compact data URL (compresses images to fit DB TEXT column cleanly)
+  const processUploadedFile = (file, maxDim, onResult) => {
+    if (!file) return;
+    if (file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          onResult(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    } else {
+      if (file.size > 48 * 1024) {
+        showFeedback("PDF file is too large (max 48 KB). Please upload a JPG/PNG image or smaller PDF.", true);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => onResult(reader.result);
+      reader.readAsDataURL(file);
+    }
+  };
+
   // Load initial data
   useEffect(() => {
-    fetchStaffConfig();
     fetchRoster();
   }, [categoryFilter, statusFilter, searchQuery]);
 
   useEffect(() => {
-    if (activeTab === "LIVE_ATTENDANCE") {
-      fetchLiveFeed();
-      const interval = setInterval(fetchLiveFeed, 10000); // 10s auto-refresh
-      return () => clearInterval(interval);
-    } else if (activeTab === "REPORTS") {
+    if (activeTab === "REPORTS") {
       fetchAttendanceReport();
       fetchBlacklistReport();
     }
@@ -139,18 +165,6 @@ export function DailyStaffAndHelperManagementPage() {
   // ----------------------------------------------------
   // API Fetch Handlers
   // ----------------------------------------------------
-  const fetchStaffConfig = async () => {
-    try {
-      const res = await fetch("/api/admin/staff/config", { headers: getAuthHeaders() });
-      const data = await res.json();
-      if (data.success && data.data) {
-        setStaffConfig(data.data);
-      }
-    } catch (e) {
-      console.error("Failed to load staff config:", e);
-    }
-  };
-
   const fetchRoster = async () => {
     setIsLoading(true);
     try {
@@ -172,20 +186,6 @@ export function DailyStaffAndHelperManagementPage() {
       showFeedback("Network error loading staff roster.", true);
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const fetchLiveFeed = async () => {
-    try {
-      const res = await fetch("/api/admin/staff/live-attendance", {
-        headers: getAuthHeaders(),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setLiveFeed(data.data || []);
-      }
-    } catch (e) {
-      console.error("Live attendance error:", e);
     }
   };
 
@@ -225,31 +225,16 @@ export function DailyStaffAndHelperManagementPage() {
   // ----------------------------------------------------
   // Action Handlers
   // ----------------------------------------------------
-  const handleSaveConfig = async (e) => {
-    e.preventDefault();
-    setIsConfigSaving(true);
-    try {
-      const res = await fetch("/api/admin/staff/config", {
-        method: "PUT",
-        headers: getAuthHeaders(),
-        body: JSON.stringify(staffConfig),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setStaffConfig(data.data);
-        showFeedback("Staff access timings and KYC policies saved successfully.");
-      } else {
-        showFeedback(data.message || "Failed to update configuration.", true);
-      }
-    } catch (e) {
-      showFeedback("Error saving config.", true);
-    } finally {
-      setIsConfigSaving(false);
-    }
-  };
-
   const handleCreateStaff = async (e) => {
     e.preventDefault();
+    if (!newStaffForm.photo_url) {
+      showFeedback("Staff photo is compulsory.", true);
+      return;
+    }
+    if (newStaffDocuments.length === 0 && !newStaffForm.id_proof_document_url) {
+      showFeedback("At least one identity proof document is compulsory.", true);
+      return;
+    }
     try {
       const flatList = newStaffForm.assigned_flats_raw
         .split(",")
@@ -259,6 +244,10 @@ export function DailyStaffAndHelperManagementPage() {
 
       const payload = {
         ...newStaffForm,
+        id_proof_document_url:
+          newStaffDocuments.length > 0
+            ? JSON.stringify(newStaffDocuments)
+            : newStaffForm.id_proof_document_url,
         assigned_flats: flatList,
       };
 
@@ -271,6 +260,8 @@ export function DailyStaffAndHelperManagementPage() {
       if (data.success) {
         showFeedback(`Staff member ${data.data.full_name} registered successfully.`);
         setIsAddStaffModalOpen(false);
+        setNewStaffDocuments([]);
+        setUploadedPhotoName("");
         setNewStaffForm({
           full_name: "",
           phone_number: "",
@@ -319,7 +310,6 @@ export function DailyStaffAndHelperManagementPage() {
         setSelectedStaffForBlacklist(null);
         setBlacklistReason("");
         fetchRoster();
-        fetchLiveFeed();
       } else {
         showFeedback(data.message || "Failed to blacklist staff member.", true);
       }
@@ -367,7 +357,6 @@ export function DailyStaffAndHelperManagementPage() {
       const data = await res.json();
       if (data.success) {
         showFeedback("Gate Check-in recorded.");
-        fetchLiveFeed();
         fetchRoster();
       } else {
         showFeedback(data.message || "Check-in failed.", true);
@@ -387,7 +376,6 @@ export function DailyStaffAndHelperManagementPage() {
       const data = await res.json();
       if (data.success) {
         showFeedback("Gate Check-out recorded.");
-        fetchLiveFeed();
         fetchRoster();
       } else {
         showFeedback(data.message || "Check-out failed.", true);
@@ -426,143 +414,207 @@ export function DailyStaffAndHelperManagementPage() {
   const blacklistedCount = roster.filter((s) => s.status === "Blacklisted").length;
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-200 pb-5">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 flex items-center gap-3">
-            <Users className="w-7 h-7 text-indigo-600" />
-            Daily Staff & Domestic Helper Management
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Maintain registry of domestic help, enforce mandatory KYC verification, live gate attendance tracking, and immediate security blacklisting.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsAddStaffModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg shadow-sm hover:bg-indigo-700 transition"
-          >
-            <Plus className="w-4 h-4" />
-            Register New Staff
-          </button>
-        </div>
-      </div>
+    <div className="space-y-4 relative pb-10">
+      {/* Illustrated Page Banner */}
+      <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
+        {/* Community & Gate Staff Illustration (Right) */}
+        <svg
+          className="hidden md:block absolute right-0 bottom-0 h-full w-80 pointer-events-none opacity-90"
+          viewBox="0 0 320 110"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path d="M0 110 Q90 65 180 88 T320 68 L320 110 Z" fill="#EFF6FF" />
+          <rect x="140" y="44" width="32" height="66" rx="4" fill="#DBEAFE" />
+          <rect x="180" y="26" width="40" height="84" rx="5" fill="#BFDBFE" />
+          <rect x="228" y="36" width="52" height="74" rx="5" fill="#93C5FD" />
+          <circle cx="200" cy="48" r="9" fill="#EFF6FF" />
+          <path d="M188 74 C188 65 212 65 212 74 L212 90 L188 90 Z" fill="#EFF6FF" />
+          <rect x="238" y="48" width="32" height="6" rx="2" fill="#EFF6FF" />
+          <rect x="238" y="60" width="24" height="5" rx="2" fill="#DBEAFE" />
+          <rect x="238" y="70" width="28" height="5" rx="2" fill="#DBEAFE" />
+          <circle cx="296" cy="84" r="10" fill="#86EFAC" opacity="0.8" />
+          <circle cx="164" cy="92" r="8" fill="#4ADE80" opacity="0.7" />
+        </svg>
 
-      {/* Notifications */}
-      {errorMessage && (
-        <div className="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-md flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
-          <p className="text-sm font-medium text-red-800">{errorMessage}</p>
-        </div>
-      )}
-      {successMessage && (
-        <div className="p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-r-md flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          <p className="text-sm font-medium text-emerald-800">{successMessage}</p>
-        </div>
-      )}
-
-      {/* Summary Stat Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Registered Staff</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">{totalStaffCount}</p>
-          </div>
-          <div className="p-3 bg-indigo-50 text-indigo-600 rounded-lg">
+        <div className="relative px-6 py-4 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs shrink-0">
             <Users className="w-6 h-6" />
           </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Currently Inside Society</p>
-            <p className="text-2xl font-bold text-emerald-600 mt-1">{currentlyInsideCount}</p>
-          </div>
-          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-lg">
-            <DoorOpen className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Pending KYC Proofs</p>
-            <p className="text-2xl font-bold text-amber-600 mt-1">{pendingKycCount}</p>
-          </div>
-          <div className="p-3 bg-amber-50 text-amber-600 rounded-lg">
-            <AlertTriangle className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Blacklisted Individuals</p>
-            <p className="text-2xl font-bold text-red-600 mt-1">{blacklistedCount}</p>
-          </div>
-          <div className="p-3 bg-red-50 text-red-600 rounded-lg">
-            <ShieldAlert className="w-6 h-6" />
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
+              Daily Staff &amp; Domestic Helper Management
+            </h1>
+            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+              Maintain domestic help registry, enforce KYC verification, live gate attendance, and security blacklisting
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Primary Navigation Tabs */}
-      <div className="border-b border-gray-200">
-        <nav className="flex space-x-8" aria-label="Tabs">
+      {/* Global Alerts / Feedback */}
+      {successMessage && (
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+            <span>{successMessage}</span>
+          </div>
           <button
-            onClick={() => setActiveTab("ROSTER")}
-            className={`py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 ${
-              activeTab === "ROSTER"
-                ? "border-indigo-600 text-indigo-600"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-            }`}
+            type="button"
+            onClick={() => setSuccessMessage("")}
+            className="text-emerald-600 hover:text-emerald-900 cursor-pointer"
           >
-            <Users className="w-4 h-4" />
-            Staff Roster Grid
+            <X className="w-4 h-4" />
           </button>
+        </div>
+      )}
 
+      {errorMessage && (
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{errorMessage}</span>
+          </div>
           <button
-            onClick={() => setActiveTab("LIVE_ATTENDANCE")}
-            className={`py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 ${
-              activeTab === "LIVE_ATTENDANCE"
-                ? "border-indigo-600 text-indigo-600"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-            }`}
+            type="button"
+            onClick={() => setErrorMessage("")}
+            className="text-rose-600 hover:text-rose-900 cursor-pointer"
           >
-            <Clock className="w-4 h-4" />
-            Live Attendance Feed
-            {currentlyInsideCount > 0 && (
-              <span className="ml-1.5 px-2 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-800 rounded-full">
-                {currentlyInsideCount} active
-              </span>
-            )}
+            <X className="w-4 h-4" />
           </button>
+        </div>
+      )}
 
-          <button
-            onClick={() => setActiveTab("CONFIG")}
-            className={`py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 ${
-              activeTab === "CONFIG"
-                ? "border-indigo-600 text-indigo-600"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-            }`}
-          >
-            <Settings className="w-4 h-4" />
-            KYC & Access Rules
-          </button>
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab("ROSTER");
+            setCategoryFilter("ALL");
+            setStatusFilter("ALL");
+          }}
+          className="bg-white border border-[#E2E8F0] hover:border-blue-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Registered Staff</div>
+              <div className="text-2xl font-extrabold text-[#0F172A] font-heading leading-tight">
+                {totalStaffCount}
+              </div>
+              <div className="text-xs text-[#64748B] truncate">
+                All Domestic Helpers
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
 
-          <button
-            onClick={() => setActiveTab("REPORTS")}
-            className={`py-3 px-1 border-b-2 font-medium text-sm flex items-center gap-2 ${
-              activeTab === "REPORTS"
-                ? "border-indigo-600 text-indigo-600"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            Timesheet & Blacklist Audit Reports
-          </button>
-        </nav>
+        <button
+          type="button"
+          onClick={() => setActiveTab("REPORTS")}
+          className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+              <DoorOpen className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Currently Inside</div>
+              <div className="text-2xl font-extrabold text-emerald-700 font-heading leading-tight">
+                {currentlyInsideCount}
+              </div>
+              <div className="text-xs text-emerald-600 font-medium truncate">
+                On Society Premises
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab("ROSTER");
+            setStatusFilter("Pending_KYC");
+          }}
+          className="bg-white border border-[#E2E8F0] hover:border-amber-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Pending KYC Proofs</div>
+              <div className="text-2xl font-extrabold text-amber-600 font-heading leading-tight">
+                {pendingKycCount}
+              </div>
+              <div className="text-xs text-amber-600 font-medium truncate">
+                Awaiting Verification
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab("ROSTER");
+            setStatusFilter("Blacklisted");
+          }}
+          className="bg-white border border-[#E2E8F0] hover:border-rose-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shrink-0">
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#64748B]">Blacklisted</div>
+              <div className="text-2xl font-extrabold text-rose-600 font-heading leading-tight">
+                {blacklistedCount}
+              </div>
+              <div className="text-xs text-rose-600 font-medium truncate">
+                Gate Access Revoked
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-rose-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </button>
+      </div>
+
+      {/* Pill Tabs Bar */}
+      <div className="flex items-center gap-2 overflow-x-auto py-0.5">
+        <button
+          type="button"
+          onClick={() => setActiveTab("ROSTER")}
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+            activeTab === "ROSTER"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "bg-white text-slate-600 border border-[#E2E8F0] hover:text-slate-900 hover:border-slate-300"
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          <span>Staff Roster ({totalStaffCount})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("REPORTS")}
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+            activeTab === "REPORTS"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "bg-white text-slate-600 border border-[#E2E8F0] hover:text-slate-900 hover:border-slate-300"
+          }`}
+        >
+          <FileSpreadsheet className="w-4 h-4" />
+          <span>Timesheet &amp; Blacklist Reports</span>
+        </button>
       </div>
 
       {/* ==================================================== */}
@@ -570,24 +622,24 @@ export function DailyStaffAndHelperManagementPage() {
       {/* ==================================================== */}
       {activeTab === "ROSTER" && (
         <div className="space-y-4">
-          {/* Filters Bar */}
-          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
-            <div className="relative flex-1 w-full">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search staff by full name, phone number, flat..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
+          {/* Single-Line Search, Filters, Refresh & Action Button Bar */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-2.5 shadow-card flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 flex-1">
+              <div className="relative w-full sm:w-64 shrink-0">
+                <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  placeholder="Search name, phone, flat..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-xl text-[#0F172A] placeholder-[#94A3B8] font-medium bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
               >
                 <option value="ALL">All Categories</option>
                 {roleCategories.map((c) => (
@@ -600,9 +652,9 @@ export function DailyStaffAndHelperManagementPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
               >
-                <option value="ALL">All Statuses</option>
+                <option value="ALL">Status: All</option>
                 <option value="Active">Active</option>
                 <option value="Pending_KYC">Pending KYC</option>
                 <option value="Inactive">Inactive</option>
@@ -612,326 +664,252 @@ export function DailyStaffAndHelperManagementPage() {
               <button
                 type="button"
                 onClick={fetchRoster}
-                className="p-2 text-gray-600 hover:text-indigo-600 hover:bg-gray-100 rounded-lg transition"
-                title="Refresh Roster"
+                title="Refresh roster"
+                className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-50 text-[#334155] border border-[#E2E8F0] rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer shrink-0"
               >
-                <RefreshCw className="w-5 h-5" />
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+                <span className="hidden 2xl:inline">Refresh</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsAddStaffModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-all cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Register New Staff</span>
               </button>
             </div>
           </div>
 
           {/* Roster Photo-Cards Grid */}
           {isLoading ? (
-            <div className="p-12 text-center text-gray-500">
-              <RefreshCw className="w-8 h-8 animate-spin mx-auto text-indigo-500 mb-2" />
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] text-sm shadow-card">
+              <RefreshCw className="w-7 h-7 animate-spin mx-auto text-blue-600 mb-2" />
               Loading staff roster...
             </div>
           ) : roster.length === 0 ? (
-            <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-              <Users className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-              <h3 className="text-base font-semibold text-gray-900">No staff members found</h3>
-              <p className="text-sm text-gray-500 mt-1">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] text-sm space-y-2 shadow-card">
+              <Users className="w-10 h-10 text-slate-300 mx-auto" />
+              <p className="font-semibold text-[#0F172A]">No staff members found</p>
+              <p className="text-xs text-[#64748B]">
                 Try adjusting your search filters or register a new domestic helper.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {roster.map((staff) => {
-                const isBlacklisted = staff.status === "Blacklisted";
-                const isInside = staff.is_currently_inside;
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                      <th className="py-2.5 pl-3 pr-2 w-8">#</th>
+                      <th className="py-2.5 px-2.5">Staff Member</th>
+                      <th className="py-2.5 px-2.5">Phone</th>
+                      <th className="py-2.5 px-2.5">Flats</th>
+                      <th className="py-2.5 px-2.5">KYC &amp; Police</th>
+                      <th className="py-2.5 px-2.5">Status &amp; Gate</th>
+                      <th className="py-2.5 pl-2 pr-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0] text-xs">
+                    {roster.map((staff, index) => {
+                      const isBlacklisted = staff.status === "Blacklisted";
+                      const isInside = staff.is_currently_inside;
 
-                return (
-                  <div
-                    key={staff.staff_id}
-                    className={`bg-white rounded-xl border transition shadow-sm hover:shadow-md flex flex-col justify-between overflow-hidden ${
-                      isBlacklisted
-                        ? "border-red-300 bg-red-50/20"
-                        : isInside
-                        ? "border-emerald-300"
-                        : "border-gray-200"
-                    }`}
-                  >
-                    <div className="p-5">
-                      {/* Top Row: Avatar & Badges */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          {staff.photo_url ? (
-                            <img
-                              src={staff.photo_url}
-                              alt={staff.full_name}
-                              className="w-13 h-13 rounded-full object-cover border-2 border-gray-100 shadow-sm"
-                            />
-                          ) : (
-                            <div className="w-13 h-13 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-lg shadow-sm">
-                              {staff.full_name.charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                          <div>
-                            <h3 className="font-semibold text-gray-900 text-base leading-snug">
-                              {staff.full_name}
-                            </h3>
-                            <span className="inline-block mt-0.5 px-2 py-0.5 text-xs font-medium rounded-md bg-gray-100 text-gray-700">
-                              {staff.role_category}
-                            </span>
-                          </div>
-                        </div>
+                      return (
+                        <tr
+                          key={staff.staff_id}
+                          className={`transition-colors ${
+                            isBlacklisted
+                              ? "bg-rose-50/30 hover:bg-rose-50/50"
+                              : isInside
+                              ? "bg-emerald-50/20 hover:bg-emerald-50/40"
+                              : "hover:bg-[#F8FAFC]"
+                          }`}
+                        >
+                          <td className="py-2.5 pl-3 pr-2 font-mono text-[#64748B] text-[11px]">
+                            {index + 1}
+                          </td>
 
-                        {/* Status Badge */}
-                        <div>
-                          {isBlacklisted ? (
-                            <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-100 text-red-800 border border-red-200 flex items-center gap-1">
-                              <Ban className="w-3 h-3" />
-                              Blacklisted
-                            </span>
-                          ) : staff.status === "Active" ? (
-                            <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Active
-                            </span>
-                          ) : staff.status === "Pending_KYC" ? (
-                            <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1">
-                              <AlertTriangle className="w-3 h-3" />
-                              KYC Pending
-                            </span>
-                          ) : (
-                            <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-700 border border-gray-200">
-                              Inactive
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Contact & Flats Info */}
-                      <div className="mt-4 space-y-2 text-xs text-gray-600">
-                        <div className="flex items-center gap-2">
-                          <Phone className="w-3.5 h-3.5 text-gray-400" />
-                          <span>{staff.phone_number}</span>
-                        </div>
-
-                        <div className="flex items-start gap-2">
-                          <Home className="w-3.5 h-3.5 text-gray-400 shrink-0 mt-0.5" />
-                          <div className="flex flex-wrap gap-1">
-                            {staff.assigned_flats && staff.assigned_flats.length > 0 ? (
-                              staff.assigned_flats.map((f) => (
-                                <span
-                                  key={f.assignment_id || f.flat_number}
-                                  className="px-1.5 py-0.5 bg-indigo-50 text-indigo-700 font-medium rounded"
-                                >
-                                  {f.flat_number}
+                          <td className="py-2.5 px-2.5">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {staff.photo_url ? (
+                                <img
+                                  src={staff.photo_url}
+                                  alt={staff.full_name}
+                                  className="w-8 h-8 rounded-lg object-cover border border-[#E2E8F0] shrink-0"
+                                />
+                              ) : (
+                                <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-bold flex items-center justify-center text-xs font-heading shrink-0">
+                                  {staff.full_name.charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <div className="font-bold text-[#0F172A] font-heading text-xs sm:text-sm truncate max-w-[140px] xl:max-w-[190px]">
+                                  {staff.full_name}
+                                </div>
+                                <span className="inline-block mt-0.5 px-1.5 py-0.2 text-[10px] font-semibold rounded bg-slate-100 text-[#334155] border border-slate-200">
+                                  {staff.role_category}
                                 </span>
-                              ))
-                            ) : (
-                              <span className="text-gray-400 italic">No flats assigned</span>
-                            )}
-                          </div>
-                        </div>
+                              </div>
+                            </div>
+                          </td>
 
-                        {/* KYC Verification Mini Badges */}
-                        <div className="flex items-center gap-3 pt-2 border-t border-gray-100">
-                          <span
-                            className={`flex items-center gap-1 text-[11px] font-medium ${
-                              staff.is_id_proof_verified
-                                ? "text-emerald-700"
-                                : "text-amber-600"
-                            }`}
-                          >
-                            {staff.is_id_proof_verified ? (
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                            ) : (
-                              <XCircle className="w-3.5 h-3.5" />
-                            )}
-                            ID: {staff.id_proof_type || "Aadhaar"}
-                          </span>
+                          <td className="py-2.5 px-2.5 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1 font-mono font-semibold text-emerald-700 text-[11px] sm:text-xs">
+                              <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
+                              <span>{staff.phone_number}</span>
+                            </div>
+                          </td>
 
-                          <span
-                            className={`flex items-center gap-1 text-[11px] font-medium ${
-                              staff.police_verification_status === "Verified"
-                                ? "text-emerald-700"
-                                : "text-gray-500"
-                            }`}
-                          >
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            Police: {staff.police_verification_status}
-                          </span>
-                        </div>
+                          <td className="py-2.5 px-2.5">
+                            <div className="flex flex-wrap gap-1 max-w-[120px]">
+                              {staff.assigned_flats && staff.assigned_flats.length > 0 ? (
+                                staff.assigned_flats.map((f) => (
+                                  <span
+                                    key={f.assignment_id || f.flat_number}
+                                    className="px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 font-mono font-bold text-[10px] rounded"
+                                  >
+                                    {f.flat_number}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-[#94A3B8] italic text-[11px]">None</span>
+                              )}
+                            </div>
+                          </td>
 
-                        {/* Live Inside Status Indicator */}
-                        {isInside && (
-                          <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-md text-emerald-800 flex items-center justify-between">
-                            <span className="flex items-center gap-1.5 font-medium">
-                              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                              Inside Society ({staff.current_entry_gate})
-                            </span>
-                            <span className="text-[11px] font-mono">
-                              {staff.current_entry_timestamp
-                                ? new Date(staff.current_entry_timestamp).toLocaleTimeString([], {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  })
-                                : ""}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                          <td className="py-2.5 px-2.5 whitespace-nowrap">
+                            <div className="flex flex-col gap-0.5">
+                              <span
+                                className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+                                  staff.is_id_proof_verified
+                                    ? "text-emerald-700"
+                                    : "text-amber-600"
+                                }`}
+                              >
+                                {staff.is_id_proof_verified ? (
+                                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                ) : (
+                                  <XCircle className="w-3 h-3 shrink-0" />
+                                )}
+                                ID: {staff.id_proof_type || "Aadhaar"}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+                                  staff.police_verification_status === "Verified"
+                                    ? "text-emerald-700"
+                                    : "text-[#64748B]"
+                                }`}
+                              >
+                                <ShieldCheck className="w-3 h-3 shrink-0" />
+                                Police: {staff.police_verification_status}
+                              </span>
+                            </div>
+                          </td>
 
-                    {/* Card Actions Bottom Strip */}
-                    <div className="bg-gray-50 px-5 py-3 border-t border-gray-100 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1">
-                        {isInside ? (
-                          <button
-                            type="button"
-                            onClick={() => handleManualCheckOut(staff.staff_id)}
-                            className="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded transition"
-                          >
-                            Log Exit
-                          </button>
-                        ) : !isBlacklisted && staff.status === "Active" ? (
-                          <button
-                            type="button"
-                            onClick={() => handleManualCheckIn(staff.staff_id)}
-                            className="px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 rounded transition"
-                          >
-                            Log Entry
-                          </button>
-                        ) : null}
+                          <td className="py-2.5 px-2.5 whitespace-nowrap">
+                            <div className="flex flex-col items-start gap-1">
+                              {isBlacklisted ? (
+                                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-800 border border-rose-200 inline-flex items-center gap-1">
+                                  <Ban className="w-3 h-3" />
+                                  Blacklisted
+                                </span>
+                              ) : staff.status === "Active" ? (
+                                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  Active
+                                </span>
+                              ) : staff.status === "Pending_KYC" ? (
+                                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+                                  <AlertTriangle className="w-3 h-3" />
+                                  KYC Pending
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-[#334155] border border-slate-200">
+                                  Inactive
+                                </span>
+                              )}
 
-                        <button
-                          type="button"
-                          onClick={() => setSelectedStaffForDetail(staff)}
-                          className="px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 rounded transition"
-                        >
-                          View KYC
-                        </button>
-                      </div>
+                              {isInside && (
+                                <span
+                                  title={`Inside (${staff.current_entry_gate})`}
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full"
+                                >
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                  Inside
+                                  {staff.current_entry_timestamp
+                                    ? ` • ${new Date(staff.current_entry_timestamp).toLocaleTimeString([], {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      })}`
+                                    : ""}
+                                </span>
+                              )}
+                            </div>
+                          </td>
 
-                      {/* Blacklist Action Button (High Visibility) */}
-                      {isBlacklisted ? (
-                        <button
-                          type="button"
-                          onClick={() => handleUnblacklist(staff)}
-                          className="px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded transition"
-                        >
-                          Revoke Ban
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedStaffForBlacklist(staff);
-                            setBlacklistReason("");
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-md shadow-sm transition active:scale-95"
-                          title="Instantly revoke society gate access"
-                        >
-                          <Ban className="w-3.5 h-3.5" />
-                          Blacklist
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+                          <td className="py-2.5 pl-2 pr-3 whitespace-nowrap text-right">
+                            <div className="inline-flex items-center justify-end gap-1">
+                              {isInside ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleManualCheckOut(staff.staff_id)}
+                                  className="px-2 py-1 text-[11px] font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-200 rounded-lg transition cursor-pointer"
+                                >
+                                  Log Exit
+                                </button>
+                              ) : !isBlacklisted && staff.status === "Active" ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleManualCheckIn(staff.staff_id)}
+                                  className="px-2 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-200 rounded-lg transition cursor-pointer"
+                                >
+                                  Log Entry
+                                </button>
+                              ) : null}
 
-      {/* ==================================================== */}
-      {/* TAB 2: LIVE ATTENDANCE FEED */}
-      {/* ==================================================== */}
-      {activeTab === "LIVE_ATTENDANCE" && (
-        <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-                Active Gate Attendance Feed
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Real-time tracking of maids, cooks, drivers, and external contractors currently inside the society premises.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={fetchLiveFeed}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Refresh
-            </button>
-          </div>
+                              <button
+                                type="button"
+                                onClick={() => setViewingStaffDocs(staff)}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#334155] bg-white hover:bg-blue-50 hover:text-blue-700 border border-[#E2E8F0] hover:border-blue-200 rounded-lg transition cursor-pointer"
+                                title="View uploaded documents & verify KYC"
+                              >
+                                <Eye className="w-3 h-3 text-blue-600" />
+                                <span>View Docs</span>
+                              </button>
 
-          {liveFeed.length === 0 ? (
-            <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-              <DoorOpen className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-              <h3 className="text-base font-semibold text-gray-900">No staff currently inside</h3>
-              <p className="text-sm text-gray-500 mt-1">
-                When security guards check in staff at the gates, they will appear in this real-time stream.
-              </p>
-            </div>
-          ) : (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="divide-y divide-gray-100">
-                {liveFeed.map((entry) => (
-                  <div
-                    key={entry.log_id}
-                    className="p-4 hover:bg-gray-50 transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-4">
-                      {entry.photo_url ? (
-                        <img
-                          src={entry.photo_url}
-                          alt={entry.staff_name}
-                          className="w-11 h-11 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-11 h-11 rounded-full bg-indigo-100 text-indigo-700 font-semibold flex items-center justify-center">
-                          {entry.staff_name.charAt(0)}
-                        </div>
-                      )}
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-semibold text-gray-900 text-sm">
-                            {entry.staff_name}
-                          </h4>
-                          <span className="px-2 py-0.5 text-xs font-medium rounded bg-gray-100 text-gray-700">
-                            {entry.role_category}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3 text-xs text-gray-500 mt-1">
-                          <span>Phone: {entry.phone_number}</span>
-                          <span>•</span>
-                          <span>Gate: {entry.entry_gate}</span>
-                          <span>•</span>
-                          <span className="font-semibold text-indigo-600">
-                            Assigned Flats: {entry.flats_visited || "N/A"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 self-end sm:self-center">
-                      <div className="text-right">
-                        <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          Inside: {entry.minutes_inside} min
-                        </span>
-                        <p className="text-[11px] text-gray-400 mt-0.5 font-mono">
-                          Entry: {new Date(entry.entry_timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleManualCheckOut(entry.staff_id)}
-                        className="px-3 py-1.5 text-xs font-semibold text-white bg-gray-800 hover:bg-gray-900 rounded-lg shadow-sm transition"
-                      >
-                        Record Gate Exit
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                              {isBlacklisted ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUnblacklist(staff)}
+                                  className="px-2 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition cursor-pointer"
+                                >
+                                  Revoke Ban
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedStaffForBlacklist(staff);
+                                    setBlacklistReason("");
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 rounded-lg transition cursor-pointer"
+                                  title="Instantly revoke society gate access"
+                                >
+                                  <Ban className="w-3 h-3" />
+                                  <span>Blacklist</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
@@ -939,183 +917,19 @@ export function DailyStaffAndHelperManagementPage() {
       )}
 
       {/* ==================================================== */}
-      {/* TAB 3: CONFIGURATION SETUP (KYC & ACCESS TIMINGS) */}
-      {/* ==================================================== */}
-      {activeTab === "CONFIG" && (
-        <div className="max-w-4xl space-y-6">
-          <form onSubmit={handleSaveConfig} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-6">
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">
-                Society Staff Access & KYC Enforcement Policies
-              </h2>
-              <p className="text-xs text-gray-500 mt-1">
-                Configure verification gates that must be fulfilled before domestic staff can enter society grounds.
-              </p>
-            </div>
-
-            {/* KYC Policies */}
-            <div className="border-t border-gray-100 pt-5 space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 uppercase tracking-wider">
-                Mandatory KYC Toggles
-              </h3>
-
-              <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-900">
-                    Mandatory Government ID Proof (Aadhaar / Voter ID)
-                  </h4>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    When enabled, a staff profile cannot be transitioned to "Active" or checked in at the gate unless a valid ID document has been verified.
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={staffConfig.enforce_mandatory_id_proof}
-                    onChange={(e) =>
-                      setStaffConfig({
-                        ...staffConfig,
-                        enforce_mandatory_id_proof: e.target.checked,
-                      })
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-900">
-                    Mandatory Police Verification Certificate
-                  </h4>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Strict security requirement: helpers must possess a verified local police verification clearance before society admittance.
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={staffConfig.enforce_mandatory_police_verification}
-                    onChange={(e) =>
-                      setStaffConfig({
-                        ...staffConfig,
-                        enforce_mandatory_police_verification: e.target.checked,
-                      })
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                </label>
-              </div>
-            </div>
-
-            {/* Access Timings */}
-            <div className="border-t border-gray-100 pt-5 space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800 uppercase tracking-wider">
-                Access Timings & Curfew Rules
-              </h3>
-              <p className="text-xs text-gray-500">
-                Define the permitted daily entry window. Outside these hours, gate check-in will be automatically blocked by the gate scanner.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Daily Permitted Entry Start Time
-                  </label>
-                  <input
-                    type="time"
-                    value={staffConfig.daily_entry_start_time}
-                    onChange={(e) =>
-                      setStaffConfig({
-                        ...staffConfig,
-                        daily_entry_start_time: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    required
-                  />
-                  <span className="text-[11px] text-gray-400 mt-1 block">
-                    e.g., 06:00 AM (Early morning milkmen and cooks)
-                  </span>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Daily Entry Cutoff Time (No Entry After)
-                  </label>
-                  <input
-                    type="time"
-                    value={staffConfig.daily_entry_cutoff_time}
-                    onChange={(e) =>
-                      setStaffConfig({
-                        ...staffConfig,
-                        daily_entry_cutoff_time: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    required
-                  />
-                  <span className="text-[11px] text-gray-400 mt-1 block">
-                    e.g., 22:00 PM (10:00 PM nighttime security boundary)
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-900">
-                    Allow Emergency Guard Override for Night Shifts
-                  </h4>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Permit security supervisor to authorize emergency entry (e.g. night nurses, elderly care attendants) past curfew.
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={staffConfig.allow_emergency_night_entry}
-                    onChange={(e) =>
-                      setStaffConfig({
-                        ...staffConfig,
-                        allow_emergency_night_entry: e.target.checked,
-                      })
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                </label>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-gray-100 flex justify-end">
-              <button
-                type="submit"
-                disabled={isConfigSaving}
-                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-sm transition disabled:opacity-50 text-sm"
-              >
-                {isConfigSaving ? "Saving Policies..." : "Save Policies & Rules"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ==================================================== */}
-      {/* TAB 4: REPORTS (DAILY ATTENDANCE & BLACKLIST AUDIT) */}
+      {/* TAB 2: REPORTS (DAILY ATTENDANCE & BLACKLIST AUDIT) */}
       {/* ==================================================== */}
       {activeTab === "REPORTS" && (
-        <div className="space-y-8">
+        <div className="space-y-4">
           {/* Section 1: Daily Attendance Timesheet Log */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-card p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-                  <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
-                  Daily Attendance Log & Timesheets
+                <h3 className="text-base font-bold text-[#0F172A] font-heading flex items-center gap-2">
+                  <FileSpreadsheet className="w-5 h-5 text-blue-600" />
+                  Daily Attendance Log &amp; Timesheets
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-[#64748B] mt-0.5">
                   Downloadable timesheet of staff entry/exits for salary dispute resolution and audit.
                 </p>
               </div>
@@ -1123,41 +937,41 @@ export function DailyStaffAndHelperManagementPage() {
               <button
                 type="button"
                 onClick={() => handleDownloadCsv("ATTENDANCE")}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition cursor-pointer shrink-0"
               >
-                <Download className="w-4 h-4" />
-                Download Timesheet CSV
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Timesheet CSV</span>
               </button>
             </div>
 
             {/* Date Filters */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <div>
-                <label className="block text-[11px] font-semibold text-gray-600 mb-1">From Date</label>
+                <label className="block text-[11px] font-semibold text-[#64748B] mb-1">From Date</label>
                 <input
                   type="date"
                   value={reportStartDate}
                   onChange={(e) => setReportStartDate(e.target.value)}
-                  className="px-3 py-1.5 border border-gray-300 rounded-md text-xs"
+                  className="px-3 py-1.5 border border-[#E2E8F0] rounded-xl text-xs bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-gray-600 mb-1">To Date</label>
+                <label className="block text-[11px] font-semibold text-[#64748B] mb-1">To Date</label>
                 <input
                   type="date"
                   value={reportEndDate}
                   onChange={(e) => setReportEndDate(e.target.value)}
-                  className="px-3 py-1.5 border border-gray-300 rounded-md text-xs"
+                  className="px-3 py-1.5 border border-[#E2E8F0] rounded-xl text-xs bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-gray-600 mb-1">Category</label>
+                <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Category</label>
                 <select
                   value={reportCategory}
                   onChange={(e) => setReportCategory(e.target.value)}
-                  className="px-3 py-1.5 border border-gray-300 rounded-md text-xs bg-white"
+                  className="px-3 py-1.5 border border-[#E2E8F0] rounded-xl text-xs bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600 cursor-pointer"
                 >
                   <option value="ALL">All Categories</option>
                   {roleCategories.map((c) => (
@@ -1168,43 +982,43 @@ export function DailyStaffAndHelperManagementPage() {
             </div>
 
             {/* Table */}
-            <div className="overflow-x-auto border border-gray-200 rounded-lg mt-3">
-              <table className="min-w-full divide-y divide-gray-200 text-xs">
-                <thead className="bg-gray-50">
+            <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl">
+              <table className="min-w-full divide-y divide-[#E2E8F0] text-xs">
+                <thead className="bg-[#F8FAFC]">
                   <tr>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Staff Member</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Role</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Entry Time</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Exit Time</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Duration</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Flats Visited</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Status</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Staff Member</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Role</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Entry Time</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Exit Time</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Duration</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Flats Visited</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 bg-white">
+                <tbody className="divide-y divide-[#E2E8F0] bg-white">
                   {attendanceReport.length === 0 ? (
                     <tr>
-                      <td colSpan="7" className="text-center py-6 text-gray-400">
+                      <td colSpan="7" className="text-center py-8 text-[#94A3B8]">
                         No attendance records found for selected period.
                       </td>
                     </tr>
                   ) : (
                     attendanceReport.map((row) => (
-                      <tr key={row.log_id} className="hover:bg-gray-50">
-                        <td className="px-4 py-2.5 font-medium text-gray-900">
+                      <tr key={row.log_id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="px-4 py-2.5 font-semibold text-[#0F172A]">
                           {row.staff_name}
-                          <span className="block text-[11px] text-gray-400 font-normal">
+                          <span className="block text-[11px] text-[#64748B] font-mono font-normal">
                             {row.phone_number}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-gray-600">{row.role_category}</td>
-                        <td className="px-4 py-2.5 text-gray-600 font-mono">
+                        <td className="px-4 py-2.5 text-[#334155]">{row.role_category}</td>
+                        <td className="px-4 py-2.5 text-[#334155] font-mono">
                           {new Date(row.entry_timestamp).toLocaleString([], {
                             dateStyle: "short",
                             timeStyle: "short",
                           })}
                         </td>
-                        <td className="px-4 py-2.5 text-gray-600 font-mono">
+                        <td className="px-4 py-2.5 text-[#334155] font-mono">
                           {row.exit_timestamp
                             ? new Date(row.exit_timestamp).toLocaleString([], {
                                 dateStyle: "short",
@@ -1212,18 +1026,18 @@ export function DailyStaffAndHelperManagementPage() {
                               })
                             : "-"}
                         </td>
-                        <td className="px-4 py-2.5 font-semibold text-gray-700">
+                        <td className="px-4 py-2.5 font-semibold text-[#0F172A]">
                           {Math.floor(row.total_minutes_logged / 60)}h {row.total_minutes_logged % 60}m
                         </td>
-                        <td className="px-4 py-2.5 text-gray-600">
+                        <td className="px-4 py-2.5 text-[#334155] font-mono">
                           {row.flats_visited || "N/A"}
                         </td>
                         <td className="px-4 py-2.5">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                               row.status_label === "Inside Society"
                                 ? "bg-emerald-100 text-emerald-800"
-                                : "bg-gray-100 text-gray-700"
+                                : "bg-slate-100 text-[#334155]"
                             }`}
                           >
                             {row.status_label}
@@ -1238,14 +1052,14 @@ export function DailyStaffAndHelperManagementPage() {
           </div>
 
           {/* Section 2: Blacklist Audit Report */}
-          <div className="bg-white rounded-xl border border-red-200 shadow-sm p-6 space-y-4">
+          <div className="bg-white rounded-2xl border border-rose-200 shadow-card p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h3 className="text-base font-semibold text-red-900 flex items-center gap-2">
-                  <ShieldAlert className="w-5 h-5 text-red-600" />
+                <h3 className="text-base font-bold text-rose-900 font-heading flex items-center gap-2">
+                  <ShieldAlert className="w-5 h-5 text-rose-600" />
                   Blacklist Audit Registry
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-[#64748B] mt-0.5">
                   Audited historical log of all banned individuals and the mandatory reasons recorded by administrators.
                 </p>
               </div>
@@ -1253,63 +1067,63 @@ export function DailyStaffAndHelperManagementPage() {
               <button
                 type="button"
                 onClick={() => handleDownloadCsv("BLACKLIST")}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer shrink-0"
               >
-                <Download className="w-4 h-4" />
-                Download Blacklist CSV
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Blacklist CSV</span>
               </button>
             </div>
 
-            <div className="overflow-x-auto border border-gray-200 rounded-lg">
-              <table className="min-w-full divide-y divide-gray-200 text-xs">
-                <thead className="bg-red-50/50">
+            <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl">
+              <table className="min-w-full divide-y divide-[#E2E8F0] text-xs">
+                <thead className="bg-rose-50/50">
                   <tr>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Timestamp</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Individual</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Role</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Action</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Mandatory Reason</th>
-                    <th className="px-4 py-3 text-left font-semibold text-gray-700">Enforced By</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Timestamp</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Individual</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Role</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Action</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Mandatory Reason</th>
+                    <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Enforced By</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 bg-white">
+                <tbody className="divide-y divide-[#E2E8F0] bg-white">
                   {blacklistReport.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="text-center py-6 text-gray-400">
+                      <td colSpan="6" className="text-center py-8 text-[#94A3B8]">
                         No blacklist audit events recorded.
                       </td>
                     </tr>
                   ) : (
                     blacklistReport.map((audit) => (
-                      <tr key={audit.audit_id} className="hover:bg-gray-50">
-                        <td className="px-4 py-2.5 text-gray-500 font-mono">
+                      <tr key={audit.audit_id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="px-4 py-2.5 text-[#64748B] font-mono">
                           {new Date(audit.action_timestamp).toLocaleString([], {
                             dateStyle: "short",
                             timeStyle: "short",
                           })}
                         </td>
-                        <td className="px-4 py-2.5 font-medium text-gray-900">
+                        <td className="px-4 py-2.5 font-semibold text-[#0F172A]">
                           {audit.staff_name}
-                          <span className="block text-[11px] text-gray-400 font-normal">
+                          <span className="block text-[11px] text-[#64748B] font-mono font-normal">
                             {audit.phone_number}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-gray-600">{audit.role_category}</td>
+                        <td className="px-4 py-2.5 text-[#334155]">{audit.role_category}</td>
                         <td className="px-4 py-2.5">
                           <span
                             className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
                               audit.action_type === "Blacklist"
-                                ? "bg-red-100 text-red-800"
+                                ? "bg-rose-100 text-rose-800"
                                 : "bg-emerald-100 text-emerald-800"
                             }`}
                           >
                             {audit.action_type}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-red-700 font-medium max-w-xs">
+                        <td className="px-4 py-2.5 text-rose-700 font-medium max-w-xs">
                           {audit.reason}
                         </td>
-                        <td className="px-4 py-2.5 text-gray-600">
+                        <td className="px-4 py-2.5 text-[#334155]">
                           {audit.reported_by_admin_name}
                         </td>
                       </tr>
@@ -1326,18 +1140,18 @@ export function DailyStaffAndHelperManagementPage() {
       {/* MODAL 1: HIGH VISIBILITY BLACKLIST CONFIRMATION */}
       {/* ==================================================== */}
       {selectedStaffForBlacklist && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border-4 border-red-600 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-modal border-2 border-rose-500">
             {/* Red Alert Header */}
-            <div className="bg-red-600 text-white p-5 flex items-start gap-4">
-              <div className="p-3 bg-red-700 rounded-full shrink-0">
-                <Ban className="w-7 h-7 text-white" />
+            <div className="bg-rose-600 text-white p-5 flex items-start gap-4">
+              <div className="p-2.5 bg-rose-700 rounded-xl shrink-0">
+                <Ban className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="text-lg font-bold">
-                  Revoke Society Access & Blacklist
+                <h3 className="text-base font-bold font-heading">
+                  Revoke Society Access &amp; Blacklist
                 </h3>
-                <p className="text-xs text-red-100 mt-1">
+                <p className="text-xs text-rose-100 mt-1">
                   This action immediately prevents this person from passing any society gate, logs a permanent audit entry, and terminates active visits.
                 </p>
               </div>
@@ -1345,20 +1159,20 @@ export function DailyStaffAndHelperManagementPage() {
 
             {/* Content */}
             <div className="p-6 space-y-4">
-              <div className="bg-red-50 p-4 rounded-lg border border-red-200">
-                <p className="text-xs font-semibold text-red-800 uppercase tracking-wide">
+              <div className="bg-rose-50 p-4 rounded-xl border border-rose-200">
+                <p className="text-[11px] font-bold text-rose-800 uppercase tracking-wider">
                   Staff Member Details
                 </p>
-                <p className="text-base font-bold text-gray-900 mt-1">
+                <p className="text-sm font-bold text-[#0F172A] mt-1 font-heading">
                   {selectedStaffForBlacklist.full_name} ({selectedStaffForBlacklist.role_category})
                 </p>
-                <p className="text-xs text-gray-600">
+                <p className="text-xs text-[#64748B] font-mono mt-0.5">
                   Phone: {selectedStaffForBlacklist.phone_number}
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-900 uppercase tracking-wide mb-1">
+                <label className="block text-xs font-bold text-[#0F172A] uppercase tracking-wider mb-1.5">
                   Reason for Blacklisting (Mandatory) *
                 </label>
                 <textarea
@@ -1366,21 +1180,21 @@ export function DailyStaffAndHelperManagementPage() {
                   value={blacklistReason}
                   onChange={(e) => setBlacklistReason(e.target.value)}
                   placeholder="Provide explicit reason (e.g., theft, misconduct, trespass, fake KYC credentials)..."
-                  className="w-full px-3 py-2 border-2 border-red-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600"
+                  className="w-full px-3 py-2 border border-rose-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-200 focus:border-rose-500"
                   required
                 />
-                <span className="text-[11px] text-gray-500 mt-1 block">
+                <span className="text-[11px] text-[#64748B] mt-1 block">
                   Minimum 5 characters required for administrative audit registry.
                 </span>
               </div>
             </div>
 
             {/* Buttons */}
-            <div className="bg-gray-50 px-6 py-4 border-t border-gray-100 flex items-center justify-end gap-3">
+            <div className="bg-[#F8FAFC] px-6 py-4 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setSelectedStaffForBlacklist(null)}
-                className="px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200 rounded-lg transition"
+                className="px-4 py-2 text-xs font-semibold text-[#334155] bg-white hover:bg-slate-100 border border-[#E2E8F0] rounded-xl transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -1388,7 +1202,7 @@ export function DailyStaffAndHelperManagementPage() {
                 type="button"
                 disabled={isBlacklistSubmitting}
                 onClick={handleExecuteBlacklist}
-                className="px-5 py-2 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-md transition disabled:opacity-50"
+                className="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition disabled:opacity-50 cursor-pointer"
               >
                 {isBlacklistSubmitting ? "Enforcing Ban..." : "Confirm & Blacklist"}
               </button>
@@ -1401,17 +1215,19 @@ export function DailyStaffAndHelperManagementPage() {
       {/* MODAL 2: REGISTER NEW STAFF */}
       {/* ==================================================== */}
       {isAddStaffModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-xl w-full p-6 shadow-xl border border-gray-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-              <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-indigo-600" />
-                Register New Daily Staff & Helper
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-modal border border-[#E2E8F0] max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+              <h3 className="text-base font-bold text-[#0F172A] font-heading flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
+                  <Plus className="w-4 h-4" />
+                </div>
+                <span>Register New Daily Staff &amp; Helper</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setIsAddStaffModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1420,7 +1236,7 @@ export function DailyStaffAndHelperManagementPage() {
             <form onSubmit={handleCreateStaff} className="mt-4 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">
                     Full Name *
                   </label>
                   <input
@@ -1431,12 +1247,12 @@ export function DailyStaffAndHelperManagementPage() {
                       setNewStaffForm({ ...newStaffForm, full_name: e.target.value })
                     }
                     placeholder="e.g. Meena Devi"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 border border-[#E2E8F0] rounded-xl text-sm bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">
                     Phone Number *
                   </label>
                   <input
@@ -1447,14 +1263,14 @@ export function DailyStaffAndHelperManagementPage() {
                       setNewStaffForm({ ...newStaffForm, phone_number: e.target.value })
                     }
                     placeholder="10 digit mobile"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 border border-[#E2E8F0] rounded-xl text-sm bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">
                     Category *
                   </label>
                   <select
@@ -1462,7 +1278,7 @@ export function DailyStaffAndHelperManagementPage() {
                     onChange={(e) =>
                       setNewStaffForm({ ...newStaffForm, role_category: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#E2E8F0] rounded-xl text-sm bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600"
                   >
                     {roleCategories.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -1471,7 +1287,7 @@ export function DailyStaffAndHelperManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">
                     Gender
                   </label>
                   <select
@@ -1479,7 +1295,7 @@ export function DailyStaffAndHelperManagementPage() {
                     onChange={(e) =>
                       setNewStaffForm({ ...newStaffForm, gender: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#E2E8F0] rounded-xl text-sm bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600"
                   >
                     <option value="Female">Female</option>
                     <option value="Male">Male</option>
@@ -1488,23 +1304,62 @@ export function DailyStaffAndHelperManagementPage() {
                 </div>
               </div>
 
+              {/* Photo Upload */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Photo URL (Optional)
+                <label className="block text-xs font-semibold text-[#334155] mb-1.5">
+                  Staff Photo *
                 </label>
-                <input
-                  type="url"
-                  value={newStaffForm.photo_url}
-                  onChange={(e) =>
-                    setNewStaffForm({ ...newStaffForm, photo_url: e.target.value })
-                  }
-                  placeholder="https://... photo link"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                />
+                <div className="flex items-center gap-3 p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl">
+                  {newStaffForm.photo_url ? (
+                    <img
+                      src={newStaffForm.photo_url}
+                      alt="Staff preview"
+                      className="w-12 h-12 rounded-xl object-cover border border-[#E2E8F0] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                      <Upload className="w-5 h-5" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/jpg,image/webp"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadedPhotoName(file.name);
+                        processUploadedFile(file, 360, (dataUrl) => {
+                          setNewStaffForm((prev) => ({ ...prev, photo_url: dataUrl }));
+                        });
+                        e.target.value = "";
+                      }}
+                      className="w-full text-xs text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
+                    />
+                    {uploadedPhotoName && (
+                      <p className="text-[11px] text-emerald-700 font-medium mt-1 truncate">
+                        Attached: {uploadedPhotoName}
+                      </p>
+                    )}
+                  </div>
+                  {newStaffForm.photo_url && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewStaffForm((prev) => ({ ...prev, photo_url: "" }));
+                        setUploadedPhotoName("");
+                      }}
+                      className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg cursor-pointer shrink-0"
+                      title="Remove photo"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-[#334155] mb-1">
                   Assigned Flats (Comma Separated)
                 </label>
                 <input
@@ -1514,37 +1369,38 @@ export function DailyStaffAndHelperManagementPage() {
                     setNewStaffForm({ ...newStaffForm, assigned_flats_raw: e.target.value })
                   }
                   placeholder="e.g. A-101, B-204, C-502"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-xl text-sm bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
               {/* KYC Details Section */}
-              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3">
-                <h4 className="text-xs font-bold text-gray-700 uppercase">
-                  KYC & Identification Proofs
+              <div className="bg-[#F8FAFC] p-4 rounded-xl border border-[#E2E8F0] space-y-3">
+                <h4 className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                  Identification &amp; Document Upload
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-gray-600 mb-1">
-                      ID Proof Type
+                    <label className="block text-[11px] font-semibold text-[#334155] mb-1">
+                      Identification Type *
                     </label>
                     <select
                       value={newStaffForm.id_proof_type}
                       onChange={(e) =>
                         setNewStaffForm({ ...newStaffForm, id_proof_type: e.target.value })
                       }
-                      className="w-full px-3 py-1.5 border border-gray-300 rounded text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-[#E2E8F0] rounded-lg text-xs bg-white focus:outline-none focus:border-blue-600"
                     >
                       <option value="Aadhaar">Aadhaar Card</option>
-                      <option value="Voter ID">Voter ID</option>
                       <option value="Driving License">Driving License</option>
+                      <option value="Voter ID">Voter ID</option>
+                      <option value="PAN Card">PAN Card</option>
                       <option value="Passport">Passport</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-gray-600 mb-1">
+                    <label className="block text-[11px] font-semibold text-[#334155] mb-1">
                       ID Document Number
                     </label>
                     <input
@@ -1554,12 +1410,95 @@ export function DailyStaffAndHelperManagementPage() {
                         setNewStaffForm({ ...newStaffForm, id_proof_number: e.target.value })
                       }
                       placeholder="e.g. 5432-xxxx-xxxx"
-                      className="w-full px-3 py-1.5 border border-gray-300 rounded text-xs"
+                      className="w-full px-3 py-1.5 border border-[#E2E8F0] rounded-lg text-xs bg-white focus:outline-none focus:border-blue-600"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2">
+                {/* Upload Multiple Identification & KYC Documents */}
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-[11px] font-semibold text-[#334155]">
+                      Upload Identity Proof Documents * (Aadhaar, Driving License, Police Verification, etc.)
+                    </label>
+                    <span className="text-[10px] font-bold text-[#64748B] bg-slate-200/70 px-2 py-0.5 rounded-full">
+                      {newStaffDocuments.length} Attached
+                    </span>
+                  </div>
+
+                  <div className="bg-white border border-[#E2E8F0] rounded-xl p-2.5 space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <select
+                        value={selectedUploadDocType}
+                        onChange={(e) => setSelectedUploadDocType(e.target.value)}
+                        className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-lg text-xs bg-[#F8FAFC] focus:outline-none focus:border-blue-600"
+                      >
+                        <option value="Aadhaar">Aadhaar Card</option>
+                        <option value="Driving License">Driving License</option>
+                        <option value="Police Verification">Police Verification</option>
+                        <option value="Voter ID">Voter ID</option>
+                        <option value="PAN Card">PAN Card</option>
+                        <option value="Passport">Passport</option>
+                        <option value="Other">Other Document</option>
+                      </select>
+
+                      <input
+                        type="file"
+                        accept=".pdf,image/png,image/jpeg,image/jpg,image/webp"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const docType = selectedUploadDocType;
+                          processUploadedFile(file, 540, (dataUrl) => {
+                            setNewStaffDocuments((prev) => [
+                              ...prev,
+                              {
+                                document_id: `doc-${Date.now()}-${prev.length}`,
+                                document_title: docType,
+                                document_type: docType,
+                                file_name: file.name,
+                                file_path_or_url: dataUrl,
+                              },
+                            ]);
+                          });
+                          e.target.value = "";
+                        }}
+                        className="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
+                      />
+                    </div>
+
+                    {newStaffDocuments.length > 0 && (
+                      <div className="space-y-1.5 pt-1">
+                        {newStaffDocuments.map((docItem, idx) => (
+                          <div
+                            key={docItem.document_id}
+                            className="flex items-center justify-between p-2 bg-emerald-50/70 border border-emerald-200 rounded-lg text-xs"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FileCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                              <span className="font-bold text-emerald-950 shrink-0">
+                                {docItem.document_title}:
+                              </span>
+                              <span className="text-emerald-800 truncate">{docItem.file_name}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setNewStaffDocuments((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="text-rose-500 hover:text-rose-700 p-1 hover:bg-rose-50 rounded cursor-pointer shrink-0"
+                              title="Remove document"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
                   <input
                     type="checkbox"
                     id="id_verified_chk"
@@ -1570,25 +1509,25 @@ export function DailyStaffAndHelperManagementPage() {
                         is_id_proof_verified: e.target.checked,
                       })
                     }
-                    className="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                    className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4"
                   />
-                  <label htmlFor="id_verified_chk" className="text-xs text-gray-700 font-medium">
+                  <label htmlFor="id_verified_chk" className="text-xs text-[#334155] font-medium cursor-pointer">
                     Mark ID proof as verified (Physical document checked)
                   </label>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setIsAddStaffModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-[#334155] bg-white hover:bg-slate-100 border border-[#E2E8F0] rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"
+                  className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs cursor-pointer"
                 >
                   Register Profile
                 </button>
@@ -1599,142 +1538,347 @@ export function DailyStaffAndHelperManagementPage() {
       )}
 
       {/* ==================================================== */}
-      {/* MODAL 3: KYC DETAILS & STATUS MANAGER */}
+      {/* MODAL 3: VERIFICATION DOCUMENTS & CHECKLIST (Same as Wings, Flats & Residents) */}
       {/* ==================================================== */}
-      {selectedStaffForDetail && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-gray-200">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-              <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-indigo-600" />
-                Staff Profile & KYC Details
-              </h3>
+      {viewingStaffDocs && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-xl p-6 space-y-4 max-h-[85vh] flex flex-col shadow-modal">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <div>
+                <h3 className="text-base font-bold text-[#0F172A] font-heading flex items-center gap-2">
+                  <FileCheck className="w-5 h-5 text-blue-600" />
+                  <span>Verification Documents &amp; Checklist</span>
+                </h3>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Staff: <strong className="text-[#0F172A]">{viewingStaffDocs.full_name}</strong> ({viewingStaffDocs.role_category}) •{" "}
+                  <span className="font-mono text-emerald-700 font-semibold">{viewingStaffDocs.phone_number}</span>
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setSelectedStaffForDetail(null)}
-                className="text-gray-400 hover:text-gray-600"
+                onClick={() => setViewingStaffDocs(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                title="Close dialog"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-gray-500">Name:</span>
-                <span className="font-semibold text-gray-900">{selectedStaffForDetail.full_name}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-gray-500">Role:</span>
-                <span className="font-medium text-gray-800">{selectedStaffForDetail.role_category}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-gray-500">Phone:</span>
-                <span className="font-medium text-gray-800">{selectedStaffForDetail.phone_number}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-gray-500">Status:</span>
-                <span className="font-bold text-indigo-600">{selectedStaffForDetail.status}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-gray-500">ID Proof:</span>
-                <span>
-                  {selectedStaffForDetail.id_proof_type || "Aadhaar"} (
-                  {selectedStaffForDetail.is_id_proof_verified ? "Verified ✓" : "Unverified ✗"}
-                  )
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-gray-500">Police Verification:</span>
-                <span>{selectedStaffForDetail.police_verification_status}</span>
-              </div>
+            {/* List of Uploaded Documents */}
+            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+              {(() => {
+                let parsedUploadedDocs = [];
+                const rawDocVal = viewingStaffDocs.id_proof_document_url;
+                if (rawDocVal) {
+                  if (typeof rawDocVal === "string" && rawDocVal.trim().startsWith("[")) {
+                    try {
+                      const arr = JSON.parse(rawDocVal);
+                      if (Array.isArray(arr)) {
+                        parsedUploadedDocs = arr;
+                      }
+                    } catch {
+                      parsedUploadedDocs = [];
+                    }
+                  } else {
+                    parsedUploadedDocs = [
+                      {
+                        document_id: "id-doc",
+                        document_title: `${viewingStaffDocs.id_proof_type || "Aadhaar"} Card`,
+                        document_type: viewingStaffDocs.id_proof_type || "ID_PROOF",
+                        file_name: viewingStaffDocs.id_proof_number
+                          ? `${viewingStaffDocs.id_proof_type || "ID"}_${viewingStaffDocs.id_proof_number}`
+                          : `${viewingStaffDocs.full_name}_ID_Proof`,
+                        file_path_or_url: rawDocVal,
+                      },
+                    ];
+                  }
+                }
 
-              {/* Quick KYC Status Updater */}
-              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 mt-4 space-y-2">
-                <h4 className="text-xs font-bold text-gray-700 uppercase">
-                  Verify & Change Status
-                </h4>
-                <div className="flex gap-2">
-                  {!selectedStaffForDetail.is_id_proof_verified && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const res = await fetch(`/api/admin/staff/${selectedStaffForDetail.staff_id}`, {
-                          method: "PUT",
-                          headers: getAuthHeaders(),
-                          body: JSON.stringify({ is_id_proof_verified: true }),
-                        });
-                        if (res.ok) {
-                          showFeedback("ID Proof verified.");
-                          setSelectedStaffForDetail(null);
-                          fetchRoster();
-                        }
-                      }}
-                      className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 text-white rounded hover:bg-emerald-700"
-                    >
-                      Verify ID Proof
-                    </button>
-                  )}
+                const staffDocsList = [
+                  ...parsedUploadedDocs,
+                  viewingStaffDocs.photo_url
+                    ? {
+                        document_id: "photo-doc",
+                        document_title: "Staff Photograph",
+                        document_type: "STAFF_PHOTO",
+                        file_name: `${viewingStaffDocs.full_name}_Photo`,
+                        file_path_or_url: viewingStaffDocs.photo_url,
+                      }
+                    : null,
+                  viewingStaffDocs.police_verification_doc_url
+                    ? {
+                        document_id: "police-doc",
+                        document_title: "Police Verification Certificate",
+                        document_type: "POLICE_VERIFICATION",
+                        file_name: `${viewingStaffDocs.full_name}_Police_Verification`,
+                        file_path_or_url: viewingStaffDocs.police_verification_doc_url,
+                      }
+                    : null,
+                ].filter(Boolean);
 
-                  {selectedStaffForDetail.police_verification_status !== "Verified" && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const res = await fetch(`/api/admin/staff/${selectedStaffForDetail.staff_id}`, {
-                          method: "PUT",
-                          headers: getAuthHeaders(),
-                          body: JSON.stringify({ police_verification_status: "Verified" }),
-                        });
-                        if (res.ok) {
-                          showFeedback("Police Verification verified.");
-                          setSelectedStaffForDetail(null);
-                          fetchRoster();
-                        }
-                      }}
-                      className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded hover:bg-indigo-700"
-                    >
-                      Verify Police Doc
-                    </button>
-                  )}
+                if (staffDocsList.length === 0) {
+                  return (
+                    <div className="py-12 text-center text-slate-400 italic text-xs space-y-2">
+                      <FileText className="w-8 h-8 text-slate-300 mx-auto" />
+                      <p>No verification documents uploaded for this staff member yet.</p>
+                    </div>
+                  );
+                }
 
-                  {selectedStaffForDetail.status !== "Active" && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          const res = await fetch(`/api/admin/staff/${selectedStaffForDetail.staff_id}`, {
-                            method: "PUT",
-                            headers: getAuthHeaders(),
-                            body: JSON.stringify({ status: "Active" }),
-                          });
-                          const data = await res.json();
-                          if (data.success) {
-                            showFeedback("Profile activated.");
-                            setSelectedStaffForDetail(null);
-                            fetchRoster();
-                          } else {
-                            showFeedback(data.message, true);
-                          }
-                        } catch (e) {
-                          showFeedback("Activation error.", true);
-                        }
-                      }}
-                      className="px-3 py-1.5 text-xs font-bold bg-emerald-700 text-white rounded hover:bg-emerald-800"
-                    >
-                      Activate Profile
-                    </button>
-                  )}
-                </div>
-              </div>
+                return staffDocsList.map((docRecord) => (
+                  <div
+                    key={docRecord.document_id}
+                    className="p-3 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-xl flex items-center justify-between gap-3 transition-colors"
+                  >
+                    <div className="min-w-0 flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-blue-600 shrink-0">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {docRecord.document_title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                          <span className="font-mono">{docRecord.document_type}</span>
+                          <span>• {docRecord.file_name}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewingDocument(docRecord)}
+                        className="px-2.5 py-1.5 bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-1"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </button>
+                    </div>
+                  </div>
+                ));
+              })()}
             </div>
 
-            <div className="pt-4 border-t border-gray-100 flex justify-end">
+            {/* Modal Footer with quick KYC verify/activate actions */}
+            <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span
+                  className={`text-xs font-bold px-2.5 py-1 rounded-md border ${
+                    viewingStaffDocs.status === "Active"
+                      ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                      : viewingStaffDocs.status === "Blacklisted"
+                      ? "text-rose-700 bg-rose-50 border-rose-200"
+                      : "text-amber-700 bg-amber-50 border-amber-200"
+                  }`}
+                >
+                  Status: {viewingStaffDocs.status}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!viewingStaffDocs.is_id_proof_verified && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch(`/api/admin/staff/${viewingStaffDocs.staff_id}`, {
+                        method: "PUT",
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify({ is_id_proof_verified: true }),
+                      });
+                      if (res.ok) {
+                        showFeedback("ID Proof verified.");
+                        setViewingStaffDocs((prev) => (prev ? { ...prev, is_id_proof_verified: true } : null));
+                        fetchRoster();
+                      }
+                    }}
+                    className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 cursor-pointer"
+                  >
+                    Verify ID Proof
+                  </button>
+                )}
+
+                {viewingStaffDocs.police_verification_status !== "Verified" && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch(`/api/admin/staff/${viewingStaffDocs.staff_id}`, {
+                        method: "PUT",
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify({ police_verification_status: "Verified" }),
+                      });
+                      if (res.ok) {
+                        showFeedback("Police Verification verified.");
+                        setViewingStaffDocs((prev) =>
+                          prev ? { ...prev, police_verification_status: "Verified" } : null
+                        );
+                        fetchRoster();
+                      }
+                    }}
+                    className="px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
+                  >
+                    Verify Police Doc
+                  </button>
+                )}
+
+                {viewingStaffDocs.status !== "Active" && viewingStaffDocs.status !== "Blacklisted" && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const res = await fetch(`/api/admin/staff/${viewingStaffDocs.staff_id}`, {
+                          method: "PUT",
+                          headers: getAuthHeaders(),
+                          body: JSON.stringify({ status: "Active" }),
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                          showFeedback("Profile activated.");
+                          setViewingStaffDocs(null);
+                          fetchRoster();
+                        } else {
+                          showFeedback(data.message, true);
+                        }
+                      } catch (e) {
+                        showFeedback("Activation error.", true);
+                      }
+                    }}
+                    className="px-3 py-1.5 text-xs font-bold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 cursor-pointer"
+                  >
+                    Activate Profile
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setViewingStaffDocs(null)}
+                  className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-lg text-xs shadow-2xs transition-all cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================== */}
+      {/* MODAL 5: DOCUMENT PREVIEW MODAL (Same as Wings, Flats & Residents) */}
+      {/* ==================================================== */}
+      {previewingDocument && (
+        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-2xl p-6 space-y-4 max-h-[90vh] flex flex-col shadow-modal">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#0F172A] font-heading">
+                    {previewingDocument.document_title || previewingDocument.file_name}
+                  </h3>
+                  <p className="text-xs text-[#64748B]">
+                    Type: <span className="font-mono font-semibold text-blue-700">{previewingDocument.document_type}</span> • File: {previewingDocument.file_name}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
-                onClick={() => setSelectedStaffForDetail(null)}
-                className="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg"
+                onClick={() => setPreviewingDocument(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                title="Close preview"
               >
-                Close
+                <X className="w-5 h-5" />
               </button>
+            </div>
+
+            {/* Document Viewer Frame */}
+            <div className="flex-1 bg-slate-100 rounded-xl overflow-hidden border border-slate-200 min-h-[350px] max-h-[550px] flex items-center justify-center p-2">
+              {(() => {
+                const docUrl = previewingDocument.file_path_or_url || "";
+                const fileNameLower = (previewingDocument.file_name || "").toLowerCase();
+                const isImage =
+                  docUrl.startsWith("data:image/") ||
+                  fileNameLower.endsWith(".png") ||
+                  fileNameLower.endsWith(".jpg") ||
+                  fileNameLower.endsWith(".jpeg") ||
+                  fileNameLower.endsWith(".webp") ||
+                  fileNameLower.endsWith(".svg");
+                const isPdf =
+                  docUrl.startsWith("data:application/pdf") ||
+                  fileNameLower.endsWith(".pdf");
+
+                if (isImage) {
+                  return (
+                    <div className="w-full h-full flex items-center justify-center p-2 bg-slate-900/5 rounded-lg overflow-auto">
+                      <img
+                        src={docUrl}
+                        alt={previewingDocument.document_title}
+                        className="max-h-[500px] max-w-full object-contain rounded-lg shadow-md border border-slate-200 bg-white"
+                      />
+                    </div>
+                  );
+                }
+
+                if (isPdf) {
+                  return (
+                    <iframe
+                      src={docUrl}
+                      title={previewingDocument.document_title}
+                      className="w-full h-full rounded-lg border-0 min-h-[450px]"
+                    />
+                  );
+                }
+
+                return (
+                  <div className="text-center p-8 space-y-3">
+                    <FileText className="w-12 h-12 text-slate-400 mx-auto" />
+                    <div className="text-sm font-bold text-slate-800">
+                      {previewingDocument.file_name}
+                    </div>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                      Document ready for verification (PDF / Image). You can view or download the attachment file.
+                    </p>
+                    {docUrl && (
+                      <a
+                        href={docUrl}
+                        download={previewingDocument.file_name}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download File</span>
+                      </a>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-[#E2E8F0]">
+              <span className="text-xs text-slate-500">
+                Audit record maintained in compliance with society bylaws.
+              </span>
+              <div className="flex items-center gap-2">
+                {previewingDocument.file_path_or_url && (
+                  <a
+                    href={previewingDocument.file_path_or_url}
+                    download={previewingDocument.file_name}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-all cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreviewingDocument(null)}
+                  className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-lg text-xs shadow-2xs transition-all cursor-pointer"
+                >
+                  Close Preview
+                </button>
+              </div>
             </div>
           </div>
         </div>
