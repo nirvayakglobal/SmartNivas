@@ -46,6 +46,9 @@ wheels/
 .env.*
 !.env.example
 *.local
+*firebase-adminsdk*.json
+firebase-service-account.json
+google-services.json
 
 # IDEs & OS files
 .vscode/

@@ -11,6 +11,7 @@
     },
     "android": {
       "package": "com.smartnivas.app",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -18,7 +19,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "web": {
@@ -31,6 +33,7 @@
           "cameraPermission": "Allow Smart Nivas Gate to access your camera to scan visitor QR passes and take photos."
         }
       ],
+      "expo-notifications",
       "expo-sharing"
     ],
     "extra": {

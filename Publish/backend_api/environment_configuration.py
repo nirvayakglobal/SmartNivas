@@ -4,8 +4,34 @@ Provides strongly-typed, centralized application configuration loaded from envir
 Follows SOLID principles and SKILL.md strict variable naming rules.
 """
 
+import glob
 import os
 from dataclasses import dataclass
+
+
+def _resolve_default_firebase_service_account_path() -> str:
+    """
+    Resolves the Firebase Admin SDK service account JSON path from environment
+    or falls back to a local gitignored credential file inside backend_api/.
+    """
+    configured_path: str = os.environ.get("FIREBASE_SERVICE_ACCOUNT_PATH", "").strip()
+    if configured_path:
+        return configured_path
+
+    backend_directory: str = os.path.dirname(os.path.abspath(__file__))
+    explicit_default_path: str = os.path.join(
+        backend_directory, "firebase-service-account.json"
+    )
+    if os.path.isfile(explicit_default_path):
+        return explicit_default_path
+
+    discovered_adminsdk_files = sorted(
+        glob.glob(os.path.join(backend_directory, "*firebase-adminsdk*.json"))
+    )
+    if discovered_adminsdk_files:
+        return discovered_adminsdk_files[0]
+
+    return explicit_default_path
 
 
 @dataclass(frozen=True)
@@ -52,6 +78,9 @@ class ApplicationEnvironmentConfiguration:
     visitor_photo_upload_directory: str = os.environ.get(
         "VISITOR_PHOTO_UPLOAD_DIRECTORY", "uploads/visitors"
     )
+
+    # Firebase Cloud Messaging (HTTP v1) service account credential file path
+    firebase_service_account_path: str = _resolve_default_firebase_service_account_path()
 
 
 # Global singleton configuration instance

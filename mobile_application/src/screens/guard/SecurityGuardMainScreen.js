@@ -12,8 +12,11 @@ import {
   FlatList,
   Alert,
   ActivityIndicator,
+  AppState,
+  Platform,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import * as Notifications from "expo-notifications";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
@@ -51,43 +54,110 @@ export default function SecurityGuardMainScreen({ onLogout }) {
     fetchActiveVisitors();
   }, []);
 
-  // Poll status of pending walk-in visit
-  useEffect(() => {
-    if (!lastLoggedVisit || lastLoggedVisit.approval_status !== "PENDING") return;
-    const interval = setInterval(async () => {
-      const res = await mobileApiRequest(
-        `/api/guard/visit-status/${lastLoggedVisit.visit_log_id}`
-      );
-      if (res.ok && res.data?.data) {
-        const updated = res.data.data;
-        if (updated.approval_status !== "PENDING") {
-          setLastLoggedVisit(updated);
-          fetchActiveVisitors();
+  const syncPendingVisitStatus = async (visitLogId) => {
+    if (!visitLogId) {
+      return;
+    }
 
-          if (updated.approval_status === "APPROVED" || updated.approval_status === "LEAVE_AT_GATE") {
-            // Clear form on approval
-            setSelectedFlat(null);
-            setFlatPastVisitors([]);
-            setVisitorName("");
-            setVisitorPhone("");
-            setVehicleReg("");
-            setCompanyBrand("");
-            setPhotoBase64(null);
-            setStatusMessage({
-              text: `Entry APPROVED for ${updated.visitor_full_name}! Form cleared.`,
-              type: "success",
-            });
-          } else if (updated.approval_status === "DENIED") {
-            // Keep details on denial
-            setStatusMessage({
-              text: `Entry DENIED for ${updated.visitor_full_name}. Details retained.`,
-              type: "error",
-            });
-          }
+    const statusResponse = await mobileApiRequest(
+      `/api/guard/visit-status/${visitLogId}`
+    );
+    if (statusResponse.ok && statusResponse.data?.data) {
+      const updatedVisit = statusResponse.data.data;
+      if (updatedVisit.approval_status !== "PENDING") {
+        setLastLoggedVisit(updatedVisit);
+        fetchActiveVisitors();
+
+        if (
+          updatedVisit.approval_status === "APPROVED" ||
+          updatedVisit.approval_status === "LEAVE_AT_GATE"
+        ) {
+          // Clear form on approval
+          setSelectedFlat(null);
+          setFlatPastVisitors([]);
+          setVisitorName("");
+          setVisitorPhone("");
+          setVehicleReg("");
+          setCompanyBrand("");
+          setPhotoBase64(null);
+          setStatusMessage({
+            text: `Entry APPROVED for ${updatedVisit.visitor_full_name}! Form cleared.`,
+            type: "success",
+          });
+        } else if (updatedVisit.approval_status === "DENIED") {
+          // Keep details on denial
+          setStatusMessage({
+            text: `Entry DENIED for ${updatedVisit.visitor_full_name}. Details retained.`,
+            type: "error",
+          });
         }
       }
-    }, 2500);
-    return () => clearInterval(interval);
+    }
+  };
+
+  // Event-driven updates via FCM push + foreground resume + 20s fallback sync while PENDING (replaces 2.5s polling)
+  useEffect(() => {
+    if (!lastLoggedVisit || lastLoggedVisit.approval_status !== "PENDING") {
+      return undefined;
+    }
+
+    const pendingVisitLogId = lastLoggedVisit.visit_log_id;
+    let receivedSubscription = null;
+    let responseSubscription = null;
+
+    if (Platform.OS !== "web") {
+      receivedSubscription = Notifications.addNotificationReceivedListener(
+        (incomingNotification) => {
+          const payloadData = incomingNotification?.request?.content?.data || {};
+          if (
+            payloadData.event_type === "VISITOR_DECISION_UPDATE" &&
+            (!payloadData.visit_log_id ||
+              String(payloadData.visit_log_id) === String(pendingVisitLogId))
+          ) {
+            syncPendingVisitStatus(pendingVisitLogId);
+          }
+        }
+      );
+
+      responseSubscription =
+        Notifications.addNotificationResponseReceivedListener(
+          (notificationResponse) => {
+            const payloadData =
+              notificationResponse?.notification?.request?.content?.data || {};
+            if (
+              payloadData.event_type === "VISITOR_DECISION_UPDATE" &&
+              (!payloadData.visit_log_id ||
+                String(payloadData.visit_log_id) === String(pendingVisitLogId))
+            ) {
+              syncPendingVisitStatus(pendingVisitLogId);
+            }
+          }
+        );
+    }
+
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (nextAppState) => {
+        if (nextAppState === "active") {
+          syncPendingVisitStatus(pendingVisitLogId);
+        }
+      }
+    );
+
+    const fallbackInterval = setInterval(() => {
+      syncPendingVisitStatus(pendingVisitLogId);
+    }, 20000);
+
+    return () => {
+      if (receivedSubscription) {
+        receivedSubscription.remove();
+      }
+      if (responseSubscription) {
+        responseSubscription.remove();
+      }
+      appStateSubscription.remove();
+      clearInterval(fallbackInterval);
+    };
   }, [lastLoggedVisit]);
 
   const fetchFlats = async () => {

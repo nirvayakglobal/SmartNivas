@@ -1,0 +1,131 @@
+/**
+ * Smart Nivas Mobile FCM Push Notification Service
+ * Configures Android notification channels, requests permissions,
+ * retrieves native FCM registration tokens, and syncs them with backend_api.
+ */
+
+import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Device from "expo-device";
+import * as Notifications from "expo-notifications";
+import { mobileApiRequest } from "./apiClient";
+
+export const VISITOR_ALERTS_ANDROID_CHANNEL_ID = "visitor_alerts";
+const STORED_FCM_TOKEN_STORAGE_KEY = "smartnivas_fcm_device_token";
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+  }),
+});
+
+async function ensureAndroidVisitorAlertsChannel() {
+  if (Platform.OS !== "android") {
+    return;
+  }
+
+  await Notifications.setNotificationChannelAsync(
+    VISITOR_ALERTS_ANDROID_CHANNEL_ID,
+    {
+      name: "Gate & Visitor Alerts",
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: "#2563EB",
+      sound: "default",
+      enableVibrate: true,
+      showBadge: true,
+    }
+  );
+}
+
+async function persistAndUploadDeviceToken(rawDeviceToken) {
+  if (!rawDeviceToken) {
+    return null;
+  }
+
+  const normalizedDeviceToken = String(rawDeviceToken).trim();
+  if (!normalizedDeviceToken) {
+    return null;
+  }
+
+  const devicePlatform = Platform.OS === "ios" ? "IOS" : "ANDROID";
+  const apiResponse = await mobileApiRequest("/api/notifications/register-token", {
+    method: "POST",
+    body: JSON.stringify({
+      device_token: normalizedDeviceToken,
+      platform: devicePlatform,
+    }),
+  });
+
+  if (apiResponse.ok) {
+    await AsyncStorage.setItem(STORED_FCM_TOKEN_STORAGE_KEY, normalizedDeviceToken);
+  }
+
+  return normalizedDeviceToken;
+}
+
+export async function registerDeviceForFcmPushNotifications() {
+  if (Platform.OS === "web" || !Device.isDevice) {
+    return null;
+  }
+
+  try {
+    await ensureAndroidVisitorAlertsChannel();
+
+    const existingPermissionStatus = await Notifications.getPermissionsAsync();
+    let finalPermissionStatus = existingPermissionStatus.status;
+
+    if (finalPermissionStatus !== "granted") {
+      const requestedPermissionResult =
+        await Notifications.requestPermissionsAsync();
+      finalPermissionStatus = requestedPermissionResult.status;
+    }
+
+    if (finalPermissionStatus !== "granted") {
+      return null;
+    }
+
+    const nativeDeviceTokenResponse =
+      await Notifications.getDevicePushTokenAsync();
+    const nativeDeviceToken = nativeDeviceTokenResponse?.data;
+    return await persistAndUploadDeviceToken(nativeDeviceToken);
+  } catch (registrationError) {
+    console.warn("FCM device token registration skipped:", registrationError);
+    return null;
+  }
+}
+
+export function subscribeToFcmTokenRefresh() {
+  if (Platform.OS === "web") {
+    return { remove: () => {} };
+  }
+
+  return Notifications.addPushTokenListener(async (updatedTokenEvent) => {
+    try {
+      await persistAndUploadDeviceToken(updatedTokenEvent?.data);
+    } catch (refreshError) {
+      console.warn("Failed to sync refreshed FCM token:", refreshError);
+    }
+  });
+}
+
+export async function unregisterDeviceFromFcmPushNotifications() {
+  try {
+    const storedDeviceToken = await AsyncStorage.getItem(
+      STORED_FCM_TOKEN_STORAGE_KEY
+    );
+    if (storedDeviceToken) {
+      await mobileApiRequest("/api/notifications/unregister-token", {
+        method: "POST",
+        body: JSON.stringify({
+          device_token: storedDeviceToken,
+        }),
+      });
+    }
+    await AsyncStorage.removeItem(STORED_FCM_TOKEN_STORAGE_KEY);
+  } catch (unregisterError) {
+    console.warn("Failed to unregister FCM token on logout:", unregisterError);
+  }
+}
