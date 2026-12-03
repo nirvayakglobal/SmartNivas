@@ -25,13 +25,14 @@ def create_society_helpdesk_blueprint(
         helpdesk_service = SocietyHelpdeskService()
 
     require_admin = require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    require_member_or_admin = require_society_permission(allowed_roles=["SOCIETY_ADMIN", "RESIDENT"])
 
     # -------------------------------------------------------------------------
     # Categories & SLA Configuration Endpoints
     # -------------------------------------------------------------------------
 
     @blueprint.route("/categories", methods=["GET"])
-    @require_admin
+    @require_member_or_admin
     def handle_get_categories():
         user_context: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -104,7 +105,7 @@ def create_society_helpdesk_blueprint(
     # -------------------------------------------------------------------------
 
     @blueprint.route("/tickets", methods=["GET"])
-    @require_admin
+    @require_member_or_admin
     def handle_list_tickets():
         user_context: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -132,7 +133,7 @@ def create_society_helpdesk_blueprint(
             return jsonify({"success": False, "error_message": str(server_error)}), 500
 
     @blueprint.route("/tickets", methods=["POST"])
-    @require_admin
+    @require_member_or_admin
     def handle_create_ticket():
         user_context: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -182,7 +183,7 @@ def create_society_helpdesk_blueprint(
             return jsonify({"success": False, "error_message": str(error)}), 400
 
     @blueprint.route("/tickets/<ticket_id>", methods=["GET"])
-    @require_admin
+    @require_member_or_admin
     def handle_get_ticket_details(ticket_id: str):
         try:
             ticket = helpdesk_service.get_ticket_details(ticket_id)
@@ -257,7 +258,7 @@ def create_society_helpdesk_blueprint(
     # -------------------------------------------------------------------------
 
     @blueprint.route("/tickets/<ticket_id>/notes", methods=["POST"])
-    @require_admin
+    @require_member_or_admin
     def handle_add_ticket_note(ticket_id: str):
         user_context: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context

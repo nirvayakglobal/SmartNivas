@@ -24,6 +24,9 @@ def create_society_daily_staff_blueprint(
     require_admin_or_guard = require_society_permission(
         allowed_roles=["SOCIETY_ADMIN", "GATE_SECURITY_GUARD"]
     )
+    require_any_member = require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "GATE_SECURITY_GUARD", "RESIDENT"]
+    )
     require_admin_only = require_society_permission(
         allowed_roles=["SOCIETY_ADMIN"]
     )
@@ -68,7 +71,7 @@ def create_society_daily_staff_blueprint(
     # Staff Roster Endpoints
     # ----------------------------------------------------
     @blueprint.route("", methods=["GET"])
-    @require_admin_or_guard
+    @require_any_member
     def list_staff_roster():
         user_context: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -99,7 +102,7 @@ def create_society_daily_staff_blueprint(
         return jsonify({"success": True, "data": staff}), 200
 
     @blueprint.route("", methods=["POST"])
-    @require_admin_only
+    @require_any_member
     def register_new_staff():
         user_context: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -229,7 +232,7 @@ def create_society_daily_staff_blueprint(
     # Gate Attendance Actions & Real-Time Feed
     # ----------------------------------------------------
     @blueprint.route("/live-attendance", methods=["GET"])
-    @require_admin_or_guard
+    @require_any_member
     def get_live_attendance():
         user_context: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
