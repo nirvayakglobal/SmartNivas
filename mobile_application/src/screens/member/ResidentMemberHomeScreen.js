@@ -22,10 +22,27 @@ import { captureRef } from "react-native-view-shot";
 import { mobileApiRequest } from "../../services/apiClient";
 
 export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
-  const [activeTab, setActiveTab] = useState("home"); // home | preapprove | history
+  const [activeTab, setActiveTab] = useState("home"); // home | preapprove | history | bills | helpdesk | staff
   const [pendingVisitors, setPendingVisitors] = useState([]);
   const [history, setHistory] = useState({ visits: [], pre_approvals: [] });
   const [loading, setLoading] = useState(true);
+
+  // Quick-wins state
+  const [billsData, setBillsData] = useState([]);
+  const [noticeCircular, setNoticeCircular] = useState(null);
+  const [tickets, setTickets] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [ticketTitle, setTicketTitle] = useState("");
+  const [ticketDesc, setTicketDesc] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [submittingTicket, setSubmittingTicket] = useState(false);
+  const [dailyStaff, setDailyStaff] = useState([]);
+  const [liveStaffMap, setLiveStaffMap] = useState({});
+  const [staffName, setStaffName] = useState("");
+  const [staffPhone, setStaffPhone] = useState("");
+  const [staffCategory, setStaffCategory] = useState("Maid");
+  const [addingStaff, setAddingStaff] = useState(false);
+  const [quickTabLoading, setQuickTabLoading] = useState(false);
 
   // Pre-approval state
   const [guestName, setGuestName] = useState("");
@@ -40,6 +57,160 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     fetchPendingVisitors();
     fetchHistory();
   }, []);
+
+  const fetchBills = async () => {
+    setQuickTabLoading(true);
+    try {
+      const flatId = currentUser?.flat_id || currentUser?.flatId || 0;
+      const [noticeRes, ledgerRes] = await Promise.all([
+        mobileApiRequest("/api/admin/billing/notice-circular"),
+        mobileApiRequest(`/api/admin/billing/ledger/${flatId}`),
+      ]);
+      const noticePayload = noticeRes?.ok ? (noticeRes.data?.data ?? noticeRes.data) : null;
+      setNoticeCircular(noticePayload);
+      const ledgerPayload = ledgerRes?.ok ? (ledgerRes.data?.data ?? ledgerRes.data) : null;
+      const invoices =
+        ledgerPayload?.unpaid_invoices ||
+        ledgerPayload?.invoices ||
+        ledgerPayload?.ledger_entries ||
+        (Array.isArray(ledgerPayload) ? ledgerPayload : []);
+      setBillsData(Array.isArray(invoices) ? invoices : []);
+    } catch (err) {
+      // Ignore if not configured
+    } finally {
+      setQuickTabLoading(false);
+    }
+  };
+
+  const fetchHelpdesk = async () => {
+    setQuickTabLoading(true);
+    try {
+      const [catRes, ticketRes] = await Promise.all([
+        mobileApiRequest("/api/admin/helpdesk/categories"),
+        mobileApiRequest("/api/admin/helpdesk/tickets"),
+      ]);
+      const rawCats = catRes?.ok ? (catRes.data?.data ?? catRes.data?.categories ?? catRes.data) : [];
+      const cats = Array.isArray(rawCats) ? rawCats : [];
+      const rawTickets = ticketRes?.ok ? (ticketRes.data?.data ?? ticketRes.data?.tickets ?? ticketRes.data) : [];
+      const tks = Array.isArray(rawTickets) ? rawTickets : [];
+      setCategories(cats);
+      if (cats.length > 0 && !selectedCategoryId) {
+        setSelectedCategoryId(cats[0].category_id || cats[0].id);
+      }
+      setTickets(tks);
+    } catch (err) {
+      Alert.alert("Helpdesk Error", err.message || "Failed to load helpdesk");
+    } finally {
+      setQuickTabLoading(false);
+    }
+  };
+
+  const handleCreateTicket = async () => {
+    if (!ticketTitle.trim()) {
+      Alert.alert("Required", "Please enter a complaint/request title.");
+      return;
+    }
+    if (!selectedCategoryId) {
+      Alert.alert("Required", "No helpdesk category is available. Please ask your society admin to add a category.");
+      return;
+    }
+    setSubmittingTicket(true);
+    try {
+      const res = await mobileApiRequest("/api/admin/helpdesk/tickets", {
+        method: "POST",
+        body: JSON.stringify({
+          title: ticketTitle.trim(),
+          description: ticketDesc.trim() || ticketTitle.trim(),
+          category_id: selectedCategoryId,
+          flat_id: currentUser?.flat_id || currentUser?.flatId,
+          wing_name: currentUser?.wing_name || "Resident",
+          flat_number: currentUser?.flat_number || String(currentUser?.flat_id || currentUser?.flatId || "N/A"),
+          resident_name: currentUser?.full_name || "Resident",
+          resident_phone: currentUser?.phone_number || "",
+          priority: "MEDIUM",
+        }),
+      });
+      if (!res?.ok) {
+        Alert.alert(
+          "Error",
+          res?.data?.error_message || res?.data?.error || res?.data?.message || res?.error || "Failed to create ticket"
+        );
+        return;
+      }
+      setTicketTitle("");
+      setTicketDesc("");
+      Alert.alert("Submitted", "Your helpdesk ticket has been created.");
+      await fetchHelpdesk();
+    } catch (err) {
+      Alert.alert("Error", err.message || "Failed to create ticket");
+    } finally {
+      setSubmittingTicket(false);
+    }
+  };
+
+  const fetchMemberStaff = async () => {
+    setQuickTabLoading(true);
+    try {
+      const rosterRes = await mobileApiRequest("/api/admin/staff");
+      if (!rosterRes?.ok) {
+        Alert.alert("Staff Load Error", rosterRes?.data?.error || rosterRes?.data?.message || rosterRes?.error || `HTTP ${rosterRes?.status}`);
+        setDailyStaff([]);
+        return;
+      }
+      const rawRoster = rosterRes.data?.data ?? rosterRes.data?.staff ?? rosterRes.data;
+      const roster = Array.isArray(rawRoster) ? rawRoster : [];
+      setDailyStaff(roster.filter((s) => !s.is_blacklisted && s.status !== "Blacklisted"));
+      try {
+        const liveRes = await mobileApiRequest("/api/admin/staff/live-attendance");
+        const rawLive = liveRes?.ok
+          ? (liveRes.data?.data?.currently_inside ?? liveRes.data?.data ?? liveRes.data?.attendance ?? liveRes.data)
+          : [];
+        const liveList = Array.isArray(rawLive) ? rawLive : [];
+        const map = {};
+        liveList.forEach((l) => {
+          map[l.staff_id || l.id] = l;
+        });
+        setLiveStaffMap(map);
+      } catch (e) {
+        setLiveStaffMap({});
+      }
+    } catch (err) {
+      Alert.alert("Staff Load Error", err.message || "Failed to load daily staff");
+    } finally {
+      setQuickTabLoading(false);
+    }
+  };
+
+  const handleAddDailyStaff = async () => {
+    if (!staffName.trim() || !staffPhone.trim()) {
+      Alert.alert("Required", "Please enter staff name and phone number.");
+      return;
+    }
+    setAddingStaff(true);
+    try {
+      const res = await mobileApiRequest("/api/admin/staff", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: staffName.trim(),
+          phone_number: staffPhone.trim(),
+          role_category: staffCategory,
+          category: staffCategory,
+        }),
+      });
+      if (!res?.ok) {
+        Alert.alert("Error", res?.data?.error || res?.data?.message || res?.error || "Failed to add daily staff");
+        return;
+      }
+      setStaffName("");
+      setStaffPhone("");
+      Alert.alert("Added", "Daily staff member registered.");
+      await fetchMemberStaff();
+    } catch (err) {
+      Alert.alert("Error", err.message || "Failed to add daily staff");
+    } finally {
+      setAddingStaff(false);
+    }
+  };
 
   // Event-driven updates via FCM push notifications + foreground resume sync (replaces 2.5s polling)
   useEffect(() => {
@@ -507,22 +678,265 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             ))}
           </View>
         )}
+
+        {/* TAB 4: Bills & Notices */}
+        {activeTab === "bills" && (
+          <View style={styles.tabContent}>
+            <Text style={styles.sectionTitle}>Maintenance & Notices</Text>
+            {noticeCircular && (noticeCircular.title || noticeCircular.notice_text || noticeCircular.message) && (
+              <View style={[styles.noticesCard, { borderLeftWidth: 4, borderLeftColor: "#4f46e5", marginBottom: 14 }]}>
+                <Text style={{ fontSize: 14, fontWeight: "700", color: "#1e293b", marginBottom: 4 }}>
+                  {noticeCircular.title || "Society Notice"}
+                </Text>
+                <Text style={{ fontSize: 13, color: "#475569", lineHeight: 18 }}>
+                  {noticeCircular.notice_text || noticeCircular.message || noticeCircular.content}
+                </Text>
+              </View>
+            )}
+            {quickTabLoading ? (
+              <ActivityIndicator size="small" color="#4f46e5" style={{ marginVertical: 20 }} />
+            ) : billsData.length === 0 ? (
+              <View style={styles.noticesCard}>
+                <View style={{ alignItems: "center", paddingVertical: 16 }}>
+                  <Ionicons name="receipt-outline" size={32} color="#cbd5e1" />
+                  <Text style={[styles.emptyText, { marginTop: 8 }]}>No maintenance invoices found.</Text>
+                </View>
+              </View>
+            ) : (
+              billsData.map((inv, idx) => {
+                const isPaid = (inv.status || "").toUpperCase() === "PAID";
+                return (
+                  <View key={String(inv.invoice_id || inv.id || idx)} style={[styles.noticesCard, { marginBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 14, fontWeight: "700", color: "#0f172a" }}>
+                        {inv.billing_month || inv.invoice_number || `Invoice #${inv.invoice_id || idx + 1}`}
+                      </Text>
+                      <Text style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                        Amount: ₹{inv.total_amount ?? inv.amount ?? 0} {inv.due_date ? `• Due ${inv.due_date}` : ""}
+                      </Text>
+                    </View>
+                    <View style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: 12,
+                      backgroundColor: isPaid ? "#dcfce7" : "#fee2e2",
+                    }}>
+                      <Text style={{ fontSize: 11, fontWeight: "700", color: isPaid ? "#166534" : "#b91c1c" }}>
+                        {(inv.status || "PENDING").toUpperCase()}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </View>
+        )}
+
+        {/* TAB 5: Helpdesk & Complaints */}
+        {activeTab === "helpdesk" && (
+          <View style={styles.tabContent}>
+            <Text style={styles.sectionTitle}>Raise a Ticket</Text>
+            <View style={[styles.noticesCard, { marginBottom: 16 }]}>
+              <TextInput
+                style={styles.formInput}
+                placeholder="Issue title (e.g. Lift not working)"
+                placeholderTextColor="#94a3b8"
+                value={ticketTitle}
+                onChangeText={setTicketTitle}
+              />
+              <TextInput
+                style={[styles.formInput, { height: 80, textAlignVertical: "top", paddingTop: 12 }]}
+                placeholder="Describe the issue..."
+                placeholderTextColor="#94a3b8"
+                multiline
+                value={ticketDesc}
+                onChangeText={setTicketDesc}
+              />
+              {categories.length > 0 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                  {categories.map((cat) => {
+                    const cid = cat.category_id || cat.id;
+                    const active = cid === selectedCategoryId;
+                    return (
+                      <TouchableOpacity
+                        key={String(cid)}
+                        onPress={() => setSelectedCategoryId(cid)}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 16,
+                          marginRight: 8,
+                          backgroundColor: active ? "#4f46e5" : "#f1f5f9",
+                        }}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: "600", color: active ? "#fff" : "#475569" }}>
+                          {cat.category_name || cat.name}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              )}
+              <TouchableOpacity
+                style={styles.generateButton}
+                onPress={handleCreateTicket}
+                disabled={submittingTicket}
+              >
+                <Text style={styles.generateButtonText}>
+                  {submittingTicket ? "Submitting..." : "Submit Ticket"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.sectionTitle}>My Tickets</Text>
+            {quickTabLoading ? (
+              <ActivityIndicator size="small" color="#4f46e5" style={{ marginVertical: 16 }} />
+            ) : tickets.length === 0 ? (
+              <View style={styles.noticesCard}>
+                <Text style={styles.emptyText}>No helpdesk tickets yet.</Text>
+              </View>
+            ) : (
+              tickets.map((t, idx) => (
+                <View key={String(t.ticket_id || t.id || idx)} style={[styles.noticesCard, { marginBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: "700", color: "#0f172a" }}>{t.title || t.subject}</Text>
+                    <Text style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>{t.category_name || "General"} • {t.priority || "MEDIUM"}</Text>
+                  </View>
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: "#eff6ff" }}>
+                    <Text style={{ fontSize: 11, fontWeight: "700", color: "#1d4ed8" }}>{(t.status || "OPEN").toUpperCase()}</Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </View>
+        )}
+
+        {/* TAB 6: Daily Staff */}
+        {activeTab === "staff" && (
+          <View style={styles.tabContent}>
+            <Text style={styles.sectionTitle}>Add Daily Help</Text>
+            <View style={[styles.noticesCard, { marginBottom: 16 }]}>
+              <TextInput
+                style={styles.formInput}
+                placeholder="Full Name (e.g. Sunita Devi)"
+                placeholderTextColor="#94a3b8"
+                value={staffName}
+                onChangeText={setStaffName}
+              />
+              <TextInput
+                style={styles.formInput}
+                placeholder="Phone Number"
+                placeholderTextColor="#94a3b8"
+                keyboardType="phone-pad"
+                value={staffPhone}
+                onChangeText={setStaffPhone}
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                {["Maid", "Cook", "Driver", "Milkman", "Other"].map((cat) => {
+                  const active = cat === staffCategory;
+                  return (
+                    <TouchableOpacity
+                      key={cat}
+                      onPress={() => setStaffCategory(cat)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 16,
+                        marginRight: 8,
+                        backgroundColor: active ? "#4f46e5" : "#f1f5f9",
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: "600", color: active ? "#fff" : "#475569" }}>
+                        {cat}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+              <TouchableOpacity
+                style={styles.generateButton}
+                onPress={handleAddDailyStaff}
+                disabled={addingStaff}
+              >
+                <Text style={styles.generateButtonText}>
+                  {addingStaff ? "Adding..." : "Add Daily Staff"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.sectionTitle}>Society Daily Help</Text>
+            {quickTabLoading ? (
+              <ActivityIndicator size="small" color="#4f46e5" style={{ marginVertical: 20 }} />
+            ) : dailyStaff.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyText}>No daily staff registered.</Text>
+              </View>
+            ) : (
+              dailyStaff.map((s, idx) => {
+                const sid = s.staff_id || s.id || idx;
+                const liveEntry = liveStaffMap[sid];
+                const isInside = Boolean(liveEntry);
+                const visitingInfo = liveEntry?.remarks || liveEntry?.flats_visited;
+                return (
+                  <View key={String(sid)} style={[styles.noticesCard, { marginBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 14, fontWeight: "700", color: "#0f172a" }}>{s.full_name || s.name}</Text>
+                      <Text style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                        {s.role_category || s.category || s.role || "Helper"} {s.phone_number || s.phone ? `• ${s.phone_number || s.phone}` : ""}
+                      </Text>
+                      {isInside && visitingInfo ? (
+                        <Text style={{ fontSize: 11, color: "#15803d", marginTop: 3, fontWeight: "600" }}>
+                          {visitingInfo}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <View style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: 12,
+                      backgroundColor: isInside ? "#dcfce7" : "#f1f5f9",
+                    }}>
+                      <Text style={{ fontSize: 11, fontWeight: "700", color: isInside ? "#166534" : "#64748b" }}>
+                        {isInside ? "INSIDE" : "OUTSIDE"}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </View>
+        )}
       </ScrollView>
 
       {/* Bottom Tabs */}
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab("home")}>
-          <Ionicons name="home" size={20} color={activeTab === "home" ? "#4f46e5" : "#94a3b8"} />
+          <Ionicons name="home" size={18} color={activeTab === "home" ? "#4f46e5" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "home" && styles.navTextActive]}>Home</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab("preapprove")}>
-          <Ionicons name="qr-code" size={20} color={activeTab === "preapprove" ? "#4f46e5" : "#94a3b8"} />
+          <Ionicons name="qr-code" size={18} color={activeTab === "preapprove" ? "#4f46e5" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "preapprove" && styles.navTextActive]}>Passcode</Text>
         </TouchableOpacity>
 
+        <TouchableOpacity style={styles.navItem} onPress={() => { setActiveTab("bills"); fetchBills(); }}>
+          <Ionicons name="receipt" size={18} color={activeTab === "bills" ? "#4f46e5" : "#94a3b8"} />
+          <Text style={[styles.navText, activeTab === "bills" && styles.navTextActive]}>Bills</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.navItem} onPress={() => { setActiveTab("helpdesk"); fetchHelpdesk(); }}>
+          <Ionicons name="construct" size={18} color={activeTab === "helpdesk" ? "#4f46e5" : "#94a3b8"} />
+          <Text style={[styles.navText, activeTab === "helpdesk" && styles.navTextActive]}>Help</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.navItem} onPress={() => { setActiveTab("staff"); fetchMemberStaff(); }}>
+          <Ionicons name="people" size={18} color={activeTab === "staff" ? "#4f46e5" : "#94a3b8"} />
+          <Text style={[styles.navText, activeTab === "staff" && styles.navTextActive]}>Staff</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab("history")}>
-          <Ionicons name="time" size={20} color={activeTab === "history" ? "#4f46e5" : "#94a3b8"} />
+          <Ionicons name="time" size={18} color={activeTab === "history" ? "#4f46e5" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "history" && styles.navTextActive]}>History</Text>
         </TouchableOpacity>
       </View>
@@ -740,8 +1154,8 @@ const styles = StyleSheet.create({
     borderTopColor: "#e2e8f0",
     flexDirection: "row",
     paddingTop: 10,
-    paddingBottom: Platform.OS === "ios" ? 28 : 16,
-    paddingHorizontal: 20,
+    paddingBottom: Platform.OS === "ios" ? 28 : 54,
+    paddingHorizontal: 8,
     justifyContent: "space-around",
     elevation: 12,
     shadowColor: "#000",

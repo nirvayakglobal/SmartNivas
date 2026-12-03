@@ -259,6 +259,20 @@ CREATE TABLE notices (
     CONSTRAINT fk_notice_society FOREIGN KEY (society_id) REFERENCES societies(society_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE notice_attachments (
+    attachment_id INT AUTO_INCREMENT PRIMARY KEY,
+    society_id INT NOT NULL,
+    notice_id INT NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_mime_type VARCHAR(100) NULL,
+    file_path_or_url LONGTEXT NOT NULL,
+    file_size_bytes INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_notice_attachments_society_notice (society_id, notice_id),
+    CONSTRAINT fk_notice_attachment_society FOREIGN KEY (society_id) REFERENCES societies(society_id) ON DELETE CASCADE,
+    CONSTRAINT fk_notice_attachment_notice FOREIGN KEY (notice_id) REFERENCES notices(notice_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- =================================================================================
 -- SEED DATA: 3 DEFAULT SUBSCRIPTION PLANS & 1 NIRAVAYAK GLOBAL SUPER ADMIN
 -- =================================================================================

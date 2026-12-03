@@ -22,10 +22,10 @@ def create_society_daily_staff_blueprint(
         staff_service = SocietyDailyStaffService()
 
     require_admin_or_guard = require_society_permission(
-        allowed_roles=["SOCIETY_ADMIN", "GATE_SECURITY_GUARD"]
+        allowed_roles=["SOCIETY_ADMIN", "GUARD", "GATE_SECURITY_GUARD"]
     )
     require_any_member = require_society_permission(
-        allowed_roles=["SOCIETY_ADMIN", "GATE_SECURITY_GUARD", "RESIDENT"]
+        allowed_roles=["SOCIETY_ADMIN", "GUARD", "GATE_SECURITY_GUARD", "RESIDENT"]
     )
     require_admin_only = require_society_permission(
         allowed_roles=["SOCIETY_ADMIN"]
@@ -252,6 +252,7 @@ def create_society_daily_staff_blueprint(
 
         payload = request.get_json() or {}
         staff_id = payload.get("staff_id")
+        flat_id = payload.get("flat_id")
         entry_gate = payload.get("entry_gate", "Main Gate")
         remarks = payload.get("remarks")
         override_timing = bool(payload.get("override_timing", False))
@@ -268,6 +269,27 @@ def create_society_daily_staff_blueprint(
                 remarks=remarks,
                 override_timing=override_timing,
             )
+            if flat_id:
+                try:
+                    from backend_api.repositories.device_fcm_token_repository import DeviceFcmTokenRepository
+                    from backend_api.services.fcm_push_notification_service import FcmPushNotificationService
+                    token_repo = DeviceFcmTokenRepository()
+                    tokens = token_repo.get_active_tokens_for_flat(int(flat_id))
+                    if tokens:
+                        staff_name = (entry_log or {}).get("staff_name") or "Daily Staff"
+                        role_cat = (entry_log or {}).get("role_category") or "Helper"
+                        FcmPushNotificationService(device_token_repository=token_repo).send_push_to_tokens(
+                            device_tokens=tokens,
+                            notification_title=f"Daily Staff Arrived: {staff_name}",
+                            notification_body=f"{role_cat} checked in at {entry_gate} for your flat.",
+                            data_payload={
+                                "event_type": "DAILY_STAFF_CHECKIN",
+                                "staff_id": str(staff_id),
+                                "flat_id": str(flat_id),
+                            },
+                        )
+                except Exception:
+                    pass
             return (
                 jsonify(
                     {

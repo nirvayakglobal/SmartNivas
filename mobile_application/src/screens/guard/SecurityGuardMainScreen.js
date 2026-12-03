@@ -22,9 +22,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
 
 export default function SecurityGuardMainScreen({ onLogout }) {
-  const [activeTab, setActiveTab] = useState("walkin"); // walkin | passcode | active
+  const [activeTab, setActiveTab] = useState("walkin"); // walkin | passcode | active | staff
   const [flats, setFlats] = useState([]);
   const [activeVisitors, setActiveVisitors] = useState([]);
+  const [dailyStaff, setDailyStaff] = useState([]);
+  const [liveStaffMap, setLiveStaffMap] = useState({});
+  const [staffSearch, setStaffSearch] = useState("");
+  const [staffLoading, setStaffLoading] = useState(false);
+  const [pendingCheckinStaff, setPendingCheckinStaff] = useState(null);
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState({ text: "", type: "" });
 
@@ -52,7 +57,90 @@ export default function SecurityGuardMainScreen({ onLogout }) {
   useEffect(() => {
     fetchFlats();
     fetchActiveVisitors();
+    fetchDailyStaff();
   }, []);
+
+  const fetchDailyStaff = async () => {
+    setStaffLoading(true);
+    try {
+      const rosterRes = await mobileApiRequest("/api/admin/staff");
+      if (!rosterRes?.ok) {
+        setStatusMessage({
+          text: rosterRes?.data?.error_message || rosterRes?.data?.error || rosterRes?.data?.message || rosterRes?.error || `Failed to load staff (HTTP ${rosterRes?.status})`,
+          type: "error",
+        });
+        setDailyStaff([]);
+        return;
+      }
+      const rawRoster = rosterRes.data?.data ?? rosterRes.data?.staff ?? rosterRes.data;
+      const roster = Array.isArray(rawRoster) ? rawRoster : [];
+      setDailyStaff(roster.filter((s) => !s.is_blacklisted && s.status !== "Blacklisted"));
+
+      try {
+        const liveRes = await mobileApiRequest("/api/admin/staff/live-attendance");
+        const rawLive = liveRes?.ok
+          ? (liveRes.data?.data?.currently_inside ?? liveRes.data?.data ?? liveRes.data?.attendance ?? liveRes.data)
+          : [];
+        const liveList = Array.isArray(rawLive) ? rawLive : [];
+        const map = {};
+        liveList.forEach((l) => {
+          map[l.staff_id || l.id] = l;
+        });
+        setLiveStaffMap(map);
+      } catch (e) {
+        setLiveStaffMap({});
+      }
+    } catch (err) {
+      setStatusMessage({ text: err.message || "Failed to load daily staff", type: "error" });
+    } finally {
+      setStaffLoading(false);
+    }
+  };
+
+  const handleStaffGateAction = async (staff, isInside) => {
+    if (!isInside) {
+      setPendingCheckinStaff(staff);
+      setSearchQuery("");
+      setIsFlatModalOpen(true);
+      return;
+    }
+    await performStaffGateAction(staff, true, null);
+  };
+
+  const performStaffGateAction = async (staff, isInside, targetFlat) => {
+    setStaffLoading(true);
+    setStatusMessage({ text: "", type: "" });
+    try {
+      const endpoint = isInside ? "/api/admin/staff/gate-checkout" : "/api/admin/staff/gate-checkin";
+      const remarks = targetFlat
+        ? `Visiting ${targetFlat.wing_name}-${targetFlat.flat_number}${targetFlat.resident_name ? ` (${targetFlat.resident_name})` : ""}`
+        : undefined;
+      const res = await mobileApiRequest(endpoint, {
+        method: "POST",
+        body: JSON.stringify({
+          staff_id: staff.staff_id || staff.id,
+          ...(targetFlat ? { flat_id: targetFlat.flat_id } : {}),
+          ...(remarks ? { remarks } : {}),
+        }),
+      });
+      if (!res?.ok) {
+        setStatusMessage({
+          text: res?.data?.error || res?.data?.message || res?.error || "Failed to update staff attendance",
+          type: "error",
+        });
+        return;
+      }
+      setStatusMessage({
+        text: `${staff.full_name || staff.name} ${isInside ? "checked out" : `checked in for ${targetFlat?.wing_name}-${targetFlat?.flat_number}`}.`,
+        type: "success",
+      });
+      await fetchDailyStaff();
+    } catch (err) {
+      setStatusMessage({ text: err.message || "Failed to update staff attendance", type: "error" });
+    } finally {
+      setStaffLoading(false);
+    }
+  };
 
   const syncPendingVisitStatus = async (visitLogId) => {
     if (!visitLogId) {
@@ -381,6 +469,16 @@ export default function SecurityGuardMainScreen({ onLogout }) {
           <Ionicons name="people" size={16} color={activeTab === "active" ? "#ffffff" : "#94a3b8"} />
           <Text style={[styles.tabButtonText, activeTab === "active" && styles.tabButtonTextActive]}>
             Inside ({activeVisitors.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.tabButton, activeTab === "staff" && styles.tabButtonActive]}
+          onPress={() => { setActiveTab("staff"); setStatusMessage({ text: "", type: "" }); fetchDailyStaff(); }}
+        >
+          <Ionicons name="id-card" size={16} color={activeTab === "staff" ? "#ffffff" : "#94a3b8"} />
+          <Text style={[styles.tabButtonText, activeTab === "staff" && styles.tabButtonTextActive]}>
+            Staff
           </Text>
         </TouchableOpacity>
       </View>
@@ -715,14 +813,101 @@ export default function SecurityGuardMainScreen({ onLogout }) {
             )}
           </View>
         )}
+
+        {/* TAB 4: Daily Staff & Helpers */}
+        {activeTab === "staff" && (
+          <View style={styles.card}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <Text style={styles.cardTitle}>Daily Staff & Helpers</Text>
+              <TouchableOpacity onPress={fetchDailyStaff}>
+                <Ionicons name="refresh" size={20} color="#4f46e5" />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              style={[styles.textInput, { marginBottom: 12 }]}
+              placeholder="Search staff by name, role, or phone..."
+              placeholderTextColor="#94a3b8"
+              value={staffSearch}
+              onChangeText={setStaffSearch}
+            />
+            {staffLoading && dailyStaff.length === 0 ? (
+              <ActivityIndicator size="small" color="#4f46e5" style={{ marginVertical: 20 }} />
+            ) : (
+              dailyStaff
+                .filter((s) => {
+                  const q = staffSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    (s.full_name || s.name || "").toLowerCase().includes(q) ||
+                    (s.category || s.role || "").toLowerCase().includes(q) ||
+                    (s.phone_number || s.phone || "").includes(q)
+                  );
+                })
+                .map((staff) => {
+                  const sid = staff.staff_id || staff.id;
+                  const liveEntry = liveStaffMap[sid];
+                  const isInside = Boolean(liveEntry);
+                  const visitingInfo = liveEntry?.remarks || liveEntry?.flats_visited;
+                  return (
+                    <View key={String(sid)} style={styles.visitorCard}>
+                      <View style={{ flex: 1 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                          <Text style={styles.visitorName}>{staff.full_name || staff.name}</Text>
+                          <View style={{
+                            paddingHorizontal: 6,
+                            paddingVertical: 2,
+                            borderRadius: 6,
+                            backgroundColor: isInside ? "#dcfce7" : "#f1f5f9",
+                          }}>
+                            <Text style={{ fontSize: 10, fontWeight: "700", color: isInside ? "#166534" : "#64748b" }}>
+                              {isInside ? "INSIDE" : "OUTSIDE"}
+                            </Text>
+                          </View>
+                        </View>
+                        <Text style={styles.visitorDetails}>
+                          {staff.role_category || staff.category || staff.role || "Helper"} {staff.phone_number || staff.phone ? `• ${staff.phone_number || staff.phone}` : ""}
+                        </Text>
+                        {isInside && visitingInfo ? (
+                          <Text style={{ fontSize: 12, color: "#34d399", marginTop: 3, fontWeight: "600" }}>
+                            {visitingInfo}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <TouchableOpacity
+                        style={[
+                          styles.checkoutButton,
+                          { backgroundColor: isInside ? "#ef4444" : "#10b981" },
+                        ]}
+                        onPress={() => handleStaffGateAction(staff, isInside)}
+                        disabled={staffLoading}
+                      >
+                        <Text style={styles.checkoutButtonText}>
+                          {isInside ? "Check Out" : "Check In"}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })
+            )}
+            {!staffLoading && dailyStaff.length === 0 && (
+              <Text style={{ color: "#64748b", textAlign: "center", paddingVertical: 20 }}>
+                No registered daily staff found.
+              </Text>
+            )}
+          </View>
+        )}
       </ScrollView>
 
       {/* Flat & Resident Picker Modal */}
       <Modal visible={isFlatModalOpen} animationType="slide">
         <SafeAreaView style={styles.modalContainer}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Select Destination Flat</Text>
-            <TouchableOpacity onPress={() => setIsFlatModalOpen(false)}>
+            <Text style={styles.modalTitle}>
+              {pendingCheckinStaff
+                ? `Select Flat for ${pendingCheckinStaff.full_name || pendingCheckinStaff.name}`
+                : "Select Destination Flat"}
+            </Text>
+            <TouchableOpacity onPress={() => { setPendingCheckinStaff(null); setIsFlatModalOpen(false); }}>
               <Ionicons name="close-circle" size={26} color="#94a3b8" />
             </TouchableOpacity>
           </View>
@@ -745,6 +930,13 @@ export default function SecurityGuardMainScreen({ onLogout }) {
               <TouchableOpacity
                 style={styles.flatRow}
                 onPress={() => {
+                  if (pendingCheckinStaff) {
+                    const staffToCheckIn = pendingCheckinStaff;
+                    setPendingCheckinStaff(null);
+                    setIsFlatModalOpen(false);
+                    performStaffGateAction(staffToCheckIn, false, item);
+                    return;
+                  }
                   // If changing flat, clear previously filled visitor details to avoid wrong flat association
                   if (selectedFlat?.flat_id !== item.flat_id) {
                     setVisitorName("");

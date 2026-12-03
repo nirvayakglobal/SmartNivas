@@ -123,6 +123,12 @@ def create_society_helpdesk_blueprint(
                 wing_filter=wing_filter,
                 search_query=search_query,
             )
+            if user_context.user_role == "RESIDENT" and user_context.flat_id:
+                tickets = [
+                    t for t in tickets
+                    if t.get("flat_id") == user_context.flat_id
+                    or t.get("resident_id") == user_context.user_id
+                ]
             return (
                 jsonify(
                     {"success": True, "tickets": tickets, "count": len(tickets)}
@@ -140,15 +146,25 @@ def create_society_helpdesk_blueprint(
         )
         payload = request.get_json() or {}
 
+        if not payload.get("wing_name"):
+            payload["wing_name"] = "Resident"
+        if not payload.get("flat_number"):
+            payload["flat_number"] = str(user_context.flat_id or "N/A")
+        if not payload.get("resident_name"):
+            payload["resident_name"] = user_context.full_name or "Resident"
+        if not payload.get("resident_phone"):
+            payload["resident_phone"] = user_context.phone_number or ""
+        if not payload.get("flat_id") and user_context.flat_id:
+            payload["flat_id"] = user_context.flat_id
+        if not payload.get("resident_id") and user_context.user_id:
+            payload["resident_id"] = user_context.user_id
+
         required_fields = [
             "category_id",
-            "wing_name",
-            "flat_number",
-            "resident_name",
             "title",
             "description",
         ]
-        missing_fields = [f for f in required_fields if f not in payload]
+        missing_fields = [f for f in required_fields if not payload.get(f)]
         if missing_fields:
             return (
                 jsonify(
