@@ -130,8 +130,9 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         });
         return;
       }
+      const displayName = staff.full_name || staff.staff_name || staff.name || "Staff";
       setStatusMessage({
-        text: `${staff.full_name || staff.name} ${isInside ? "checked out" : `checked in for ${targetFlat?.wing_name}-${targetFlat?.flat_number}`}.`,
+        text: `${displayName} ${isInside ? "checked out" : `checked in for ${targetFlat?.wing_name}-${targetFlat?.flat_number}`}.`,
         type: "success",
       });
       await fetchDailyStaff();

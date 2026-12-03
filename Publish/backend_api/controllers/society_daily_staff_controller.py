@@ -349,7 +349,7 @@ def create_society_daily_staff_blueprint(
     # Reports & Exports
     # ----------------------------------------------------
     @blueprint.route("/reports/attendance-log", methods=["GET"])
-    @require_admin_only
+    @require_any_member
     def get_attendance_report():
         user_context: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context

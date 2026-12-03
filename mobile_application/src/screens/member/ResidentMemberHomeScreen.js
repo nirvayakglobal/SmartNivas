@@ -38,6 +38,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const [submittingTicket, setSubmittingTicket] = useState(false);
   const [dailyStaff, setDailyStaff] = useState([]);
   const [liveStaffMap, setLiveStaffMap] = useState({});
+  const [staffAttendanceLogs, setStaffAttendanceLogs] = useState([]);
   const [staffName, setStaffName] = useState("");
   const [staffPhone, setStaffPhone] = useState("");
   const [staffCategory, setStaffCategory] = useState("Maid");
@@ -174,6 +175,13 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         setLiveStaffMap(map);
       } catch (e) {
         setLiveStaffMap({});
+      }
+      try {
+        const logsRes = await mobileApiRequest("/api/admin/staff/reports/attendance-log");
+        const rawLogs = logsRes?.ok ? (logsRes.data?.data ?? logsRes.data) : [];
+        setStaffAttendanceLogs(Array.isArray(rawLogs) ? rawLogs : []);
+      } catch (e) {
+        setStaffAttendanceLogs([]);
       }
     } catch (err) {
       Alert.alert("Staff Load Error", err.message || "Failed to load daily staff");
@@ -674,6 +682,30 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         {activeTab === "history" && (
           <View style={styles.historyListContainer}>
             <Text style={styles.formTitle}>Full Visit & Passcode History</Text>
+            {(staffAttendanceLogs.length > 0 ? staffAttendanceLogs : Object.values(liveStaffMap)).map((log, idx) => {
+              const isInside = !log.exit_timestamp;
+              const entryTime = log.entry_timestamp ? new Date(log.entry_timestamp) : null;
+              return (
+                <View key={`staff-hist-${log.log_id || log.staff_id || idx}`} style={styles.historyFullCard}>
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <Text style={styles.historyName}>{log.staff_name || log.full_name}</Text>
+                      <View style={[styles.entryTypePill, { backgroundColor: "#dcfce7" }]}>
+                        <Text style={[styles.entryTypePillText, { color: "#15803d" }]}>Daily Staff</Text>
+                      </View>
+                    </View>
+                    <Text style={styles.historyTime}>
+                      {log.role_category || "Helper"}
+                      {log.remarks ? ` • ${log.remarks}` : ""}
+                      {entryTime ? ` • ${entryTime.toLocaleDateString()} ${entryTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
+                    </Text>
+                  </View>
+                  <Text style={[styles.historyFullStatus, { color: isInside ? "#15803d" : "#64748b" }]}>
+                    {isInside ? "INSIDE" : "CHECKED OUT"}
+                  </Text>
+                </View>
+              );
+            })}
             {history.visits.map((item) => (
               <View key={item.visit_log_id} style={styles.historyFullCard}>
                 <View style={{ flex: 1 }}>
