@@ -464,11 +464,11 @@ export default function SecurityGuardMainScreen({ onLogout }) {
 
         <TouchableOpacity
           style={[styles.tabButton, activeTab === "active" && styles.tabButtonActive]}
-          onPress={() => { setActiveTab("active"); setStatusMessage({ text: "", type: "" }); fetchActiveVisitors(); }}
+          onPress={() => { setActiveTab("active"); setStatusMessage({ text: "", type: "" }); fetchActiveVisitors(); fetchDailyStaff(); }}
         >
           <Ionicons name="people" size={16} color={activeTab === "active" ? "#ffffff" : "#94a3b8"} />
           <Text style={[styles.tabButtonText, activeTab === "active" && styles.tabButtonTextActive]}>
-            Inside ({activeVisitors.length})
+            Inside ({activeVisitors.length + Object.keys(liveStaffMap).length})
           </Text>
         </TouchableOpacity>
 
@@ -760,16 +760,17 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         {activeTab === "active" && (
           <View style={styles.insideContainer}>
             <View style={styles.insideHeaderRow}>
-              <Text style={styles.insideHeading}>Active Visitors Inside Campus</Text>
-              <TouchableOpacity onPress={fetchActiveVisitors}>
+              <Text style={styles.insideHeading}>Active Visitors & Staff Inside</Text>
+              <TouchableOpacity onPress={() => { fetchActiveVisitors(); fetchDailyStaff(); }}>
                 <Ionicons name="refresh" size={18} color="#818cf8" />
               </TouchableOpacity>
             </View>
 
-            {activeVisitors.length === 0 ? (
-              <Text style={styles.emptyText}>No visitors currently inside.</Text>
+            {activeVisitors.length === 0 && Object.keys(liveStaffMap).length === 0 ? (
+              <Text style={styles.emptyText}>No visitors or staff currently inside.</Text>
             ) : (
-              activeVisitors.map((item) => (
+              <>
+                {activeVisitors.map((item) => (
                 <View key={item.visit_log_id} style={styles.visitorCard}>
                   {item.visitor_photo_url ? (
                     <Image source={{ uri: item.visitor_photo_url }} style={styles.visitorAvatar} />
@@ -809,7 +810,38 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                     <Text style={styles.checkoutButtonText}>Check Out</Text>
                   </TouchableOpacity>
                 </View>
-              ))
+                ))}
+
+                {Object.values(liveStaffMap).map((staffEntry) => (
+                  <View key={`staff-${staffEntry.staff_id}`} style={styles.visitorCard}>
+                    <View style={styles.visitorAvatarPlaceholder}>
+                      <Ionicons name="id-card" size={20} color="#34d399" />
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        <Text style={styles.visitorName}>{staffEntry.staff_name}</Text>
+                        <View style={[styles.entryTypeBadge, { backgroundColor: "#064e3b" }]}>
+                          <Text style={[styles.entryTypeBadgeText, { color: "#34d399" }]}>
+                            DAILY STAFF
+                          </Text>
+                        </View>
+                      </View>
+                      <Text style={styles.visitorFlat}>
+                        {staffEntry.remarks || staffEntry.flats_visited || staffEntry.entry_gate || "Inside Campus"}
+                      </Text>
+                      <Text style={styles.visitorDetails}>
+                        {staffEntry.role_category || "Helper"} {staffEntry.phone_number ? `• ${staffEntry.phone_number}` : ""}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      style={styles.checkoutButton}
+                      onPress={() => performStaffGateAction(staffEntry, true, null)}
+                    >
+                      <Text style={styles.checkoutButtonText}>Check Out</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </>
             )}
           </View>
         )}

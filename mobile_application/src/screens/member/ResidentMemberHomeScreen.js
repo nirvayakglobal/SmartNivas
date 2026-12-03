@@ -56,6 +56,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   useEffect(() => {
     fetchPendingVisitors();
     fetchHistory();
+    fetchMemberStaff();
   }, []);
 
   const fetchBills = async () => {
@@ -491,6 +492,32 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                   <Text style={styles.viewAllText}>View All</Text>
                 </TouchableOpacity>
               </View>
+
+              {Object.values(liveStaffMap).map((staffEntry) => (
+                <View key={`live-staff-${staffEntry.staff_id}`} style={styles.historyRow}>
+                  <View style={styles.historyLeft}>
+                    <View style={[styles.historyThumbPlaceholder, { backgroundColor: "#dcfce7" }]}>
+                      <Ionicons name="id-card" size={16} color="#15803d" />
+                    </View>
+                    <View style={{ marginLeft: 10, flex: 1 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        <Text style={styles.historyName}>{staffEntry.staff_name}</Text>
+                        <View style={[styles.entryTypePill, { backgroundColor: "#dcfce7" }]}>
+                          <Text style={[styles.entryTypePillText, { color: "#15803d" }]}>
+                            Daily Staff
+                          </Text>
+                        </View>
+                      </View>
+                      <Text style={styles.historyTime}>
+                        {staffEntry.role_category || "Helper"} {staffEntry.remarks ? `• ${staffEntry.remarks}` : ""}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: "#dcfce7" }]}>
+                    <Text style={[styles.statusBadgeText, { color: "#15803d" }]}>INSIDE</Text>
+                  </View>
+                </View>
+              ))}
 
               {history.visits && history.visits.length > 0 ? (
                 history.visits.slice(0, 5).map((visit) => (
