@@ -15,13 +15,19 @@ import {
   AppState,
   Platform,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import * as Notifications from "expo-notifications";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
+import { GUARD_LANGUAGES, getGuardTranslation } from "../../i18n";
+
+const GUARD_LANG_STORAGE_KEY = "smartnivas_guard_lang";
 
 export default function SecurityGuardMainScreen({ onLogout }) {
+  const [guardLang, setGuardLang] = useState("en");
+  const t = (key) => getGuardTranslation(guardLang, key);
   const [activeTab, setActiveTab] = useState("walkin"); // walkin | passcode | active | staff
   const [flats, setFlats] = useState([]);
   const [activeVisitors, setActiveVisitors] = useState([]);
@@ -55,10 +61,20 @@ export default function SecurityGuardMainScreen({ onLogout }) {
   const [lastLoggedVisit, setLastLoggedVisit] = useState(null);
 
   useEffect(() => {
+    AsyncStorage.getItem(GUARD_LANG_STORAGE_KEY).then((saved) => {
+      if (saved && ["en", "hi", "gu"].includes(saved)) {
+        setGuardLang(saved);
+      }
+    }).catch(() => {});
     fetchFlats();
     fetchActiveVisitors();
     fetchDailyStaff();
   }, []);
+
+  const handleChangeLanguage = (code) => {
+    setGuardLang(code);
+    AsyncStorage.setItem(GUARD_LANG_STORAGE_KEY, code).catch(() => {});
+  };
 
   const fetchDailyStaff = async () => {
     setStaffLoading(true);
@@ -287,12 +303,12 @@ export default function SecurityGuardMainScreen({ onLogout }) {
     }
   };
 
-  // Camera & Photo Picking with Expo Image Picker
+  // Camera capture with Expo Image Picker (camera-only, no gallery)
   const handleTakePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert("Camera Permission", "Camera access is needed to capture visitor photos.");
-      return;
+      Alert.alert(t("cameraPermissionTitle"), t("cameraPermissionMsg"));
+      return null;
     }
 
     const result = await ImagePicker.launchCameraAsync({
@@ -303,27 +319,26 @@ export default function SecurityGuardMainScreen({ onLogout }) {
     });
 
     if (!result.canceled && result.assets?.[0]?.base64) {
-      setPhotoBase64(`data:image/jpeg;base64,${result.assets[0].base64}`);
+      const captured = `data:image/jpeg;base64,${result.assets[0].base64}`;
+      setPhotoBase64(captured);
+      return captured;
     }
-  };
-
-  const handlePickPhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: false,
-      quality: 0.6,
-      base64: true,
-    });
-
-    if (!result.canceled && result.assets?.[0]?.base64) {
-      setPhotoBase64(`data:image/jpeg;base64,${result.assets[0].base64}`);
-    }
+    return null;
   };
 
   const handleWalkinSubmit = async () => {
     if (!selectedFlat || !visitorName.trim()) {
-      setStatusMessage({ text: "Please select a flat and enter visitor name.", type: "error" });
+      setStatusMessage({ text: t("selectFlatAndNameErr"), type: "error" });
       return;
+    }
+
+    let photoToSubmit = photoBase64;
+    if (!photoToSubmit && Platform.OS !== "web") {
+      photoToSubmit = await handleTakePhoto();
+      if (!photoToSubmit) {
+        setStatusMessage({ text: t("photoCancelledErr"), type: "error" });
+        return;
+      }
     }
 
     setLoading(true);
@@ -338,7 +353,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         visitor_category: visitorCategory,
         company_brand_name: companyBrand.trim() || undefined,
         vehicle_registration_number: vehicleReg.trim() || undefined,
-        visitor_photo_url: photoBase64,
+        visitor_photo_url: photoToSubmit,
       }),
     });
 
@@ -346,9 +361,9 @@ export default function SecurityGuardMainScreen({ onLogout }) {
 
     if (res.ok && res.data?.success) {
       setLastLoggedVisit(res.data.data);
-      setStatusMessage({ text: "Request sent to resident! Awaiting approval...", type: "info" });
+      setStatusMessage({ text: t("requestSentMsg"), type: "info" });
     } else {
-      setStatusMessage({ text: res.data?.message || "Failed to record entry.", type: "error" });
+      setStatusMessage({ text: res.data?.message || t("failedEntryErr"), type: "error" });
     }
   };
 
@@ -433,12 +448,35 @@ export default function SecurityGuardMainScreen({ onLogout }) {
           </View>
           <View>
             <Text style={styles.topBarHeading}>Smart Nivas Gate</Text>
-            <Text style={styles.topBarStatus}>GATE SECURITY ACTIVE</Text>
+            <Text style={styles.topBarStatus}>{t("portalTitle")}</Text>
           </View>
         </View>
-        <TouchableOpacity onPress={onLogout} style={styles.logoutButton}>
-          <Ionicons name="log-out-outline" size={20} color="#94a3b8" />
-        </TouchableOpacity>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ flexDirection: "row", backgroundColor: "#0f172a", borderRadius: 8, padding: 2, borderWidth: 1, borderColor: "#334155" }}>
+            {GUARD_LANGUAGES.map((lang) => {
+              const active = guardLang === lang.code;
+              return (
+                <TouchableOpacity
+                  key={lang.code}
+                  onPress={() => handleChangeLanguage(lang.code)}
+                  style={{
+                    paddingHorizontal: 7,
+                    paddingVertical: 4,
+                    borderRadius: 6,
+                    backgroundColor: active ? "#4f46e5" : "transparent",
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: active ? "#ffffff" : "#94a3b8" }}>
+                    {lang.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <TouchableOpacity onPress={onLogout} style={styles.logoutButton}>
+            <Ionicons name="log-out-outline" size={20} color="#94a3b8" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Tabs */}
@@ -449,7 +487,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         >
           <Ionicons name="person-add" size={16} color={activeTab === "walkin" ? "#ffffff" : "#94a3b8"} />
           <Text style={[styles.tabButtonText, activeTab === "walkin" && styles.tabButtonTextActive]}>
-            Walk-in
+            {t("tabWalkin")}
           </Text>
         </TouchableOpacity>
 
@@ -459,7 +497,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         >
           <Ionicons name="keypad" size={16} color={activeTab === "passcode" ? "#ffffff" : "#94a3b8"} />
           <Text style={[styles.tabButtonText, activeTab === "passcode" && styles.tabButtonTextActive]}>
-            Passcode
+            {t("tabPasscode")}
           </Text>
         </TouchableOpacity>
 
@@ -469,7 +507,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         >
           <Ionicons name="people" size={16} color={activeTab === "active" ? "#ffffff" : "#94a3b8"} />
           <Text style={[styles.tabButtonText, activeTab === "active" && styles.tabButtonTextActive]}>
-            Inside ({activeVisitors.length + Object.keys(liveStaffMap).length})
+            {t("tabInside")} ({activeVisitors.length + Object.keys(liveStaffMap).length})
           </Text>
         </TouchableOpacity>
 
@@ -479,7 +517,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         >
           <Ionicons name="id-card" size={16} color={activeTab === "staff" ? "#ffffff" : "#94a3b8"} />
           <Text style={[styles.tabButtonText, activeTab === "staff" && styles.tabButtonTextActive]}>
-            Staff
+            {t("tabStaff")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -518,16 +556,15 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         {/* TAB 1: Walk-In Form */}
         {activeTab === "walkin" && (
           <View style={styles.formContainer}>
-            {/* Photo Section */}
-            <Text style={styles.sectionLabel}>Visitor Photo</Text>
+            {/* Photo Section (Camera-only; auto-opens on submit if not yet captured) */}
             {photoBase64 ? (
               <View style={styles.photoPreviewCard}>
                 <Image source={{ uri: photoBase64 }} style={styles.photoPreviewImage} />
                 <View style={styles.photoInfoCol}>
-                  <Text style={styles.photoSuccessTag}>✓ Photo Ready</Text>
+                  <Text style={styles.photoSuccessTag}>✓ {t("photoReady")}</Text>
                   <TouchableOpacity onPress={handleTakePhoto} style={styles.retakeButton}>
                     <Ionicons name="camera" size={14} color="#6366f1" />
-                    <Text style={styles.retakeText}>Retake Photo</Text>
+                    <Text style={styles.retakeText}>{t("retakePhoto")}</Text>
                   </TouchableOpacity>
                 </View>
                 <TouchableOpacity onPress={() => setPhotoBase64(null)} style={styles.deletePhotoButton}>
@@ -535,20 +572,14 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                 </TouchableOpacity>
               </View>
             ) : (
-              <View style={styles.photoActionRow}>
-                <TouchableOpacity style={styles.photoButtonPrimary} onPress={handleTakePhoto}>
-                  <Ionicons name="camera" size={20} color="#6366f1" />
-                  <Text style={styles.photoButtonPrimaryText}>Open Camera</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.photoButtonSecondary} onPress={handlePickPhoto}>
-                  <Ionicons name="images-outline" size={20} color="#94a3b8" />
-                  <Text style={styles.photoButtonSecondaryText}>Choose Gallery</Text>
-                </TouchableOpacity>
+              <View style={{ backgroundColor: "#1e293b", borderRadius: 10, padding: 10, marginBottom: 12, flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: "#334155" }}>
+                <Ionicons name="camera-outline" size={18} color="#818cf8" />
+                <Text style={{ color: "#94a3b8", fontSize: 12, flex: 1 }}>{t("photoAutoHint")}</Text>
               </View>
             )}
 
             {/* Flat Selector Button */}
-            <Text style={styles.sectionLabel}>Destination Flat & Resident</Text>
+            <Text style={styles.sectionLabel}>{t("destinationFlat")}</Text>
             <TouchableOpacity
               style={[styles.flatSelectorButton, selectedFlat && styles.flatSelectorButtonSelected]}
               onPress={() => { setSearchQuery(""); setIsFlatModalOpen(true); }}
@@ -559,7 +590,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                     <Text style={styles.selectedWingText}>{selectedFlat.wing_name}-{selectedFlat.flat_number}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.selectedResidentName}>{selectedFlat.resident_name || "Vacant Flat"}</Text>
+                    <Text style={styles.selectedResidentName}>{selectedFlat.resident_name || t("vacantFlat")}</Text>
                     {selectedFlat.resident_phone ? (
                       <Text style={styles.selectedResidentPhone}>📞 {selectedFlat.resident_phone}</Text>
                     ) : null}
@@ -568,7 +599,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
               ) : (
                 <View style={styles.flatSelectorPlaceholder}>
                   <Ionicons name="search" size={16} color="#94a3b8" />
-                  <Text style={styles.flatSelectorPlaceholderText}>Tap to search flat or resident...</Text>
+                  <Text style={styles.flatSelectorPlaceholderText}>{t("tapToSearchFlat")}</Text>
                 </View>
               )}
               <Ionicons name="chevron-down" size={18} color="#94a3b8" />
@@ -579,7 +610,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
               <View style={styles.pastVisitorsSection}>
                 <View style={styles.pastVisitorsHeader}>
                   <Ionicons name="flash" size={14} color="#f59e0b" />
-                  <Text style={styles.pastVisitorsTitle}>Frequent Visitors for {selectedFlat.wing_name}-{selectedFlat.flat_number} (1-Tap AutoFill):</Text>
+                  <Text style={styles.pastVisitorsTitle}>{t("frequentVisitors")} ({selectedFlat.wing_name}-{selectedFlat.flat_number}):</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pastChipsRow}>
                   {flatPastVisitors.map((pv, idx) => (
@@ -607,10 +638,10 @@ export default function SecurityGuardMainScreen({ onLogout }) {
             )}
 
             {/* Visitor Name */}
-            <Text style={styles.sectionLabel}>Visitor Full Name</Text>
+            <Text style={styles.sectionLabel}>{t("visitorFullName")}</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="e.g. Ramesh Patel"
+              placeholder={t("visitorNamePlaceholder")}
               placeholderTextColor="#64748b"
               value={visitorName}
               onChangeText={setVisitorName}
@@ -619,10 +650,10 @@ export default function SecurityGuardMainScreen({ onLogout }) {
             {/* Phone & Category */}
             <View style={styles.twoColRow}>
               <View style={{ flex: 1, marginRight: 8 }}>
-                <Text style={styles.sectionLabel}>Phone Number</Text>
+                <Text style={styles.sectionLabel}>{t("phoneNumber")}</Text>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="10-digit number"
+                  placeholder={t("phonePlaceholder")}
                   placeholderTextColor="#64748b"
                   keyboardType="phone-pad"
                   value={visitorPhone}
@@ -631,16 +662,21 @@ export default function SecurityGuardMainScreen({ onLogout }) {
               </View>
 
               <View style={{ flex: 1, marginLeft: 8 }}>
-                <Text style={styles.sectionLabel}>Category</Text>
+                <Text style={styles.sectionLabel}>{t("category")}</Text>
                 <View style={styles.categoryPickerRow}>
-                  {["GUEST", "DELIVERY", "CAB", "SERVICE"].map((cat) => (
+                  {[
+                    { code: "GUEST", key: "catGuest" },
+                    { code: "DELIVERY", key: "catDelivery" },
+                    { code: "CAB", key: "catCab" },
+                    { code: "SERVICE", key: "catService" },
+                  ].map((cat) => (
                     <TouchableOpacity
-                      key={cat}
-                      style={[styles.catChip, visitorCategory === cat && styles.catChipActive]}
-                      onPress={() => setVisitorCategory(cat)}
+                      key={cat.code}
+                      style={[styles.catChip, visitorCategory === cat.code && styles.catChipActive]}
+                      onPress={() => setVisitorCategory(cat.code)}
                     >
-                      <Text style={[styles.catChipText, visitorCategory === cat && styles.catChipTextActive]}>
-                        {cat}
+                      <Text style={[styles.catChipText, visitorCategory === cat.code && styles.catChipTextActive]}>
+                        {t(cat.key)}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -650,10 +686,10 @@ export default function SecurityGuardMainScreen({ onLogout }) {
 
             {visitorCategory === "DELIVERY" && (
               <View style={{ marginTop: 10 }}>
-                <Text style={styles.sectionLabel}>Delivery Company / App</Text>
+                <Text style={styles.sectionLabel}>{t("deliveryCompany")}</Text>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="e.g. Zomato, Swiggy, Amazon"
+                  placeholder={t("deliveryPlaceholder")}
                   placeholderTextColor="#64748b"
                   value={companyBrand}
                   onChangeText={setCompanyBrand}
@@ -662,10 +698,10 @@ export default function SecurityGuardMainScreen({ onLogout }) {
             )}
 
             {/* Vehicle Number */}
-            <Text style={styles.sectionLabel}>Vehicle Number (Optional)</Text>
+            <Text style={styles.sectionLabel}>{t("vehicleNumber")}</Text>
             <TextInput
               style={[styles.textInput, { textTransform: "uppercase" }]}
-              placeholder="e.g. GJ01AB1234"
+              placeholder={t("vehiclePlaceholder")}
               placeholderTextColor="#64748b"
               autoCapitalize="characters"
               value={vehicleReg}
@@ -682,7 +718,10 @@ export default function SecurityGuardMainScreen({ onLogout }) {
               {loading ? (
                 <ActivityIndicator color="#ffffff" />
               ) : (
-                <Text style={styles.submitButtonText}>Notify Resident & Request Entry</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Ionicons name="camera" size={18} color="#ffffff" />
+                  <Text style={styles.submitButtonText}>{t("notifyResidentBtn")}</Text>
+                </View>
               )}
             </TouchableOpacity>
           </View>
@@ -761,14 +800,14 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         {activeTab === "active" && (
           <View style={styles.insideContainer}>
             <View style={styles.insideHeaderRow}>
-              <Text style={styles.insideHeading}>Active Visitors & Staff Inside</Text>
+              <Text style={styles.insideHeading}>{t("insideHeading")}</Text>
               <TouchableOpacity onPress={() => { fetchActiveVisitors(); fetchDailyStaff(); }}>
                 <Ionicons name="refresh" size={18} color="#818cf8" />
               </TouchableOpacity>
             </View>
 
             {activeVisitors.length === 0 && Object.keys(liveStaffMap).length === 0 ? (
-              <Text style={styles.emptyText}>No visitors or staff currently inside.</Text>
+              <Text style={styles.emptyText}>{t("noInside")}</Text>
             ) : (
               <>
                 {activeVisitors.map((item) => (
@@ -808,7 +847,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                     </Text>
                   </View>
                   <TouchableOpacity style={styles.checkoutButton} onPress={() => handleCheckout(item.visit_log_id)}>
-                    <Text style={styles.checkoutButtonText}>Check Out</Text>
+                    <Text style={styles.checkoutButtonText}>{t("checkOut")}</Text>
                   </TouchableOpacity>
                 </View>
                 ))}
@@ -823,7 +862,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                         <Text style={styles.visitorName}>{staffEntry.staff_name}</Text>
                         <View style={[styles.entryTypeBadge, { backgroundColor: "#064e3b" }]}>
                           <Text style={[styles.entryTypeBadgeText, { color: "#34d399" }]}>
-                            DAILY STAFF
+                            {t("dailyStaffBadge")}
                           </Text>
                         </View>
                       </View>
@@ -838,7 +877,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                       style={styles.checkoutButton}
                       onPress={() => performStaffGateAction(staffEntry, true, null)}
                     >
-                      <Text style={styles.checkoutButtonText}>Check Out</Text>
+                      <Text style={styles.checkoutButtonText}>{t("checkOut")}</Text>
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -851,14 +890,14 @@ export default function SecurityGuardMainScreen({ onLogout }) {
         {activeTab === "staff" && (
           <View style={styles.card}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <Text style={styles.cardTitle}>Daily Staff & Helpers</Text>
+              <Text style={styles.cardTitle}>{t("dailyStaffTitle")}</Text>
               <TouchableOpacity onPress={fetchDailyStaff}>
                 <Ionicons name="refresh" size={20} color="#4f46e5" />
               </TouchableOpacity>
             </View>
             <TextInput
               style={[styles.textInput, { marginBottom: 12 }]}
-              placeholder="Search staff by name, role, or phone..."
+              placeholder={t("searchStaffPlaceholder")}
               placeholderTextColor="#94a3b8"
               value={staffSearch}
               onChangeText={setStaffSearch}
@@ -893,7 +932,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                             backgroundColor: isInside ? "#dcfce7" : "#f1f5f9",
                           }}>
                             <Text style={{ fontSize: 10, fontWeight: "700", color: isInside ? "#166534" : "#64748b" }}>
-                              {isInside ? "INSIDE" : "OUTSIDE"}
+                              {isInside ? t("insideBadge") : t("outsideBadge")}
                             </Text>
                           </View>
                         </View>
@@ -915,7 +954,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                         disabled={staffLoading}
                       >
                         <Text style={styles.checkoutButtonText}>
-                          {isInside ? "Check Out" : "Check In"}
+                          {isInside ? t("checkOut") : t("checkIn")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -937,8 +976,8 @@ export default function SecurityGuardMainScreen({ onLogout }) {
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
               {pendingCheckinStaff
-                ? `Select Flat for ${pendingCheckinStaff.full_name || pendingCheckinStaff.name}`
-                : "Select Destination Flat"}
+                ? `${t("selectFlatForStaff")} ${pendingCheckinStaff.full_name || pendingCheckinStaff.name}`
+                : t("selectFlatModalTitle")}
             </Text>
             <TouchableOpacity onPress={() => { setPendingCheckinStaff(null); setIsFlatModalOpen(false); }}>
               <Ionicons name="close-circle" size={26} color="#94a3b8" />
@@ -949,7 +988,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
             <Ionicons name="search" size={18} color="#94a3b8" style={{ marginRight: 8 }} />
             <TextInput
               style={styles.searchTextInput}
-              placeholder="Search flat number or resident..."
+              placeholder={t("searchFlatPlaceholder")}
               placeholderTextColor="#94a3b8"
               value={searchQuery}
               onChangeText={setSearchQuery}
