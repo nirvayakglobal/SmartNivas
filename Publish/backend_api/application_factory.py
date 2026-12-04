@@ -21,6 +21,7 @@ from backend_api.environment_configuration import (
     global_application_configuration,
     ApplicationEnvironmentConfiguration,
 )
+from backend_api.services.file_storage_service import resolve_uploads_root_directory
 from backend_api.controllers.authentication_controller import (
     create_authentication_blueprint,
 )
@@ -256,6 +257,12 @@ def create_smart_nivas_flask_application(
                 return send_from_directory(mobile_assets_directory, asset_filename)
 
         return jsonify({"error": f"Asset '{asset_filename}' not found."}), 404
+
+    # Uploaded society documents & images (/uploads/Society_<id>/<category>/<filename>)
+    @flask_application.route("/uploads/<path:upload_subpath>")
+    def serve_uploaded_society_file(upload_subpath: str):
+        uploads_root: str = resolve_uploads_root_directory()
+        return send_from_directory(uploads_root, upload_subpath)
 
     # PWA Manifests and Service Worker routes
     @flask_application.route("/manifest-security-guard.json")

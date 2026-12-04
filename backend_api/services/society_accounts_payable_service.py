@@ -12,6 +12,7 @@ from backend_api.database.mysql_connection_pool_manager import (
 from backend_api.repositories.society_accounts_payable_repository import (
     SocietyAccountsPayableRepository,
 )
+from backend_api.services.file_storage_service import save_data_url_or_keep_url
 
 class SocietyAccountsPayableService:
     """Orchestrates business operations for Accounts Payable and Expense Accounting."""
@@ -250,6 +251,12 @@ class SocietyAccountsPayableService:
     ) -> Dict[str, Any]:
         with global_database_connection_manager.database_transaction_scope() as database_cursor:
             payable_repository = SocietyAccountsPayableRepository(database_cursor)
+            stored_contract_url = save_data_url_or_keep_url(
+                value=contract_document_url,
+                society_id=society_id,
+                category="expenses",
+                filename_prefix="amc",
+            )
             created_amc_id = payable_repository.create_amc_contract(
                 society_id=society_id,
                 vendor_id=vendor_id,
@@ -259,7 +266,7 @@ class SocietyAccountsPayableService:
                 end_date=end_date,
                 contract_value_inr=float(contract_value_inr),
                 billing_frequency=billing_frequency,
-                contract_document_url=contract_document_url,
+                contract_document_url=stored_contract_url,
                 notes=notes
             )
             return {
@@ -285,6 +292,12 @@ class SocietyAccountsPayableService:
     ) -> Dict[str, Any]:
         with global_database_connection_manager.database_transaction_scope() as database_cursor:
             payable_repository = SocietyAccountsPayableRepository(database_cursor)
+            stored_contract_url = save_data_url_or_keep_url(
+                value=contract_document_url,
+                society_id=society_id,
+                category="expenses",
+                filename_prefix="amc",
+            )
             payable_repository.update_amc_contract(
                 amc_id=amc_id,
                 society_id=society_id,
@@ -295,7 +308,7 @@ class SocietyAccountsPayableService:
                 end_date=end_date,
                 contract_value_inr=float(contract_value_inr),
                 billing_frequency=billing_frequency,
-                contract_document_url=contract_document_url,
+                contract_document_url=stored_contract_url,
                 notes=notes,
                 status=status
             )
@@ -362,6 +375,14 @@ class SocietyAccountsPayableService:
                 voucher_date=voucher_date
             )
 
+            stored_invoice_url = save_data_url_or_keep_url(
+                value=invoice_attachment_url,
+                society_id=society_id,
+                category="expenses",
+                filename_prefix=f"voucher_{next_voucher_number}",
+                original_filename=invoice_attachment_filename,
+            )
+
             created_voucher_id = payable_repository.create_expense_voucher(
                 society_id=society_id,
                 voucher_number=next_voucher_number,
@@ -377,7 +398,7 @@ class SocietyAccountsPayableService:
                 payment_reference_number=payment_reference_number.strip() if payment_reference_number else None,
                 payment_date=payment_date,
                 invoice_bill_number=invoice_bill_number.strip() if invoice_bill_number else None,
-                invoice_attachment_url=invoice_attachment_url,
+                invoice_attachment_url=stored_invoice_url,
                 invoice_attachment_filename=invoice_attachment_filename,
                 payment_status=payment_status,
                 remarks=remarks.strip() if remarks else None,

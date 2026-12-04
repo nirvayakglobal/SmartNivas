@@ -18,6 +18,7 @@ from backend_api.database.mysql_connection_pool_manager import (
 from backend_api.middlewares.jwt_authentication_middleware import (
     generate_jwt_access_token,
 )
+from backend_api.services.committee_rbac_service import CommitteeRbacService
 
 
 class AuthenticationAndBootstrapService:
@@ -30,12 +31,17 @@ class AuthenticationAndBootstrapService:
         self,
         society_topology_repository: SocietyTopologyAndUserRepository,
         database_connection_manager: MySQLConnectionPoolManager = global_database_connection_manager,
+        committee_rbac_service: Optional[CommitteeRbacService] = None,
     ) -> None:
         self._society_topology_repository: SocietyTopologyAndUserRepository = (
             society_topology_repository
         )
         self._database_connection_manager: MySQLConnectionPoolManager = (
             database_connection_manager
+        )
+        self._committee_rbac_service: CommitteeRbacService = (
+            committee_rbac_service
+            or CommitteeRbacService(database_connection_manager=database_connection_manager)
         )
 
     def authenticate_user_credentials(
@@ -121,6 +127,15 @@ class AuthenticationAndBootstrapService:
                         None,
                     )
 
+            committee_access_profile: Dict[str, Any] = (
+                self._committee_rbac_service.resolve_user_access_profile_with_cursor(
+                    database_cursor=database_cursor,
+                    user_id=authenticated_user_record["user_id"],
+                    society_id=authenticated_user_record["society_id"],
+                    user_role=authenticated_user_record["user_role"],
+                )
+            )
+
         # Generate JWT access token
         jwt_access_token: str = generate_jwt_access_token(
             user_id=authenticated_user_record["user_id"],
@@ -141,6 +156,14 @@ class AuthenticationAndBootstrapService:
                 "user_role": authenticated_user_record["user_role"],
                 "society_id": authenticated_user_record["society_id"],
                 "flat_id": authenticated_user_record["flat_id"],
+                "is_committee_member": committee_access_profile["is_committee_member"],
+                "is_admin_role": committee_access_profile["is_admin_role"],
+                "portfolio_title": committee_access_profile["portfolio_title"],
+                "role_id": committee_access_profile["role_id"],
+                "role_name": committee_access_profile["role_name"],
+                "role_code": committee_access_profile["role_code"],
+                "web_permissions": committee_access_profile["web_permissions"],
+                "mobile_permissions": committee_access_profile["mobile_permissions"],
             },
             "society": society_details,
         }

@@ -23,6 +23,7 @@ from backend_api.database.mysql_connection_pool_manager import (
     MySQLConnectionPoolManager,
     global_database_connection_manager,
 )
+from backend_api.services.file_storage_service import save_data_url_or_keep_url
 
 
 class SocietyAdministrationService:
@@ -662,6 +663,14 @@ class SocietyAdministrationService:
             if not existing_user or existing_user["society_id"] != society_id:
                 raise ValueError("Target resident not found in this society.")
 
+            stored_file_url = save_data_url_or_keep_url(
+                value=file_path_or_url,
+                society_id=society_id,
+                category="residents",
+                filename_prefix=f"res_{user_id}_{normalized_doc_type.lower()}",
+                original_filename=cleaned_file_name,
+            ) or file_path_or_url
+
             new_doc_id = self._topology_repository.insert_resident_document(
                 database_cursor=database_cursor,
                 society_id=society_id,
@@ -669,7 +678,7 @@ class SocietyAdministrationService:
                 document_type=normalized_doc_type,
                 document_title=cleaned_title,
                 file_name=cleaned_file_name,
-                file_path_or_url=file_path_or_url,
+                file_path_or_url=stored_file_url,
                 file_size_bytes=file_size_bytes,
                 uploaded_by_user_id=uploaded_by_user_id,
             )
@@ -854,9 +863,43 @@ class SocietyAdministrationService:
         admin_user_id: int,
         notice_title: str,
         notice_body_content: str,
+        attachments: Optional[List[Dict[str, Any]]] = None,
     ) -> Tuple[bool, str, Optional[int]]:
         if not notice_title.strip() or not notice_body_content.strip():
             return False, "Notice title and content cannot be blank.", None
+
+        allowed_extensions = (".pdf", ".jpg", ".jpeg", ".png")
+        allowed_mime_types = {"application/pdf", "image/jpeg", "image/jpg", "image/png"}
+        validated_attachments: List[Dict[str, Any]] = []
+
+        for attachment in attachments or []:
+            if not isinstance(attachment, dict):
+                return False, "Invalid attachment format.", None
+            file_name = str(attachment.get("file_name") or "").strip()
+            file_path_or_url = str(attachment.get("file_path_or_url") or "").strip()
+            file_mime_type = str(attachment.get("file_mime_type") or "").strip().lower() or None
+            file_size_bytes = attachment.get("file_size_bytes")
+
+            if not file_name or not file_path_or_url:
+                return False, "Each attachment must include 'file_name' and 'file_path_or_url'.", None
+
+            has_valid_extension = file_name.lower().endswith(allowed_extensions)
+            has_valid_mime = file_mime_type in allowed_mime_types if file_mime_type else False
+            if not (has_valid_extension or has_valid_mime):
+                return (
+                    False,
+                    f"Unsupported attachment '{file_name}'. Only PDF, JPEG, and PNG files are allowed.",
+                    None,
+                )
+
+            validated_attachments.append(
+                {
+                    "file_name": file_name[:255],
+                    "file_mime_type": file_mime_type,
+                    "file_path_or_url": file_path_or_url,
+                    "file_size_bytes": int(file_size_bytes) if file_size_bytes is not None else None,
+                }
+            )
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
             new_notice_id: int = self._topology_repository.insert_notice(
@@ -866,6 +909,23 @@ class SocietyAdministrationService:
                 notice_body_content=notice_body_content.strip(),
                 published_by_admin_user_id=admin_user_id,
             )
+            for attachment_item in validated_attachments:
+                stored_attachment_url = save_data_url_or_keep_url(
+                    value=attachment_item["file_path_or_url"],
+                    society_id=society_id,
+                    category="notices",
+                    filename_prefix="notice",
+                    original_filename=attachment_item["file_name"],
+                ) or attachment_item["file_path_or_url"]
+                self._topology_repository.insert_notice_attachment(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    notice_id=new_notice_id,
+                    file_name=attachment_item["file_name"],
+                    file_mime_type=attachment_item["file_mime_type"],
+                    file_path_or_url=stored_attachment_url,
+                    file_size_bytes=attachment_item["file_size_bytes"],
+                )
             return True, "Digital notice published successfully.", new_notice_id
 
     def retrieve_society_dashboard_metrics(
@@ -1081,7 +1141,18 @@ class SocietyAdministrationService:
                 )
 
             # 4. Attach Sale Deed / Registered Index-II Document
-            if sale_deed_document_url:
+            stored_sale_deed_url = (
+                save_data_url_or_keep_url(
+                    value=sale_deed_document_url,
+                    society_id=society_id,
+                    category="residents",
+                    filename_prefix=f"sale_deed_flat_{flat_id}",
+                    original_filename=sale_deed_document_filename,
+                )
+                if sale_deed_document_url
+                else None
+            )
+            if stored_sale_deed_url:
                 self._topology_repository.insert_resident_document(
                     database_cursor=database_cursor,
                     society_id=society_id,
@@ -1089,7 +1160,7 @@ class SocietyAdministrationService:
                     document_type="SALE_DEED",
                     document_title="Registered Sale Deed / Transfer Agreement",
                     file_name=sale_deed_document_filename or "sale_deed_transfer.pdf",
-                    file_path_or_url=sale_deed_document_url,
+                    file_path_or_url=stored_sale_deed_url,
                     file_size_bytes=None,
                 )
 
@@ -1105,7 +1176,7 @@ class SocietyAdministrationService:
                 new_owner_name=cleaned_owner_name,
                 new_owner_phone=cleaned_owner_phone,
                 transfer_sale_date=transfer_sale_date,
-                sale_deed_document_url=sale_deed_document_url,
+                sale_deed_document_url=stored_sale_deed_url,
                 sale_deed_document_filename=sale_deed_document_filename,
                 transfer_remarks=transfer_remarks,
                 transfer_fee_inr=float(transfer_fee_inr or 0.0),

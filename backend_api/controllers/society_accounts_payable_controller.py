@@ -19,7 +19,10 @@ from backend_api.middlewares.tenant_privacy_and_entitlement_middleware import (
 
 def create_society_accounts_payable_blueprint() -> Blueprint:
     accounts_payable_blueprint = Blueprint("society_accounts_payable", __name__)
-    require_admin = require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    require_admin = require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN"],
+        required_permission="accounts_payable",
+    )
 
     # =========================================================================
     # 1. CHART OF ACCOUNTS (EXPENSE HEADS)

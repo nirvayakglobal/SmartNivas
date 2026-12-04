@@ -490,6 +490,7 @@ def create_society_admin_portal_blueprint(
 
         notice_title = request_payload.get("notice_title")
         notice_body_content = request_payload.get("notice_body_content")
+        attachments = request_payload.get("attachments") or []
 
         if not notice_title or not notice_body_content:
             return (
@@ -502,12 +503,24 @@ def create_society_admin_portal_blueprint(
                 400,
             )
 
+        if not isinstance(attachments, list):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "'attachments' must be a list of documents.",
+                    }
+                ),
+                400,
+            )
+
         is_successful, response_message, new_notice_id = (
             admin_service.publish_society_notice(
                 society_id=authenticated_user.society_id,  # type: ignore
                 admin_user_id=authenticated_user.user_id,
                 notice_title=str(notice_title),
                 notice_body_content=str(notice_body_content),
+                attachments=attachments,
             )
         )
 

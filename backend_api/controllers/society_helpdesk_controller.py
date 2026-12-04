@@ -24,7 +24,10 @@ def create_society_helpdesk_blueprint(
     if helpdesk_service is None:
         helpdesk_service = SocietyHelpdeskService()
 
-    require_admin = require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    require_admin = require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN"],
+        required_permission="helpdesk",
+    )
 
     # -------------------------------------------------------------------------
     # Categories & SLA Configuration Endpoints

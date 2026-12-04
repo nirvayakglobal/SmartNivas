@@ -21,6 +21,8 @@ from backend_api.middlewares.jwt_authentication_middleware import (
     require_jwt_authentication,
     AuthenticatedUserContext,
 )
+from backend_api.database.mysql_connection_pool_manager import database_read_scope
+from backend_api.services.committee_rbac_service import CommitteeRbacService
 
 
 def create_authentication_blueprint(
@@ -178,17 +180,30 @@ def create_authentication_blueprint(
     def handle_get_current_authenticated_user():
         """
         Endpoint: GET /api/auth/me
-        Returns current token subject claims.
+        Returns current token subject claims plus live committee RBAC permissions.
         """
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
+        rbac_service = CommitteeRbacService()
+        with database_read_scope() as database_cursor:
+            committee_access_profile = (
+                rbac_service.resolve_user_access_profile_with_cursor(
+                    database_cursor=database_cursor,
+                    user_id=authenticated_user.user_id,
+                    society_id=authenticated_user.society_id,
+                    user_role=authenticated_user.user_role,
+                )
+            )
+        user_payload = authenticated_user.to_dictionary()
+        user_payload.update(committee_access_profile)
+
         return (
             jsonify(
                 {
                     "success": True,
                     "data": {
-                        "user": authenticated_user.to_dictionary(),
+                        "user": user_payload,
                     },
                 }
             ),

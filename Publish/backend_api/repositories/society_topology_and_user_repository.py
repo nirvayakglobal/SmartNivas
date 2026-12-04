@@ -966,7 +966,31 @@ class SocietyTopologyAndUserRepository:
             "ORDER BY n.created_at DESC"
         )
         database_cursor.execute(select_notices_query, (society_id,))
-        return database_cursor.fetchall()
+        notices_list: List[Dict[str, Any]] = database_cursor.fetchall()
+
+        if not notices_list:
+            return notices_list
+
+        select_attachments_query: str = (
+            "SELECT attachment_id, society_id, notice_id, file_name, file_mime_type, "
+            "file_path_or_url, file_size_bytes, created_at "
+            "FROM notice_attachments "
+            "WHERE society_id = %s "
+            "ORDER BY attachment_id ASC"
+        )
+        database_cursor.execute(select_attachments_query, (society_id,))
+        attachments_rows: List[Dict[str, Any]] = database_cursor.fetchall()
+
+        attachments_by_notice_id: Dict[int, List[Dict[str, Any]]] = {}
+        for row in attachments_rows:
+            attachments_by_notice_id.setdefault(row["notice_id"], []).append(row)
+
+        for notice_item in notices_list:
+            notice_item["attachments"] = attachments_by_notice_id.get(
+                notice_item["notice_id"], []
+            )
+
+        return notices_list
 
     def insert_notice(
         self,
@@ -988,6 +1012,34 @@ class SocietyTopologyAndUserRepository:
                 notice_title,
                 notice_body_content,
                 published_by_admin_user_id,
+            ),
+        )
+        return database_cursor.lastrowid
+
+    def insert_notice_attachment(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        notice_id: int,
+        file_name: str,
+        file_mime_type: Optional[str],
+        file_path_or_url: str,
+        file_size_bytes: Optional[int] = None,
+    ) -> int:
+        insert_attachment_query: str = (
+            "INSERT INTO notice_attachments ("
+            "society_id, notice_id, file_name, file_mime_type, file_path_or_url, file_size_bytes"
+            ") VALUES (%s, %s, %s, %s, %s, %s)"
+        )
+        database_cursor.execute(
+            insert_attachment_query,
+            (
+                society_id,
+                notice_id,
+                file_name,
+                file_mime_type,
+                file_path_or_url,
+                file_size_bytes,
             ),
         )
         return database_cursor.lastrowid

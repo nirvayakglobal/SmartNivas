@@ -52,10 +52,30 @@ export function UnifiedPortalLoginPage({
       const result = await response.json();
 
       if (result.success && result.data?.access_token) {
+        const authenticatedUser = result.data.user;
+        const userRole = authenticatedUser?.user_role;
+        const webPermissions = authenticatedUser?.web_permissions || [];
+        const hasAdminPortalAccess =
+          userRole === "SOCIETY_ADMIN" ||
+          (Boolean(authenticatedUser?.is_committee_member) &&
+            (Boolean(authenticatedUser?.is_admin_role) || webPermissions.length > 0));
+
+        if (
+          targetRedirect &&
+          targetRedirect.startsWith("/Society/Admin") &&
+          userRole !== "SUPER_ADMIN" &&
+          !hasAdminPortalAccess
+        ) {
+          setErrorMessage(
+            "Your account does not have Society Admin Portal access. Please use the Smart Nivas Mobile App."
+          );
+          return;
+        }
+
         localStorage.setItem("smart_nivas_auth_token", result.data.access_token);
         localStorage.setItem(
           "smart_nivas_user_profile",
-          JSON.stringify(result.data.user)
+          JSON.stringify(authenticatedUser)
         );
         if (result.data.society) {
           localStorage.setItem(
@@ -64,11 +84,29 @@ export function UnifiedPortalLoginPage({
           );
         }
 
-        const userRole = result.data.user?.user_role;
         if (userRole === "SUPER_ADMIN") {
           navigationController("/CRM/leads");
-        } else {
+        } else if (userRole === "SOCIETY_ADMIN" || authenticatedUser?.is_admin_role) {
           navigationController(targetRedirect || "/Society/Admin/dashboard");
+        } else {
+          const permissionRouteMap = {
+            dashboard: "/Society/Admin/dashboard",
+            residents: "/Society/Admin/residents",
+            gates: "/Society/Admin/gates",
+            visitor_logs: "/Society/Admin/visitor-logs",
+            billing: "/Society/Admin/billing",
+            accounts_payable: "/Society/Admin/accounts-payable",
+            reports: "/Society/Admin/reports",
+            helpdesk: "/Society/Admin/helpdesk",
+            staff: "/Society/Admin/staff",
+            notices: "/Society/Admin/notices",
+            committee_roles: "/Society/Admin/committee-roles",
+          };
+          const firstPermittedPath =
+            webPermissions
+              .map((permissionKey) => permissionRouteMap[permissionKey])
+              .find(Boolean) || "/Society/Admin/dashboard";
+          navigationController(firstPermittedPath);
         }
       } else {
         setErrorMessage(result.message || "Invalid credentials.");

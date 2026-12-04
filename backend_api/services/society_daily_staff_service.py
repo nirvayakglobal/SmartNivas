@@ -13,6 +13,7 @@ import datetime
 import io
 import csv
 from backend_api.repositories.society_daily_staff_repository import SocietyDailyStaffRepository
+from backend_api.services.file_storage_service import save_data_url_or_keep_url
 
 
 class SocietyDailyStaffService:
@@ -79,6 +80,7 @@ class SocietyDailyStaffService:
         if requested_status == "Active":
             self._assert_kyc_compliance(config, is_id_verified, police_status)
 
+        self._persist_staff_documents(society_id, payload)
         payload["society_id"] = society_id
         staff_id = self.repository.create_staff(payload)
         return self.repository.get_staff_by_id(society_id, staff_id)
@@ -96,8 +98,25 @@ class SocietyDailyStaffService:
             police_status = payload.get("police_verification_status", existing["police_verification_status"])
             self._assert_kyc_compliance(config, is_id_verified, police_status)
 
+        self._persist_staff_documents(society_id, payload)
         self.repository.update_staff(society_id, staff_id, payload)
         return self.repository.get_staff_by_id(society_id, staff_id)
+
+    @staticmethod
+    def _persist_staff_documents(society_id: str, payload: Dict[str, Any]) -> None:
+        field_prefix_map = {
+            "photo_url": "staff_photo",
+            "id_proof_document_url": "staff_id",
+            "police_verification_doc_url": "staff_police",
+        }
+        for field_name, prefix in field_prefix_map.items():
+            if field_name in payload and payload[field_name]:
+                payload[field_name] = save_data_url_or_keep_url(
+                    value=payload[field_name],
+                    society_id=society_id,
+                    category="staff",
+                    filename_prefix=prefix,
+                )
 
     def _assert_kyc_compliance(self, config: Dict[str, Any], is_id_verified: bool, police_status: str):
         if config["enforce_mandatory_id_proof"] and not is_id_verified:

@@ -22,10 +22,12 @@ def create_society_daily_staff_blueprint(
         staff_service = SocietyDailyStaffService()
 
     require_admin_or_guard = require_society_permission(
-        allowed_roles=["SOCIETY_ADMIN", "GATE_SECURITY_GUARD"]
+        allowed_roles=["SOCIETY_ADMIN", "GATE_SECURITY_GUARD"],
+        required_permission="staff",
     )
     require_admin_only = require_society_permission(
-        allowed_roles=["SOCIETY_ADMIN"]
+        allowed_roles=["SOCIETY_ADMIN"],
+        required_permission="staff",
     )
 
     # ----------------------------------------------------

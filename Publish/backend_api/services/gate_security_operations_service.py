@@ -22,6 +22,7 @@ from backend_api.repositories.gate_visitor_and_preapproval_repository import (
 from backend_api.repositories.society_topology_and_user_repository import (
     SocietyTopologyAndUserRepository,
 )
+from backend_api.services.file_storage_service import save_data_url_or_keep_url
 from backend_api.services.fcm_push_notification_service import (
     FcmPushNotificationService,
 )
@@ -82,6 +83,13 @@ class GateSecurityOperationsService:
         if category_clean not in valid_categories:
             return False, f"Category must be one of: {', '.join(valid_categories)}", None
 
+        stored_photo_url = save_data_url_or_keep_url(
+            value=visitor_photo_url,
+            society_id=society_id,
+            category="visitors",
+            filename_prefix="visitor",
+        )
+
         visit_log_id = self.gate_repository.create_walkin_visit_log(
             society_id=society_id,
             flat_id=flat_id,
@@ -91,7 +99,7 @@ class GateSecurityOperationsService:
             visitor_category=category_clean,
             company_brand_name=company_brand_name,
             vehicle_registration_number=vehicle_registration_number,
-            visitor_photo_url=visitor_photo_url,
+            visitor_photo_url=stored_photo_url,
             entry_gate_id=entry_gate_id,
         )
 

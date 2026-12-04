@@ -23,6 +23,7 @@ from backend_api.database.mysql_connection_pool_manager import (
     MySQLConnectionPoolManager,
     global_database_connection_manager,
 )
+from backend_api.services.file_storage_service import save_data_url_or_keep_url
 
 
 class SocietyAdministrationService:
@@ -662,6 +663,14 @@ class SocietyAdministrationService:
             if not existing_user or existing_user["society_id"] != society_id:
                 raise ValueError("Target resident not found in this society.")
 
+            stored_file_url = save_data_url_or_keep_url(
+                value=file_path_or_url,
+                society_id=society_id,
+                category="residents",
+                filename_prefix=f"res_{user_id}_{normalized_doc_type.lower()}",
+                original_filename=cleaned_file_name,
+            ) or file_path_or_url
+
             new_doc_id = self._topology_repository.insert_resident_document(
                 database_cursor=database_cursor,
                 society_id=society_id,
@@ -669,7 +678,7 @@ class SocietyAdministrationService:
                 document_type=normalized_doc_type,
                 document_title=cleaned_title,
                 file_name=cleaned_file_name,
-                file_path_or_url=file_path_or_url,
+                file_path_or_url=stored_file_url,
                 file_size_bytes=file_size_bytes,
                 uploaded_by_user_id=uploaded_by_user_id,
             )
@@ -901,13 +910,20 @@ class SocietyAdministrationService:
                 published_by_admin_user_id=admin_user_id,
             )
             for attachment_item in validated_attachments:
+                stored_attachment_url = save_data_url_or_keep_url(
+                    value=attachment_item["file_path_or_url"],
+                    society_id=society_id,
+                    category="notices",
+                    filename_prefix="notice",
+                    original_filename=attachment_item["file_name"],
+                ) or attachment_item["file_path_or_url"]
                 self._topology_repository.insert_notice_attachment(
                     database_cursor=database_cursor,
                     society_id=society_id,
                     notice_id=new_notice_id,
                     file_name=attachment_item["file_name"],
                     file_mime_type=attachment_item["file_mime_type"],
-                    file_path_or_url=attachment_item["file_path_or_url"],
+                    file_path_or_url=stored_attachment_url,
                     file_size_bytes=attachment_item["file_size_bytes"],
                 )
             return True, "Digital notice published successfully.", new_notice_id
@@ -1125,7 +1141,18 @@ class SocietyAdministrationService:
                 )
 
             # 4. Attach Sale Deed / Registered Index-II Document
-            if sale_deed_document_url:
+            stored_sale_deed_url = (
+                save_data_url_or_keep_url(
+                    value=sale_deed_document_url,
+                    society_id=society_id,
+                    category="residents",
+                    filename_prefix=f"sale_deed_flat_{flat_id}",
+                    original_filename=sale_deed_document_filename,
+                )
+                if sale_deed_document_url
+                else None
+            )
+            if stored_sale_deed_url:
                 self._topology_repository.insert_resident_document(
                     database_cursor=database_cursor,
                     society_id=society_id,
@@ -1133,7 +1160,7 @@ class SocietyAdministrationService:
                     document_type="SALE_DEED",
                     document_title="Registered Sale Deed / Transfer Agreement",
                     file_name=sale_deed_document_filename or "sale_deed_transfer.pdf",
-                    file_path_or_url=sale_deed_document_url,
+                    file_path_or_url=stored_sale_deed_url,
                     file_size_bytes=None,
                 )
 
@@ -1149,7 +1176,7 @@ class SocietyAdministrationService:
                 new_owner_name=cleaned_owner_name,
                 new_owner_phone=cleaned_owner_phone,
                 transfer_sale_date=transfer_sale_date,
-                sale_deed_document_url=sale_deed_document_url,
+                sale_deed_document_url=stored_sale_deed_url,
                 sale_deed_document_filename=sale_deed_document_filename,
                 transfer_remarks=transfer_remarks,
                 transfer_fee_inr=float(transfer_fee_inr or 0.0),

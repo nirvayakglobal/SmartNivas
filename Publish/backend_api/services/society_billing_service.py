@@ -15,6 +15,7 @@ from backend_api.database.mysql_connection_pool_manager import (
     MySQLConnectionPoolManager,
     global_database_connection_manager,
 )
+from backend_api.services.file_storage_service import save_data_url_or_keep_url
 
 
 class SocietyBillingService:
@@ -504,7 +505,12 @@ class SocietyBillingService:
                     "cheque_number": payment_payload.get("cheque_number"),
                     "cheque_date": payment_payload.get("cheque_date"),
                     "bank_name": payment_payload.get("bank_name"),
-                    "deposit_slip_image_url": payment_payload.get("deposit_slip_image_url"),
+                    "deposit_slip_image_url": save_data_url_or_keep_url(
+                        value=payment_payload.get("deposit_slip_image_url"),
+                        society_id=society_id,
+                        category="payments",
+                        filename_prefix=f"deposit_slip_{receipt_number}",
+                    ),
                     "payment_date": payment_date_str,
                     "notes": payment_payload.get("notes"),
                     "recorded_by_user_id": recorded_by_user_id,

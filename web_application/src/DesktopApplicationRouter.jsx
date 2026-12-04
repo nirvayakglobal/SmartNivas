@@ -22,6 +22,8 @@ import { ExpenseManagementAndAccountingPage } from "./sub_modules/society_admin_
 import { FinancialReportsPage } from "./sub_modules/society_admin_portal/FinancialReportsPage";
 import { HelpdeskAndComplaintManagementPage } from "./sub_modules/society_admin_portal/HelpdeskAndComplaintManagementPage";
 import { DailyStaffAndHelperManagementPage } from "./sub_modules/society_admin_portal/DailyStaffAndHelperManagementPage";
+import { CommitteeManagementPage } from "./sub_modules/society_admin_portal/CommitteeManagementPage";
+import { RolesAndAccessMatrixPage } from "./sub_modules/society_admin_portal/RolesAndAccessMatrixPage";
 import { SocietyAdminLoginPage } from "./sub_modules/society_admin_portal/SocietyAdminLoginPage";
 import { SocietyAdminBootstrapActivationPage } from "./sub_modules/society_admin_portal/SocietyAdminBootstrapActivationPage";
 import { UnifiedPortalLoginPage } from "./sub_modules/auth/UnifiedPortalLoginPage";
@@ -41,7 +43,62 @@ import {
   Receipt,
   LifeBuoy,
   UserCheck,
+  Crown,
 } from "lucide-react";
+
+const PERMISSION_KEY_TO_ROUTE_PATH = {
+  dashboard: "/Society/Admin/dashboard",
+  residents: "/Society/Admin/residents",
+  gates: "/Society/Admin/gates",
+  visitor_logs: "/Society/Admin/visitor-logs",
+  billing: "/Society/Admin/billing",
+  accounts_payable: "/Society/Admin/accounts-payable",
+  reports: "/Society/Admin/reports",
+  helpdesk: "/Society/Admin/helpdesk",
+  staff: "/Society/Admin/staff",
+  notices: "/Society/Admin/notices",
+  committee_roles: "/Society/Admin/committee",
+};
+
+function resolveFirstPermittedSocietyPath() {
+  try {
+    const rawUserString = localStorage.getItem("smart_nivas_user_profile");
+    if (!rawUserString) return "/Society/Admin/login";
+    const parsedUser = JSON.parse(rawUserString);
+    if (parsedUser.user_role === "SOCIETY_ADMIN" || parsedUser.is_admin_role) {
+      return "/Society/Admin/dashboard";
+    }
+    const permittedKeys = parsedUser.web_permissions || [];
+    for (const permissionKey of permittedKeys) {
+      if (PERMISSION_KEY_TO_ROUTE_PATH[permissionKey]) {
+        return PERMISSION_KEY_TO_ROUTE_PATH[permissionKey];
+      }
+    }
+    return "/Society/Admin/login";
+  } catch (parseError) {
+    return "/Society/Admin/login";
+  }
+}
+
+function PermittedSocietyRoute({ permissionKey, element }) {
+  try {
+    const rawUserString = localStorage.getItem("smart_nivas_user_profile");
+    if (!rawUserString) {
+      return <Navigate to="/Society/Admin/login" replace />;
+    }
+    const parsedUser = JSON.parse(rawUserString);
+    if (parsedUser.user_role === "SOCIETY_ADMIN" || parsedUser.is_admin_role) {
+      return element;
+    }
+    const permittedKeys = parsedUser.web_permissions || [];
+    if (permittedKeys.includes(permissionKey)) {
+      return element;
+    }
+    return <Navigate to={resolveFirstPermittedSocietyPath()} replace />;
+  } catch (parseError) {
+    return <Navigate to="/Society/Admin/login" replace />;
+  }
+}
 
 export function DesktopApplicationRouter() {
   const centralCrmNavigationItems = [
@@ -95,46 +152,67 @@ export function DesktopApplicationRouter() {
       targetPath: "/Society/Admin/dashboard",
       displayLabel: "Dashboard",
       iconComponent: LayoutDashboard,
+      permissionKey: "dashboard",
     },
     {
       targetPath: "/Society/Admin/residents",
       displayLabel: "Wings, Flats & Residents",
       iconComponent: Building,
+      permissionKey: "residents",
+    },
+    {
+      targetPath: "/Society/Admin/roles-access",
+      displayLabel: "Roles & Access Matrix",
+      iconComponent: ShieldCheck,
+      permissionKey: "committee_roles",
+    },
+    {
+      targetPath: "/Society/Admin/committee",
+      displayLabel: "Committee & Portfolios",
+      iconComponent: Crown,
+      permissionKey: "committee_roles",
     },
     {
       targetPath: "/Society/Admin/gates",
       displayLabel: "Gates & Guards Setup",
       iconComponent: ShieldCheck,
+      permissionKey: "gates",
     },
     {
       targetPath: "/Society/Admin/visitor-logs",
       displayLabel: "Visitor Entry Register",
       iconComponent: FileText,
+      permissionKey: "visitor_logs",
     },
     {
       targetPath: "/Society/Admin/billing",
       displayLabel: "Maintenance & Income",
       iconComponent: IndianRupee,
+      permissionKey: "billing",
     },
     {
       targetPath: "/Society/Admin/accounts-payable",
       displayLabel: "Expense & Accounting",
       iconComponent: Receipt,
+      permissionKey: "accounts_payable",
     },
     {
       targetPath: "/Society/Admin/reports",
       displayLabel: "Financial Reports",
       iconComponent: FileSpreadsheet,
+      permissionKey: "reports",
     },
     {
       targetPath: "/Society/Admin/helpdesk",
       displayLabel: "Helpdesk & Complaints",
       iconComponent: LifeBuoy,
+      permissionKey: "helpdesk",
     },
     {
       targetPath: "/Society/Admin/staff",
       displayLabel: "Daily Staff & Helpers",
       iconComponent: UserCheck,
+      permissionKey: "staff",
     },
   ];
 
@@ -143,6 +221,7 @@ export function DesktopApplicationRouter() {
       targetPath: "/Society/Admin/notices",
       displayLabel: "Digital Notice Board",
       iconComponent: Megaphone,
+      permissionKey: "notices",
     });
   }
 
@@ -246,46 +325,121 @@ export function DesktopApplicationRouter() {
             navigationItems={societyAdminNavigationItems}
           >
             <Routes>
-              <Route path="dashboard" element={<SocietyDashboardOverviewPage />} />
+              <Route
+                path="dashboard"
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="dashboard"
+                    element={<SocietyDashboardOverviewPage />}
+                  />
+                }
+              />
               <Route path="wings-and-flats" element={<Navigate to="/Society/Admin/residents?tab=WINGS_AND_FLATS" replace />} />
               <Route path="topology" element={<Navigate to="/Society/Admin/residents?tab=WINGS_AND_FLATS" replace />} />
               <Route
                 path="residents"
-                element={<ResidentDirectoryAndCsvImportPage />}
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="residents"
+                    element={<ResidentDirectoryAndCsvImportPage />}
+                  />
+                }
               />
               <Route
                 path="gates"
-                element={<GateAndSecurityGuardSetupPage />}
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="gates"
+                    element={<GateAndSecurityGuardSetupPage />}
+                  />
+                }
               />
               <Route
                 path="visitor-logs"
-                element={<SocietyVisitorLogRegisterPage />}
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="visitor_logs"
+                    element={<SocietyVisitorLogRegisterPage />}
+                  />
+                }
               />
               <Route
                 path="notices"
-                element={<SocietyDigitalNoticeBoardPage />}
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="notices"
+                    element={<SocietyDigitalNoticeBoardPage />}
+                  />
+                }
               />
               <Route
                 path="billing"
-                element={<FinancialAndBillingManagementPage />}
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="billing"
+                    element={<FinancialAndBillingManagementPage />}
+                  />
+                }
               />
               <Route
                 path="accounts-payable"
-                element={<ExpenseManagementAndAccountingPage />}
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="accounts_payable"
+                    element={<ExpenseManagementAndAccountingPage />}
+                  />
+                }
               />
               <Route
                 path="reports"
-                element={<FinancialReportsPage />}
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="reports"
+                    element={<FinancialReportsPage />}
+                  />
+                }
               />
               <Route
                 path="helpdesk"
-                element={<HelpdeskAndComplaintManagementPage />}
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="helpdesk"
+                    element={<HelpdeskAndComplaintManagementPage />}
+                  />
+                }
               />
               <Route
                 path="staff"
-                element={<DailyStaffAndHelperManagementPage />}
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="staff"
+                    element={<DailyStaffAndHelperManagementPage />}
+                  />
+                }
               />
-              <Route path="*" element={<Navigate to="/Society/Admin/dashboard" replace />} />
+              <Route
+                path="committee"
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="committee_roles"
+                    element={<CommitteeManagementPage />}
+                  />
+                }
+              />
+              <Route
+                path="roles-access"
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="committee_roles"
+                    element={<RolesAndAccessMatrixPage />}
+                  />
+                }
+              />
+              <Route
+                path="committee-roles"
+                element={<Navigate to="/Society/Admin/committee" replace />}
+              />
+              <Route path="*" element={<Navigate to={resolveFirstPermittedSocietyPath()} replace />} />
             </Routes>
           </DesktopWebPortalLayout>
         }

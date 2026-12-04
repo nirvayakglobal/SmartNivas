@@ -15,6 +15,7 @@ from backend_api.repositories.society_helpdesk_repository import (
 from backend_api.services.society_accounts_payable_service import (
     SocietyAccountsPayableService,
 )
+from backend_api.services.file_storage_service import save_data_url_or_keep_url
 
 
 class SocietyHelpdeskService:
@@ -107,7 +108,17 @@ class SocietyHelpdeskService:
         random_suffix = uuid.uuid4().hex[:4].upper()
         ticket_number = f"TKT-{now.strftime('%Y%m')}-{random_suffix}"
 
-        attachments_json = json.dumps(attachments or [])
+        stored_attachments = [
+            save_data_url_or_keep_url(
+                value=att,
+                society_id=society_id,
+                category="helpdesk",
+                filename_prefix=f"ticket_{ticket_number}",
+            )
+            for att in (attachments or [])
+            if att
+        ]
+        attachments_json = json.dumps(stored_attachments)
         status = "ASSIGNED" if assigned_to_name else "OPEN"
 
         ticket = self._helpdesk_repository.create_ticket(

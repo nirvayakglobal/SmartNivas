@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link, useLocation, useNavigate, Navigate } from "react-router-dom";
 import {
   LogOut,
@@ -22,6 +22,7 @@ export function DesktopWebPortalLayout({
   const navigationController = useNavigate();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [hoveredNavTooltip, setHoveredNavTooltip] = useState(null);
 
   // Close mobile sidebar on route change
   useEffect(() => {
@@ -56,10 +57,28 @@ export function DesktopWebPortalLayout({
 
   // Strict route guard
   const isSuperAdmin = parsedUserProfile?.user_role === "SUPER_ADMIN";
-  const isSocietyAdmin = parsedUserProfile?.user_role === "SOCIETY_ADMIN";
+  const hasWebAdminAccess =
+    parsedUserProfile?.user_role === "SOCIETY_ADMIN" ||
+    (Boolean(parsedUserProfile?.is_committee_member) &&
+      (Boolean(parsedUserProfile?.is_admin_role) ||
+        (parsedUserProfile?.web_permissions || []).length > 0));
+  const isFullSocietyAdmin =
+    parsedUserProfile?.user_role === "SOCIETY_ADMIN" ||
+    Boolean(parsedUserProfile?.is_admin_role);
+  const permittedWebKeys = parsedUserProfile?.web_permissions || [];
+
+  const visibleNavigationItems = useMemo(() => {
+    if (portalType !== "admin" || isFullSocietyAdmin) {
+      return navigationItems || [];
+    }
+    return (navigationItems || []).filter(
+      (navItem) =>
+        !navItem.permissionKey || permittedWebKeys.includes(navItem.permissionKey)
+    );
+  }, [navigationItems, portalType, isFullSocietyAdmin, permittedWebKeys]);
 
   // Determine current active navigation item for page title display
-  const currentActiveNavItem = navigationItems?.find((item) => {
+  const currentActiveNavItem = visibleNavigationItems.find((item) => {
     if (currentBrowserLocation.pathname === item.targetPath) return true;
     // Also handle trailing or nested paths
     if (item.targetPath !== "/Society/Admin/dashboard" && item.targetPath !== "/CRM/leads") {
@@ -82,7 +101,7 @@ export function DesktopWebPortalLayout({
     return <Navigate to="/CRM/login" replace />;
   }
 
-  if (portalType === "admin" && !isSocietyAdmin) {
+  if (portalType === "admin" && !hasWebAdminAccess) {
     return <Navigate to="/Society/Admin/login" replace />;
   }
 
@@ -102,36 +121,24 @@ export function DesktopWebPortalLayout({
       <div className="flex flex-col flex-1 overflow-hidden">
         {/* Brand Header + Sidebar Collapse Toggle */}
         <div
-          className={`px-3.5 border-b border-[#E2E8F0] flex bg-white shrink-0 ${
+          className={`border-b border-[#E2E8F0] flex bg-white shrink-0 h-16 min-h-[64px] items-center ${
             isSidebarCollapsed && !isMobileMenuOpen
-              ? "py-3 flex-col items-center gap-2"
-              : "h-16 min-h-[64px] items-center justify-between"
+              ? "px-1.5 justify-center gap-1"
+              : "px-3.5 justify-between gap-2"
           }`}
         >
-          <div className="flex items-center space-x-3 overflow-hidden min-w-0">
-            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
+          <div className="flex items-center space-x-3 min-w-0 shrink-0">
+            <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
               <img
                 src={brandMark}
                 alt="Smart Nivas"
-                className="w-8 h-8 object-contain"
+                className="w-7 h-7 object-contain"
               />
             </div>
             {(!isSidebarCollapsed || isMobileMenuOpen) && (
               <div className="overflow-hidden min-w-0">
                 <span className="font-bold text-base tracking-tight text-[#0F172A] font-heading block truncate leading-tight">
                   Smart Nivas
-                </span>
-                <span
-                  className="text-[10px] uppercase font-bold text-blue-600 tracking-wider block truncate"
-                  title={
-                    portalType === "admin" && parsedSocietyProfile?.society_legal_name
-                      ? parsedSocietyProfile.society_legal_name
-                      : currentOperatorBadge
-                  }
-                >
-                  {portalType === "admin" && parsedSocietyProfile?.society_legal_name
-                    ? parsedSocietyProfile.society_legal_name
-                    : currentOperatorBadge}
                 </span>
               </div>
             )}
@@ -142,7 +149,7 @@ export function DesktopWebPortalLayout({
             type="button"
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
             title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-            className="hidden md:inline-flex p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-slate-100 border border-slate-200/80 transition-colors shrink-0 cursor-pointer"
+            className="inline-flex p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-slate-100 border border-slate-200/80 transition-colors shrink-0 cursor-pointer"
           >
             {isSidebarCollapsed ? (
               <PanelLeftOpen className="w-4 h-4" />
@@ -164,7 +171,7 @@ export function DesktopWebPortalLayout({
 
         {/* Navigation Items */}
         <nav className="p-3 space-y-1 overflow-y-auto flex-1">
-          {navigationItems.map((navigationItem) => {
+          {visibleNavigationItems.map((navigationItem) => {
             const NavigationIcon = navigationItem.iconComponent;
             const isRouteActive =
               currentBrowserLocation.pathname === navigationItem.targetPath;
@@ -173,7 +180,15 @@ export function DesktopWebPortalLayout({
               <Link
                 key={navigationItem.targetPath}
                 to={navigationItem.targetPath}
-                title={isSidebarCollapsed && !isMobileMenuOpen ? navigationItem.displayLabel : ""}
+                onMouseEnter={(hoverEvent) => {
+                  const itemRect = hoverEvent.currentTarget.getBoundingClientRect();
+                  setHoveredNavTooltip({
+                    label: navigationItem.displayLabel,
+                    top: itemRect.top + itemRect.height / 2,
+                    left: itemRect.right + 10,
+                  });
+                }}
+                onMouseLeave={() => setHoveredNavTooltip(null)}
                 className={`flex items-center ${
                   isSidebarCollapsed && !isMobileMenuOpen ? "justify-center" : "justify-between"
                 } px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
@@ -209,6 +224,26 @@ export function DesktopWebPortalLayout({
         </nav>
       </div>
 
+      {hoveredNavTooltip && !isMobileMenuOpen && (
+        <div
+          style={{
+            top: `${hoveredNavTooltip.top}px`,
+            left: `${hoveredNavTooltip.left}px`,
+          }}
+          className="hidden md:flex fixed -translate-y-1/2 z-50 pointer-events-none items-center"
+        >
+          <div className="w-2 h-2 bg-slate-900 rotate-45 -mr-1 rounded-[1px]" />
+          <div className="bg-slate-900 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg shadow-floating whitespace-nowrap border border-slate-800">
+            <div>{hoveredNavTooltip.label}</div>
+            {hoveredNavTooltip.sublabel && (
+              <div className="text-[10px] text-blue-300 font-semibold mt-0.5">
+                {hoveredNavTooltip.sublabel}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Sidebar Footer User Card */}
       <div className="p-3 border-t border-[#E2E8F0] bg-white">
         <div
@@ -228,7 +263,7 @@ export function DesktopWebPortalLayout({
                   {parsedUserProfile?.full_name || "Administrator"}
                 </p>
                 <p className="text-[11px] text-[#64748B] font-mono truncate">
-                  {parsedUserProfile?.phone_number}
+                  {parsedUserProfile?.portfolio_title || parsedUserProfile?.phone_number}
                 </p>
               </div>
             )}

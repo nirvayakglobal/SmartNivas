@@ -46,7 +46,7 @@ def create_society_admin_portal_blueprint(
     # -------------------------------------------------------------------------
 
     @society_admin_blueprint.route("/topology", methods=["GET"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_get_topology():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -117,7 +117,7 @@ def create_society_admin_portal_blueprint(
     # -------------------------------------------------------------------------
 
     @society_admin_blueprint.route("/residents", methods=["GET"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_get_residents():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -128,7 +128,7 @@ def create_society_admin_portal_blueprint(
         return jsonify({"success": True, "data": residents_list}), 200
 
     @society_admin_blueprint.route("/residents/import-csv", methods=["POST"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_import_residents_csv():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -180,7 +180,7 @@ def create_society_admin_portal_blueprint(
         )
 
     @society_admin_blueprint.route("/residents/<int:resident_user_id>", methods=["PATCH"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_update_resident(resident_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -231,7 +231,7 @@ def create_society_admin_portal_blueprint(
             )
 
     @society_admin_blueprint.route("/residents/<int:resident_user_id>/approval", methods=["PATCH"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_update_resident_approval(resident_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -267,7 +267,7 @@ def create_society_admin_portal_blueprint(
             )
 
     @society_admin_blueprint.route("/residents/<int:resident_user_id>", methods=["DELETE"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_delete_resident(resident_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -303,7 +303,7 @@ def create_society_admin_portal_blueprint(
     # -------------------------------------------------------------------------
 
     @society_admin_blueprint.route("/gates", methods=["GET"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="gates")
     def handle_get_gates_and_guards():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -314,7 +314,7 @@ def create_society_admin_portal_blueprint(
         return jsonify({"success": True, "data": gates_and_guards_data}), 200
 
     @society_admin_blueprint.route("/gates", methods=["POST"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="gates")
     def handle_create_gate():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -350,7 +350,7 @@ def create_society_admin_portal_blueprint(
         )
 
     @society_admin_blueprint.route("/guards", methods=["POST"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="gates")
     def handle_create_guard():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -398,7 +398,7 @@ def create_society_admin_portal_blueprint(
         )
 
     @society_admin_blueprint.route("/guards/<int:guard_user_id>/status", methods=["PATCH"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="gates")
     def handle_toggle_guard_status(guard_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -416,7 +416,7 @@ def create_society_admin_portal_blueprint(
         return jsonify({"success": is_successful, "message": response_message}), 200
 
     @society_admin_blueprint.route("/guards/<int:guard_user_id>", methods=["PUT"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="gates")
     def handle_update_guard(guard_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -449,7 +449,7 @@ def create_society_admin_portal_blueprint(
     # -------------------------------------------------------------------------
 
     @society_admin_blueprint.route("/visitor-logs", methods=["GET"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="visitor_logs")
     def handle_get_visitor_logs():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -465,7 +465,9 @@ def create_society_admin_portal_blueprint(
 
     @society_admin_blueprint.route("/notices", methods=["GET"])
     @require_society_permission(
-        allowed_roles=["SOCIETY_ADMIN"], required_feature_flag="enable_notice_board"
+        allowed_roles=["SOCIETY_ADMIN"],
+        required_feature_flag="enable_notice_board",
+        required_permission="notices",
     )
     def handle_get_notices():
         authenticated_user: AuthenticatedUserContext = (
@@ -478,7 +480,9 @@ def create_society_admin_portal_blueprint(
 
     @society_admin_blueprint.route("/notices", methods=["POST"])
     @require_society_permission(
-        allowed_roles=["SOCIETY_ADMIN"], required_feature_flag="enable_notice_board"
+        allowed_roles=["SOCIETY_ADMIN"],
+        required_feature_flag="enable_notice_board",
+        required_permission="notices",
     )
     def handle_publish_notice():
         authenticated_user: AuthenticatedUserContext = (
@@ -543,7 +547,7 @@ def create_society_admin_portal_blueprint(
     # -------------------------------------------------------------------------
 
     @society_admin_blueprint.route("/dashboard/metrics", methods=["GET"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="dashboard")
     def handle_get_dashboard_metrics():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -558,7 +562,7 @@ def create_society_admin_portal_blueprint(
     # -------------------------------------------------------------------------
 
     @society_admin_blueprint.route("/visitor-logs/<int:visit_log_id>/checkout", methods=["POST"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="visitor_logs")
     def handle_checkout_visitor(visit_log_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -570,7 +574,7 @@ def create_society_admin_portal_blueprint(
         return jsonify({"success": is_successful, "message": response_message}), 200
 
     @society_admin_blueprint.route("/residents", methods=["POST"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_create_single_resident():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -618,7 +622,7 @@ def create_society_admin_portal_blueprint(
     # -------------------------------------------------------------------------
 
     @society_admin_blueprint.route("/residents/<int:resident_user_id>/documents", methods=["GET"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_get_resident_documents(resident_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -633,7 +637,7 @@ def create_society_admin_portal_blueprint(
             return jsonify({"success": False, "message": str(retrieval_error)}), 404
 
     @society_admin_blueprint.route("/residents/<int:resident_user_id>/documents", methods=["POST"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_upload_resident_document(resident_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -678,7 +682,7 @@ def create_society_admin_portal_blueprint(
             return jsonify({"success": False, "message": str(validation_error)}), 400
 
     @society_admin_blueprint.route("/residents/documents/<int:document_id>", methods=["DELETE"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_delete_resident_document(document_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -694,7 +698,7 @@ def create_society_admin_portal_blueprint(
     # -------------------------------------------------------------------------
 
     @society_admin_blueprint.route("/flats/<int:flat_id>/ownership-transfer", methods=["POST"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_transfer_flat_ownership(flat_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -761,7 +765,7 @@ def create_society_admin_portal_blueprint(
         )
 
     @society_admin_blueprint.route("/flats/<int:flat_id>/ownership-history", methods=["GET"])
-    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
     def handle_get_flat_ownership_history(flat_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context

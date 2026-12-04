@@ -22,10 +22,26 @@ import { captureRef } from "react-native-view-shot";
 import { mobileApiRequest } from "../../services/apiClient";
 
 export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
-  const [activeTab, setActiveTab] = useState("home"); // home | preapprove | history
+  const [activeTab, setActiveTab] = useState("home"); // home | preapprove | history | committee
   const [pendingVisitors, setPendingVisitors] = useState([]);
   const [history, setHistory] = useState({ visits: [], pre_approvals: [] });
   const [loading, setLoading] = useState(true);
+
+  // Committee & RBAC Access Profile state
+  const [accessProfile, setAccessProfile] = useState({
+    is_committee_member: Boolean(currentUser?.is_committee_member),
+    is_admin_role: Boolean(currentUser?.is_admin_role),
+    portfolio_title: currentUser?.portfolio_title || null,
+    role_name: currentUser?.role_name || null,
+    mobile_permissions: currentUser?.mobile_permissions || [],
+  });
+  const [committeeOverview, setCommitteeOverview] = useState(null);
+  const [committeeVisitors, setCommitteeVisitors] = useState([]);
+  const [committeeNotices, setCommitteeNotices] = useState([]);
+  const [committeeLoading, setCommitteeLoading] = useState(false);
+  const [newNoticeTitle, setNewNoticeTitle] = useState("");
+  const [newNoticeBody, setNewNoticeBody] = useState("");
+  const [publishingNotice, setPublishingNotice] = useState(false);
 
   // Pre-approval state
   const [guestName, setGuestName] = useState("");
@@ -39,6 +55,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   useEffect(() => {
     fetchPendingVisitors();
     fetchHistory();
+    fetchAccessProfile();
   }, []);
 
   // Event-driven updates via FCM push notifications + foreground resume sync (replaces 2.5s polling)
@@ -101,6 +118,88 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     const res = await mobileApiRequest("/api/member/activity-history");
     if (res.ok && res.data?.data) {
       setHistory(res.data.data);
+    }
+  };
+
+  const fetchAccessProfile = async () => {
+    const profileResponse = await mobileApiRequest("/api/member/access-profile");
+    if (profileResponse.ok && profileResponse.data?.data) {
+      setAccessProfile(profileResponse.data.data);
+    }
+  };
+
+  const hasCommitteeMobileAccess =
+    Boolean(accessProfile.is_committee_member) &&
+    (Boolean(accessProfile.is_admin_role) ||
+      (accessProfile.mobile_permissions || []).length > 0);
+
+  const canAccessMobileFeature = (permissionKey) => {
+    if (!accessProfile.is_committee_member) return false;
+    if (accessProfile.is_admin_role) return true;
+    return (accessProfile.mobile_permissions || []).includes(permissionKey);
+  };
+
+  const loadCommitteeTabData = async () => {
+    if (!hasCommitteeMobileAccess) return;
+    setCommitteeLoading(true);
+    const requestTasks = [];
+
+    if (canAccessMobileFeature("society_overview")) {
+      requestTasks.push(
+        mobileApiRequest("/api/member/committee/overview").then((overviewRes) => {
+          if (overviewRes.ok && overviewRes.data?.data) {
+            setCommitteeOverview(overviewRes.data.data);
+          }
+        })
+      );
+    }
+    if (canAccessMobileFeature("society_visitors")) {
+      requestTasks.push(
+        mobileApiRequest("/api/member/committee/visitors").then((visitorsRes) => {
+          if (visitorsRes.ok && visitorsRes.data?.data) {
+            setCommitteeVisitors(visitorsRes.data.data);
+          }
+        })
+      );
+    }
+    if (canAccessMobileFeature("society_notices")) {
+      requestTasks.push(
+        mobileApiRequest("/api/member/committee/notices").then((noticesRes) => {
+          if (noticesRes.ok && noticesRes.data?.data) {
+            setCommitteeNotices(noticesRes.data.data);
+          }
+        })
+      );
+    }
+
+    await Promise.all(requestTasks);
+    setCommitteeLoading(false);
+  };
+
+  const handlePublishCommitteeNotice = async () => {
+    if (!newNoticeTitle.trim() || !newNoticeBody.trim()) {
+      Alert.alert("Input Required", "Please enter both notice title and content.");
+      return;
+    }
+    setPublishingNotice(true);
+    const publishResponse = await mobileApiRequest("/api/member/committee/notices", {
+      method: "POST",
+      body: JSON.stringify({
+        notice_title: newNoticeTitle.trim(),
+        notice_body_content: newNoticeBody.trim(),
+      }),
+    });
+    setPublishingNotice(false);
+    if (publishResponse.ok) {
+      setNewNoticeTitle("");
+      setNewNoticeBody("");
+      Alert.alert("Notice Published", "Circular has been published to the society.");
+      loadCommitteeTabData();
+    } else {
+      Alert.alert(
+        "Failed",
+        publishResponse.data?.message || "Could not publish notice."
+      );
     }
   };
 
@@ -208,8 +307,12 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     <SafeAreaView style={styles.safeArea}>
       {/* Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.headerSub}>RESIDENT PORTAL</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.headerSub}>
+            {accessProfile.is_committee_member
+              ? `${(accessProfile.portfolio_title || "COMMITTEE").toUpperCase()} · ${(accessProfile.role_name || "MEMBER").toUpperCase()}`
+              : "RESIDENT PORTAL"}
+          </Text>
           <Text style={styles.headerName}>{currentUser?.full_name || "Resident Member"}</Text>
         </View>
         <TouchableOpacity onPress={onLogout} style={styles.logoutBtn}>
@@ -507,6 +610,121 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             ))}
           </View>
         )}
+
+        {/* TAB 4: Committee / Admin Role Features (Only visible to Committee Members) */}
+        {activeTab === "committee" && hasCommitteeMobileAccess && (
+          <View style={{ gap: 14 }}>
+            <View style={styles.committeeBanner}>
+              <Ionicons name="shield-checkmark" size={20} color="#4f46e5" />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={styles.committeeBannerTitle}>
+                  {accessProfile.portfolio_title || "Committee Member"} ({accessProfile.role_name || "Assigned Role"})
+                </Text>
+                <Text style={styles.committeeBannerSub}>
+                  {accessProfile.is_admin_role
+                    ? "Full Admin access enabled on mobile portal"
+                    : "Role-scoped committee functionalities"}
+                </Text>
+              </View>
+            </View>
+
+            {committeeLoading && (
+              <ActivityIndicator size="small" color="#4f46e5" style={{ marginVertical: 10 }} />
+            )}
+
+            {canAccessMobileFeature("society_overview") && committeeOverview && (
+              <View style={styles.recentVisitorsCard}>
+                <Text style={styles.cardHeading}>Society Overview</Text>
+                <View style={styles.committeeStatsGrid}>
+                  <View style={styles.committeeStatBox}>
+                    <Text style={styles.committeeStatVal}>
+                      {committeeOverview.total_flats ?? committeeOverview.flats_count ?? "—"}
+                    </Text>
+                    <Text style={styles.committeeStatLabel}>Total Flats</Text>
+                  </View>
+                  <View style={styles.committeeStatBox}>
+                    <Text style={styles.committeeStatVal}>
+                      {committeeOverview.total_residents ?? committeeOverview.residents_count ?? "—"}
+                    </Text>
+                    <Text style={styles.committeeStatLabel}>Residents</Text>
+                  </View>
+                  <View style={styles.committeeStatBox}>
+                    <Text style={styles.committeeStatVal}>
+                      {committeeOverview.today_visitors ?? committeeOverview.visitors_today ?? "—"}
+                    </Text>
+                    <Text style={styles.committeeStatLabel}>Today Visitors</Text>
+                  </View>
+                </View>
+              </View>
+            )}
+
+            {canAccessMobileFeature("society_visitors") && (
+              <View style={styles.recentVisitorsCard}>
+                <Text style={styles.cardHeading}>
+                  Society Visitor Register ({committeeVisitors.length})
+                </Text>
+                {committeeVisitors.length === 0 ? (
+                  <Text style={styles.emptyHistoryText}>No society visitor logs found.</Text>
+                ) : (
+                  committeeVisitors.slice(0, 15).map((visitorLog) => (
+                    <View key={visitorLog.visit_log_id} style={styles.historyRow}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.historyName}>
+                          {visitorLog.visitor_full_name} ({visitorLog.visitor_category})
+                        </Text>
+                        <Text style={styles.historyTime}>
+                          Flat {visitorLog.wing_name ? `${visitorLog.wing_name}-` : ""}
+                          {visitorLog.flat_number || "—"} • {visitorLog.approval_status}
+                        </Text>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </View>
+            )}
+
+            {canAccessMobileFeature("society_notices") && (
+              <View style={styles.recentVisitorsCard}>
+                <Text style={styles.cardHeading}>Society Notice Board</Text>
+                <TextInput
+                  style={styles.committeeInput}
+                  placeholder="Notice title..."
+                  placeholderTextColor="#94a3b8"
+                  value={newNoticeTitle}
+                  onChangeText={setNewNoticeTitle}
+                />
+                <TextInput
+                  style={[styles.committeeInput, { minHeight: 70, textAlignVertical: "top" }]}
+                  placeholder="Write circular details..."
+                  placeholderTextColor="#94a3b8"
+                  multiline
+                  value={newNoticeBody}
+                  onChangeText={setNewNoticeBody}
+                />
+                <TouchableOpacity
+                  style={styles.committeePrimaryBtn}
+                  onPress={handlePublishCommitteeNotice}
+                  disabled={publishingNotice}
+                >
+                  <Text style={styles.committeePrimaryBtnText}>
+                    {publishingNotice ? "Publishing..." : "Publish Society Notice"}
+                  </Text>
+                </TouchableOpacity>
+
+                {committeeNotices.slice(0, 5).map((noticeItem) => (
+                  <View key={noticeItem.notice_id} style={styles.historyRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.historyName}>{noticeItem.notice_title}</Text>
+                      <Text style={styles.historyTime} numberOfLines={2}>
+                        {noticeItem.notice_body_content}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
       </ScrollView>
 
       {/* Bottom Tabs */}
@@ -525,6 +743,25 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
           <Ionicons name="time" size={20} color={activeTab === "history" ? "#4f46e5" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "history" && styles.navTextActive]}>History</Text>
         </TouchableOpacity>
+
+        {hasCommitteeMobileAccess && (
+          <TouchableOpacity
+            style={styles.navItem}
+            onPress={() => {
+              setActiveTab("committee");
+              loadCommitteeTabData();
+            }}
+          >
+            <Ionicons
+              name="shield-checkmark"
+              size={20}
+              color={activeTab === "committee" ? "#4f46e5" : "#94a3b8"}
+            />
+            <Text style={[styles.navText, activeTab === "committee" && styles.navTextActive]}>
+              {accessProfile.is_admin_role ? "Admin" : "Committee"}
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -752,4 +989,46 @@ const styles = StyleSheet.create({
   navItem: { alignItems: "center" },
   navText: { fontSize: 10, color: "#94a3b8", fontWeight: "700", marginTop: 2 },
   navTextActive: { color: "#4f46e5" },
+  committeeBanner: {
+    backgroundColor: "#eef2ff",
+    borderWidth: 1,
+    borderColor: "#c7d2fe",
+    borderRadius: 16,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  committeeBannerTitle: { color: "#1e1b4b", fontSize: 14, fontWeight: "800" },
+  committeeBannerSub: { color: "#4338ca", fontSize: 11, fontWeight: "600", marginTop: 2 },
+  committeeStatsGrid: { flexDirection: "row", gap: 10, marginTop: 8 },
+  committeeStatBox: {
+    flex: 1,
+    backgroundColor: "#f8fafc",
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    borderRadius: 12,
+    padding: 12,
+    alignItems: "center",
+  },
+  committeeStatVal: { fontSize: 18, fontWeight: "800", color: "#0f172a" },
+  committeeStatLabel: { fontSize: 11, fontWeight: "600", color: "#64748b", marginTop: 2 },
+  committeeInput: {
+    backgroundColor: "#f8fafc",
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: "#0f172a",
+    marginBottom: 10,
+  },
+  committeePrimaryBtn: {
+    backgroundColor: "#2563eb",
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  committeePrimaryBtnText: { color: "#ffffff", fontSize: 13, fontWeight: "700" },
 });
