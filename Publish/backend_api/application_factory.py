@@ -9,7 +9,7 @@ error handling, and serves compiled static bundles for:
 import os
 import mimetypes
 from typing import Optional
-from flask import Flask, jsonify, send_from_directory, request
+from flask import Flask, jsonify, send_from_directory, request, make_response
 
 # Ensure Windows registry doesn't misidentify JavaScript as text/plain
 mimetypes.add_type("application/javascript", ".js")
@@ -65,6 +65,41 @@ def create_smart_nivas_flask_application(
     """
     flask_application: Flask = Flask(__name__)
     flask_application.config["SECRET_KEY"] = application_configuration.flask_secret_key
+
+    def _get_allowed_cors_origin() -> Optional[str]:
+        origin = request.headers.get("Origin")
+        if not origin:
+            return None
+        if (
+            origin.startswith("http://localhost:")
+            or origin.startswith("http://127.0.0.1:")
+            or origin == "https://smartnivas.nirvayakglobal.com"
+        ):
+            return origin
+        return None
+
+    @flask_application.before_request
+    def handle_cors_preflight():
+        if request.method == "OPTIONS":
+            allowed_origin = _get_allowed_cors_origin()
+            resp = make_response("", 204)
+            if allowed_origin:
+                resp.headers["Access-Control-Allow-Origin"] = allowed_origin
+                resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+                resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+                resp.headers["Access-Control-Allow-Credentials"] = "true"
+            return resp
+        return None
+
+    @flask_application.after_request
+    def apply_cors_headers(response):
+        allowed_origin = _get_allowed_cors_origin()
+        if allowed_origin:
+            response.headers["Access-Control-Allow-Origin"] = allowed_origin
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+        return response
 
     # Calculate absolute base directory of the project
     base_project_directory: str = os.path.abspath(
