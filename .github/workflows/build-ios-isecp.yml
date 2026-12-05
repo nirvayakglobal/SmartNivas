@@ -1,0 +1,71 @@
+name: Build_IOS_ISecp
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'mobile_application/**'
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: mobile_application/package-lock.json
+
+      - name: Install dependencies
+        working-directory: mobile_application
+        run: npm ci
+
+      - name: Read app version
+        id: version
+        working-directory: mobile_application
+        run: echo "APP_VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
+
+      - name: Prebuild iOS project
+        working-directory: mobile_application
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Build Unsigned iOS IPA
+        working-directory: mobile_application/ios
+        run: |
+          WORKSPACE=$(ls -d *.xcworkspace | head -n 1)
+          SCHEME="${WORKSPACE%.xcworkspace}"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -r "../SmartNivas-v${{ steps.version.outputs.APP_VERSION }}.ipa" Payload
+
+      - name: Upload iOS IPA artifact
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartNivas-v${{ steps.version.outputs.APP_VERSION }}-ios
+          path: mobile_application/SmartNivas-v${{ steps.version.outputs.APP_VERSION }}.ipa
+          retention-days: 14
+
+      - name: Build Summary & Download URL
+        run: |
+          echo "### Build_IOS_ISecp (v${{ steps.version.outputs.APP_VERSION }})" >> $GITHUB_STEP_SUMMARY
+          echo "- **Version:** \`v${{ steps.version.outputs.APP_VERSION }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Download URL:** ${{ steps.upload.outputs.artifact-url }}" >> $GITHUB_STEP_SUMMARY
+          echo "Version: v${{ steps.version.outputs.APP_VERSION }}"
+          echo "Download URL: ${{ steps.upload.outputs.artifact-url }}"

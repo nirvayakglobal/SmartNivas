@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build_Android_APK
 
 on:
   workflow_dispatch:
@@ -50,8 +50,17 @@ jobs:
         run: ./gradlew assembleRelease
 
       - name: Upload APK artifact
+        id: upload
         uses: actions/upload-artifact@v4
         with:
           name: SmartNivas-v${{ steps.version.outputs.APP_VERSION }}-apk
           path: mobile_application/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
+
+      - name: Build Summary & Download URL
+        run: |
+          echo "### Build_Android_APK (v${{ steps.version.outputs.APP_VERSION }})" >> $GITHUB_STEP_SUMMARY
+          echo "- **Version:** \`v${{ steps.version.outputs.APP_VERSION }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Download URL:** ${{ steps.upload.outputs.artifact-url }}" >> $GITHUB_STEP_SUMMARY
+          echo "Version: v${{ steps.version.outputs.APP_VERSION }}"
+          echo "Download URL: ${{ steps.upload.outputs.artifact-url }}"
