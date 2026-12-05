@@ -27,8 +27,11 @@ echo  - For UI hot-reload, run `npm run dev` in web_application\ (http://localho
 echo =====================================================================
 echo.
 
-echo Opening CRM, Society Admin, and Swagger API Docs in your browser...
-start "" /b cmd /c "timeout /t 2 /nobreak >nul && start "" "http://127.0.0.1:5001/CRM/login" && start "" "http://127.0.0.1:5001/Society/Admin/login" && start "" "http://127.0.0.1:5001/api/docs""
+echo Starting Mobile App (Expo Web) in the same console...
+start "" /b cmd /c "cd /d "%~dp0mobile_application" && (if not exist node_modules call npm install) && npx expo start --web --port 8081"
+
+echo Waiting for Backend (5001) and Mobile Web (8081) to be ready before opening browser...
+start "" /b powershell -NoProfile -Command "$deadline = (Get-Date).AddSeconds(90); while ((Get-Date) -lt $deadline) { $p1 = (New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 5001).Wait(300); $p2 = (New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 8081).Wait(300); if ($p1 -and $p2) { break }; Start-Sleep -Milliseconds 500 }; Start-Process 'http://127.0.0.1:5001/CRM/login'; Start-Process 'http://127.0.0.1:5001/Society/Admin/login'; Start-Process 'http://127.0.0.1:5001/api/docs'"
 
 python -c "from passenger_wsgi import application; application.run(host='127.0.0.1', port=5001, debug=True)"
 
