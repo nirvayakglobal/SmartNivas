@@ -3,10 +3,20 @@
  * Centralized fetch client for Android & iOS communicating with Flask backend.
  */
 
+import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Default production host
-export const BASE_API_URL = "https://smartnivas.nirvayakglobal.com";
+// Use local dev Flask server (port 5001) when running Expo Web on localhost;
+// otherwise use the production host.
+const isLocalWebDev =
+  Platform.OS === "web" &&
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1");
+
+export const BASE_API_URL = isLocalWebDev
+  ? "http://127.0.0.1:5001"
+  : "https://smartnivas.nirvayakglobal.com";
 
 export async function mobileApiRequest(endpoint, options = {}) {
   try {

@@ -1,0 +1,275 @@
+import React, { useState, useEffect } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  ScrollView,
+  SafeAreaView,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { mobileApiRequest } from "../../services/apiClient";
+import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
+
+export default function MemberSocietySelectionScreen({
+  onSocietySelected,
+  onBack,
+}) {
+  const [societiesList, setSocietiesList] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    fetchActiveSocieties();
+  }, []);
+
+  const fetchActiveSocieties = async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+    const apiResponse = await mobileApiRequest("/api/auth/societies", {
+      method: "GET",
+    });
+    setIsLoading(false);
+
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      setErrorMessage(
+        apiResponse.data?.message || "Unable to load societies. Please try again."
+      );
+      return;
+    }
+
+    setSocietiesList(apiResponse.data.data?.societies || []);
+  };
+
+  const filteredSocieties = societiesList.filter((societyItem) => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    if (!normalizedQuery) return true;
+    return (
+      societyItem.society_legal_name?.toLowerCase().includes(normalizedQuery) ||
+      societyItem.city_name?.toLowerCase().includes(normalizedQuery) ||
+      societyItem.society_unique_code?.toLowerCase().includes(normalizedQuery)
+    );
+  });
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <View style={styles.topHeader}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={onBack}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
+            <Text style={styles.backButtonText}>Back</Text>
+          </TouchableOpacity>
+          <View style={styles.stepPill}>
+            <Text style={styles.stepPillText}>Step 2 of 3 • Select Society</Text>
+          </View>
+          <Text style={styles.titleText}>Choose Your Society</Text>
+          <Text style={styles.subtitleText}>
+            Select the residential society you belong to.
+          </Text>
+
+          <View style={styles.searchWrapper}>
+            <Ionicons name="search-outline" size={18} color={COLORS.inkPlaceholder} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by society name or city..."
+              placeholderTextColor={COLORS.inkPlaceholder}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+        </View>
+
+        {isLoading ? (
+          <View style={styles.centerBox}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={styles.loadingText}>Loading served societies...</Text>
+          </View>
+        ) : errorMessage ? (
+          <View style={styles.centerBox}>
+            <Text style={styles.errorText}>{errorMessage}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={fetchActiveSocieties}>
+              <Text style={styles.retryButtonText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <ScrollView contentContainerStyle={styles.listContent}>
+            {filteredSocieties.length === 0 ? (
+              <Text style={styles.emptyText}>No matching societies found.</Text>
+            ) : (
+              filteredSocieties.map((societyItem) => (
+                <TouchableOpacity
+                  key={societyItem.society_id}
+                  style={styles.societyCard}
+                  onPress={() => onSocietySelected(societyItem)}
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.societyIconBox}>
+                    <Ionicons name="business" size={22} color={COLORS.primary} />
+                  </View>
+                  <View style={styles.societyInfo}>
+                    <Text style={styles.societyName}>
+                      {societyItem.society_legal_name}
+                    </Text>
+                    <Text style={styles.societyMeta}>
+                      {societyItem.city_name}
+                      {societyItem.state_name ? `, ${societyItem.state_name}` : ""}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color={COLORS.inkMuted} />
+                </TouchableOpacity>
+              ))
+            )}
+          </ScrollView>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: COLORS.surfaceBase,
+  },
+  container: {
+    flex: 1,
+  },
+  topHeader: {
+    backgroundColor: COLORS.surfaceCanvas,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderSubtle,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 16,
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 10,
+    alignSelf: "flex-start",
+  },
+  backButtonText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: COLORS.primary,
+  },
+  stepPill: {
+    alignSelf: "flex-start",
+    backgroundColor: COLORS.primaryTint,
+    borderWidth: 1,
+    borderColor: COLORS.borderFocus,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginBottom: 8,
+  },
+  stepPillText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: COLORS.primaryHover,
+  },
+  titleText: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: COLORS.inkPrimary,
+  },
+  subtitleText: {
+    fontSize: 13,
+    color: COLORS.inkMuted,
+    marginTop: 2,
+    marginBottom: 12,
+  },
+  searchWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: COLORS.surfaceBase,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: COLORS.inkPrimary,
+  },
+  listContent: {
+    padding: 16,
+    gap: 10,
+  },
+  societyCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.surfaceCanvas,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    padding: 14,
+    gap: 12,
+    ...SHADOWS.card,
+  },
+  societyIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryTint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  societyInfo: {
+    flex: 1,
+  },
+  societyName: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: COLORS.inkPrimary,
+    marginBottom: 2,
+  },
+  societyMeta: {
+    fontSize: 12,
+    color: COLORS.inkMuted,
+  },
+  centerBox: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 13,
+    color: COLORS.inkMuted,
+  },
+  errorText: {
+    fontSize: 13,
+    color: COLORS.danger,
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  retryButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  retryButtonText: {
+    color: "#ffffff",
+    fontWeight: "700",
+  },
+  emptyText: {
+    textAlign: "center",
+    fontSize: 13,
+    color: COLORS.inkMuted,
+    marginTop: 24,
+  },
+});

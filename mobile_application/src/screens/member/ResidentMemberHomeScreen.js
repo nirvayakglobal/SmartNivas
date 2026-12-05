@@ -498,7 +498,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.headerSub}>
-              SMART NIVAS · {accessProfile.is_committee_member
+              SMARTNIVAS · {accessProfile.is_committee_member
                 ? `${(accessProfile.portfolio_title || "COMMITTEE").toUpperCase()} · ${(accessProfile.role_name || "MEMBER").toUpperCase()}`
                 : "RESIDENT PORTAL"}
             </Text>
@@ -587,7 +587,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                 onPress={() => setActiveTab("preapprove")}
               >
                 <View style={[styles.actionIconBox, { backgroundColor: "#e0e7ff" }]}>
-                  <Ionicons name="qr-code" size={22} color="#4f46e5" />
+                  <Ionicons name="qr-code" size={22} color="#2563EB" />
                 </View>
                 <Text style={styles.actionCardTitle}>Pre-Approve</Text>
                 <Text style={styles.actionCardSub}>Invite guest with QR/PIN</Text>
@@ -855,7 +855,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         {activeTab === "committee" && hasCommitteeMobileAccess && (
           <View style={{ gap: 14 }}>
             <View style={styles.committeeBanner}>
-              <Ionicons name="shield-checkmark" size={20} color="#4f46e5" />
+              <Ionicons name="shield-checkmark" size={20} color="#2563EB" />
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <Text style={styles.committeeBannerTitle}>
                   {accessProfile.portfolio_title || "Committee Member"} ({accessProfile.role_name || "Assigned Role"})
@@ -869,7 +869,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             </View>
 
             {committeeLoading && (
-              <ActivityIndicator size="small" color="#4f46e5" style={{ marginVertical: 10 }} />
+              <ActivityIndicator size="small" color="#2563EB" style={{ marginVertical: 10 }} />
             )}
 
             {canAccessMobileFeature("society_overview") && committeeOverview && (
@@ -971,7 +971,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
           <View style={styles.tabContent}>
             <Text style={styles.sectionTitle}>Maintenance & Notices</Text>
             {noticeCircular && (noticeCircular.title || noticeCircular.notice_text || noticeCircular.message) && (
-              <View style={[styles.noticesCard, { borderLeftWidth: 4, borderLeftColor: "#4f46e5", marginBottom: 14 }]}>
+              <View style={[styles.noticesCard, { borderLeftWidth: 4, borderLeftColor: "#2563EB", marginBottom: 14 }]}>
                 <Text style={{ fontSize: 14, fontWeight: "700", color: "#1e293b", marginBottom: 4 }}>
                   {noticeCircular.title || "Society Notice"}
                 </Text>
@@ -981,7 +981,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
               </View>
             )}
             {quickTabLoading ? (
-              <ActivityIndicator size="small" color="#4f46e5" style={{ marginVertical: 20 }} />
+              <ActivityIndicator size="small" color="#2563EB" style={{ marginVertical: 20 }} />
             ) : billsData.length === 0 ? (
               <View style={styles.noticesCard}>
                 <View style={{ alignItems: "center", paddingVertical: 16 }}>
@@ -1053,7 +1053,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                           paddingVertical: 6,
                           borderRadius: 16,
                           marginRight: 8,
-                          backgroundColor: active ? "#4f46e5" : "#f1f5f9",
+                          backgroundColor: active ? "#2563EB" : "#f1f5f9",
                         }}
                       >
                         <Text style={{ fontSize: 12, fontWeight: "600", color: active ? "#fff" : "#475569" }}>
@@ -1077,7 +1077,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
             <Text style={styles.sectionTitle}>My Tickets</Text>
             {quickTabLoading ? (
-              <ActivityIndicator size="small" color="#4f46e5" style={{ marginVertical: 16 }} />
+              <ActivityIndicator size="small" color="#2563EB" style={{ marginVertical: 16 }} />
             ) : tickets.length === 0 ? (
               <View style={styles.noticesCard}>
                 <Text style={styles.emptyText}>No helpdesk tickets yet.</Text>
@@ -1130,7 +1130,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                         paddingVertical: 6,
                         borderRadius: 16,
                         marginRight: 8,
-                        backgroundColor: active ? "#4f46e5" : "#f1f5f9",
+                        backgroundColor: active ? "#2563EB" : "#f1f5f9",
                       }}
                     >
                       <Text style={{ fontSize: 12, fontWeight: "600", color: active ? "#fff" : "#475569" }}>
@@ -1153,7 +1153,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
             <Text style={styles.sectionTitle}>Society Daily Help</Text>
             {quickTabLoading ? (
-              <ActivityIndicator size="small" color="#4f46e5" style={{ marginVertical: 20 }} />
+              <ActivityIndicator size="small" color="#2563EB" style={{ marginVertical: 20 }} />
             ) : dailyStaff.length === 0 ? (
               <View style={styles.emptyCard}>
                 <Text style={styles.emptyText}>No daily staff registered.</Text>
@@ -1198,32 +1198,32 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
       {/* Bottom Tabs */}
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab("home")}>
-          <Ionicons name="home" size={18} color={activeTab === "home" ? "#4f46e5" : "#94a3b8"} />
+          <Ionicons name="home" size={18} color={activeTab === "home" ? "#2563EB" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "home" && styles.navTextActive]}>Home</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab("preapprove")}>
-          <Ionicons name="qr-code" size={18} color={activeTab === "preapprove" ? "#4f46e5" : "#94a3b8"} />
+          <Ionicons name="qr-code" size={18} color={activeTab === "preapprove" ? "#2563EB" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "preapprove" && styles.navTextActive]}>Passcode</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem} onPress={() => { setActiveTab("bills"); fetchBills(); }}>
-          <Ionicons name="receipt" size={18} color={activeTab === "bills" ? "#4f46e5" : "#94a3b8"} />
+          <Ionicons name="receipt" size={18} color={activeTab === "bills" ? "#2563EB" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "bills" && styles.navTextActive]}>Bills</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem} onPress={() => { setActiveTab("helpdesk"); fetchHelpdesk(); }}>
-          <Ionicons name="construct" size={18} color={activeTab === "helpdesk" ? "#4f46e5" : "#94a3b8"} />
+          <Ionicons name="construct" size={18} color={activeTab === "helpdesk" ? "#2563EB" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "helpdesk" && styles.navTextActive]}>Help</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem} onPress={() => { setActiveTab("staff"); fetchMemberStaff(); }}>
-          <Ionicons name="people" size={18} color={activeTab === "staff" ? "#4f46e5" : "#94a3b8"} />
+          <Ionicons name="people" size={18} color={activeTab === "staff" ? "#2563EB" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "staff" && styles.navTextActive]}>Staff</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab("history")}>
-          <Ionicons name="time" size={18} color={activeTab === "history" ? "#4f46e5" : "#94a3b8"} />
+          <Ionicons name="time" size={18} color={activeTab === "history" ? "#2563EB" : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "history" && styles.navTextActive]}>History</Text>
         </TouchableOpacity>
 
@@ -1238,7 +1238,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             <Ionicons
               name="shield-checkmark"
               size={20}
-              color={activeTab === "committee" ? "#4f46e5" : "#94a3b8"}
+              color={activeTab === "committee" ? "#2563EB" : "#94a3b8"}
             />
             <Text style={[styles.navText, activeTab === "committee" && styles.navTextActive]}>
               {accessProfile.is_admin_role ? "Admin" : "Committee"}
@@ -1301,7 +1301,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   visitorInfoRow: { flexDirection: "row", alignItems: "center" },
-  visitorFacePhoto: { width: 70, height: 70, borderRadius: 16, borderWidth: 2, borderColor: "#4f46e5" },
+  visitorFacePhoto: { width: 70, height: 70, borderRadius: 16, borderWidth: 2, borderColor: "#2563EB" },
   visitorAvatarBlank: {
     width: 70,
     height: 70,
@@ -1377,7 +1377,7 @@ const styles = StyleSheet.create({
   },
   cardHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
   cardHeading: { color: "#64748b", fontSize: 11, fontWeight: "800", textTransform: "uppercase" },
-  viewAllText: { color: "#4f46e5", fontSize: 11, fontWeight: "700" },
+  viewAllText: { color: "#2563EB", fontSize: 11, fontWeight: "700" },
   historyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
   historyLeft: { flexDirection: "row", alignItems: "center", flex: 1 },
   historyThumb: { width: 38, height: 38, borderRadius: 10 },
@@ -1411,19 +1411,19 @@ const styles = StyleSheet.create({
   preApproveForm: { backgroundColor: "#ffffff", borderRadius: 20, padding: 20, borderWidth: 1, borderColor: "#e2e8f0" },
   formTitle: { color: "#0f172a", fontSize: 16, fontWeight: "800", marginBottom: 16 },
   passcodeBadgeCard: {
-    backgroundColor: "#4f46e5",
+    backgroundColor: "#2563EB",
     padding: 20,
     borderRadius: 24,
     alignItems: "center",
     marginBottom: 20,
-    shadowColor: "#4f46e5",
+    shadowColor: "#2563EB",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 6,
   },
   shareablePassCard: {
-    backgroundColor: "#4f46e5",
+    backgroundColor: "#2563EB",
     width: "100%",
     paddingVertical: 14,
     paddingHorizontal: 12,
@@ -1467,7 +1467,7 @@ const styles = StyleSheet.create({
   newPassBtnText: { color: "#c7d2fe", fontSize: 12, fontWeight: "600" },
   inputLabel: { color: "#475569", fontSize: 12, fontWeight: "600", marginBottom: 6 },
   formInput: { backgroundColor: "#f8fafc", borderWidth: 1, borderColor: "#e2e8f0", height: 46, borderRadius: 12, paddingHorizontal: 12, fontSize: 14, color: "#0f172a", marginBottom: 16 },
-  generateButton: { backgroundColor: "#4f46e5", height: 48, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  generateButton: { backgroundColor: "#2563EB", height: 48, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center" },
   generateButtonText: { color: "#ffffff", fontSize: 14, fontWeight: "700" },
   historyListContainer: { backgroundColor: "#ffffff", borderRadius: 20, padding: 16 },
   historyFullCard: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
@@ -1489,7 +1489,7 @@ const styles = StyleSheet.create({
   },
   navItem: { alignItems: "center" },
   navText: { fontSize: 10, color: "#94a3b8", fontWeight: "700", marginTop: 2 },
-  navTextActive: { color: "#4f46e5" },
+  navTextActive: { color: "#2563EB" },
   committeeBanner: {
     backgroundColor: "#eef2ff",
     borderWidth: 1,

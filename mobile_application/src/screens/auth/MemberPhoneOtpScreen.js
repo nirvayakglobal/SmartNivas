@@ -1,0 +1,385 @@
+import React, { useState } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  SafeAreaView,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { mobileApiRequest } from "../../services/apiClient";
+import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
+
+export default function MemberPhoneOtpScreen({ onOtpVerified, onBackToLogin }) {
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [debugOtpHint, setDebugOtpHint] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [infoMessage, setInfoMessage] = useState("");
+
+  const handleSendOtp = async () => {
+    const trimmedPhone = phoneNumber.trim();
+    if (!trimmedPhone || trimmedPhone.length < 10) {
+      setErrorMessage("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    setErrorMessage("");
+    setInfoMessage("");
+    setIsLoading(true);
+
+    const apiResponse = await mobileApiRequest("/api/auth/otp/send", {
+      method: "POST",
+      body: JSON.stringify({ phone_number: trimmedPhone }),
+    });
+
+    setIsLoading(false);
+
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      setErrorMessage(apiResponse.data?.message || "Failed to send OTP.");
+      return;
+    }
+
+    setOtpSent(true);
+    setInfoMessage("A 6-digit OTP has been sent to your mobile number.");
+    if (apiResponse.data.data?.debug_otp) {
+      setDebugOtpHint(String(apiResponse.data.data.debug_otp));
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    const trimmedPhone = phoneNumber.trim();
+    const trimmedOtp = otpCode.trim();
+    if (trimmedOtp.length !== 6) {
+      setErrorMessage("Please enter the 6-digit OTP.");
+      return;
+    }
+
+    setErrorMessage("");
+    setIsLoading(true);
+
+    const apiResponse = await mobileApiRequest("/api/auth/otp/verify", {
+      method: "POST",
+      body: JSON.stringify({
+        phone_number: trimmedPhone,
+        otp_code: trimmedOtp,
+      }),
+    });
+
+    setIsLoading(false);
+
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      setErrorMessage(apiResponse.data?.message || "Invalid or expired OTP.");
+      return;
+    }
+
+    const verificationData = apiResponse.data.data;
+    if (onOtpVerified) {
+      onOtpVerified({
+        phoneNumber: verificationData.phone_number,
+        verificationToken: verificationData.verification_token,
+      });
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.container}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={onBackToLogin}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
+            <Text style={styles.backButtonText}>Back to Sign In</Text>
+          </TouchableOpacity>
+
+          <View style={styles.card}>
+            <View style={styles.stepPill}>
+              <Text style={styles.stepPillText}>Step 1 of 3 • Mobile Verification</Text>
+            </View>
+            <Text style={styles.titleText}>Member Registration</Text>
+            <Text style={styles.subtitleText}>
+              Enter your mobile number to receive a 6-digit verification OTP.
+            </Text>
+
+            {errorMessage ? (
+              <View style={styles.errorBanner}>
+                <Ionicons name="alert-circle" size={18} color="#b91c1c" />
+                <Text style={styles.errorText}>{errorMessage}</Text>
+              </View>
+            ) : null}
+
+            {infoMessage ? (
+              <View style={styles.infoBanner}>
+                <Ionicons name="checkmark-circle" size={18} color="#059669" />
+                <Text style={styles.infoText}>
+                  {infoMessage}
+                  {debugOtpHint ? ` (Test OTP: ${debugOtpHint})` : ""}
+                </Text>
+              </View>
+            ) : null}
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Mobile Number</Text>
+              <View style={styles.inputWrapper}>
+                <Ionicons
+                  name="call-outline"
+                  size={18}
+                  color={COLORS.inkPlaceholder}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="10-digit mobile number"
+                  placeholderTextColor={COLORS.inkPlaceholder}
+                  keyboardType="phone-pad"
+                  editable={!otpSent}
+                  value={phoneNumber}
+                  onChangeText={setPhoneNumber}
+                />
+                {otpSent ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setOtpSent(false);
+                      setOtpCode("");
+                      setDebugOtpHint("");
+                      setInfoMessage("");
+                    }}
+                  >
+                    <Text style={styles.editPhoneText}>Edit</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+
+            {otpSent ? (
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>6-Digit OTP</Text>
+                <View style={styles.inputWrapper}>
+                  <Ionicons
+                    name="shield-checkmark-outline"
+                    size={18}
+                    color={COLORS.inkPlaceholder}
+                    style={styles.inputIcon}
+                  />
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="Enter 6-digit OTP"
+                    placeholderTextColor={COLORS.inkPlaceholder}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    value={otpCode}
+                    onChangeText={setOtpCode}
+                  />
+                </View>
+              </View>
+            ) : null}
+
+            <TouchableOpacity
+              style={styles.primaryButton}
+              onPress={otpSent ? handleVerifyOtp : handleSendOtp}
+              disabled={isLoading}
+              activeOpacity={0.85}
+            >
+              {isLoading ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <View style={styles.buttonInner}>
+                  <Text style={styles.primaryButtonText}>
+                    {otpSent ? "Verify OTP & Continue" : "Send OTP"}
+                  </Text>
+                  <Ionicons name="arrow-forward" size={18} color="#ffffff" />
+                </View>
+              )}
+            </TouchableOpacity>
+
+            {otpSent ? (
+              <TouchableOpacity
+                style={styles.resendButton}
+                onPress={handleSendOtp}
+                disabled={isLoading}
+              >
+                <Text style={styles.resendText}>Didn&apos;t receive OTP? Resend</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: COLORS.surfaceBase,
+  },
+  container: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    padding: 20,
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 14,
+    alignSelf: "flex-start",
+    paddingVertical: 6,
+  },
+  backButtonText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: COLORS.primary,
+  },
+  card: {
+    backgroundColor: COLORS.surfaceCanvas,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    padding: 24,
+    ...SHADOWS.floating,
+  },
+  stepPill: {
+    alignSelf: "flex-start",
+    backgroundColor: COLORS.primaryTint,
+    borderWidth: 1,
+    borderColor: COLORS.borderFocus,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginBottom: 10,
+  },
+  stepPillText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: COLORS.primaryHover,
+  },
+  titleText: {
+    fontSize: 21,
+    fontWeight: "700",
+    color: COLORS.inkPrimary,
+    marginBottom: 4,
+  },
+  subtitleText: {
+    fontSize: 13,
+    color: COLORS.inkMuted,
+    marginBottom: 18,
+    lineHeight: 18,
+  },
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: COLORS.dangerBg,
+    borderWidth: 1,
+    borderColor: COLORS.dangerBorder,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 12,
+    color: "#b91c1c",
+    fontWeight: "500",
+  },
+  infoBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: COLORS.successBg,
+    borderWidth: 1,
+    borderColor: COLORS.successBorder,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 12,
+    color: "#065f46",
+    fontWeight: "500",
+  },
+  inputGroup: {
+    marginBottom: 16,
+  },
+  inputLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: COLORS.inkSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    marginBottom: 6,
+  },
+  inputWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    minHeight: 48,
+    overflow: "hidden",
+  },
+  inputIcon: {
+    marginRight: 10,
+  },
+  textInput: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 15,
+    fontWeight: "500",
+    color: COLORS.inkPrimary,
+    backgroundColor: "transparent",
+    ...(Platform.OS === "web" ? { outlineStyle: "none" } : {}),
+  },
+  editPhoneText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: COLORS.primary,
+    paddingLeft: 8,
+  },
+  primaryButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: 4,
+  },
+  buttonInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  primaryButtonText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  resendButton: {
+    marginTop: 14,
+    alignItems: "center",
+  },
+  resendText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: COLORS.primary,
+  },
+});

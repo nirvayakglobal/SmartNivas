@@ -167,12 +167,102 @@ class SocietyTopologyAndUserRepository:
         """
         select_society_query: str = (
             "SELECT society_id, society_legal_name, society_unique_code, "
-            "license_status, subscribed_plan_id "
+            "city_name, state_name, license_status, subscribed_plan_id "
             "FROM societies WHERE society_unique_code = %s"
         )
         database_cursor.execute(select_society_query, (society_unique_code,))
         society_record: Optional[Dict[str, Any]] = database_cursor.fetchone()
         return society_record
+
+    def list_active_societies_for_onboarding(
+        self,
+        database_cursor: DictCursor,
+    ) -> List[Dict[str, Any]]:
+        """
+        Lists societies eligible for mobile member registration.
+        """
+        select_societies_query: str = (
+            "SELECT society_id, society_legal_name, society_unique_code, "
+            "city_name, state_name, license_status "
+            "FROM societies "
+            "WHERE license_status IN ('TRIAL', 'ACTIVE', 'GRACE_PERIOD') "
+            "ORDER BY society_legal_name ASC"
+        )
+        database_cursor.execute(select_societies_query)
+        return database_cursor.fetchall()
+
+    def update_society_unique_code(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        society_unique_code: str,
+    ) -> None:
+        """
+        Updates the unique society code for a society.
+        """
+        update_code_query: str = (
+            "UPDATE societies SET society_unique_code = %s WHERE society_id = %s"
+        )
+        database_cursor.execute(update_code_query, (society_unique_code, society_id))
+
+    def find_user_by_society_phone_and_role(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        phone_number: str,
+        user_role: str,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Checks if a user already exists in a society with a given phone and role.
+        """
+        select_user_query: str = (
+            "SELECT user_id, society_id, flat_id, full_name, phone_number, "
+            "user_role, resident_type, approval_status, is_active "
+            "FROM users "
+            "WHERE society_id = %s AND phone_number = %s AND user_role = %s "
+            "LIMIT 1"
+        )
+        database_cursor.execute(
+            select_user_query,
+            (society_id, phone_number, user_role),
+        )
+        return database_cursor.fetchone()
+
+    def get_active_guards_with_credentials_for_society(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+    ) -> List[Dict[str, Any]]:
+        """
+        Returns active GUARD users (including password_hash) for passcode verification.
+        """
+        select_guards_query: str = (
+            "SELECT user_id, society_id, flat_id, full_name, phone_number, "
+            "password_hash, user_role, approval_status, is_bootstrap_pending, is_active "
+            "FROM users "
+            "WHERE society_id = %s AND user_role = 'GUARD' AND is_active = TRUE "
+            "ORDER BY user_id ASC"
+        )
+        database_cursor.execute(select_guards_query, (society_id,))
+        return database_cursor.fetchall()
+
+    def find_resident_users_by_phone(
+        self,
+        database_cursor: DictCursor,
+        phone_number: str,
+    ) -> List[Dict[str, Any]]:
+        """
+        Finds RESIDENT or SOCIETY_ADMIN users matching a phone number for Member OTP login.
+        """
+        select_residents_query: str = (
+            "SELECT user_id, society_id, flat_id, full_name, phone_number, "
+            "user_role, resident_type, approval_status, is_bootstrap_pending, is_active "
+            "FROM users "
+            "WHERE phone_number = %s AND user_role IN ('RESIDENT', 'SOCIETY_ADMIN') "
+            "ORDER BY CASE user_role WHEN 'RESIDENT' THEN 1 ELSE 2 END, user_id DESC"
+        )
+        database_cursor.execute(select_residents_query, (phone_number,))
+        return database_cursor.fetchall()
 
     # -------------------------------------------------------------------------
     # WINGS & FLATS TOPOLOGY

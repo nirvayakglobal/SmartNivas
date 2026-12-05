@@ -313,6 +313,30 @@ def create_society_admin_portal_blueprint(
         )
         return jsonify({"success": True, "data": gates_and_guards_data}), 200
 
+    @society_admin_blueprint.route("/society-code/regenerate", methods=["POST"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="gates")
+    def handle_regenerate_society_code():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        is_successful, response_message, new_society_code = (
+            admin_service.regenerate_society_unique_code(
+                society_id=authenticated_user.society_id  # type: ignore
+            )
+        )
+        if not is_successful:
+            return jsonify({"success": False, "message": response_message}), 400
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": {"society_unique_code": new_society_code},
+                }
+            ),
+            200,
+        )
+
     @society_admin_blueprint.route("/gates", methods=["POST"])
     @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="gates")
     def handle_create_gate():

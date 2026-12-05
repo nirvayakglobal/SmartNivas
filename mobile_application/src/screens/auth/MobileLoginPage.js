@@ -17,48 +17,195 @@ import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
-export default function MobileLoginPage({ onLoginSuccess }) {
-  const [phoneNumber, setPhoneNumber] = useState("9800000001");
-  const [password, setPassword] = useState("1234");
-  const [societyCode, setSocietyCode] = useState("");
+export default function MobileLoginPage({
+  onLoginSuccess,
+  portalMode = "MEMBER",
+  guardSocietyConfig = null,
+  onChangePortal,
+  onChangeGuardSociety,
+  onStartMemberRegistration,
+}) {
+  // Member login mode: "PASSWORD" | "OTP"
+  const [memberLoginMethod, setMemberLoginMethod] = useState("PASSWORD");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
+  // Member OTP login state
+  const [loginOtpCode, setLoginOtpCode] = useState("");
+  const [loginOtpSent, setLoginOtpSent] = useState(false);
+  const [debugOtpHint, setDebugOtpHint] = useState("");
+  const [infoMessage, setInfoMessage] = useState("");
+
+  // Guard passcode-only state
+  const [guardPasscode, setGuardPasscode] = useState("");
+  const [showGuardPasscode, setShowGuardPasscode] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  const handleLogin = async () => {
-    if (!phoneNumber.trim() || !password.trim()) {
-      setErrorMessage("Please enter phone number and password.");
+  const isGuardPortal = portalMode === "GUARD";
+
+  const completeAuthenticatedSession = async (apiResponse) => {
+    const token =
+      apiResponse.data.data.access_token || apiResponse.data.data.jwt_token;
+    const authenticatedUser =
+      apiResponse.data.data.user || apiResponse.data.data.authenticated_user;
+
+    if (isGuardPortal && authenticatedUser?.user_role !== "GUARD") {
+      setErrorMessage(
+        "This device is configured for Security Guard Portal. Please sign in with a Guard passcode."
+      );
+      return;
+    }
+
+    if (!isGuardPortal && authenticatedUser?.user_role === "GUARD") {
+      setErrorMessage(
+        "This device is configured for Member Portal. Please sign in with a Member account."
+      );
+      return;
+    }
+
+    await AsyncStorage.setItem("smartnivas_mobile_token", token);
+    await AsyncStorage.setItem(
+      "smartnivas_mobile_user",
+      JSON.stringify(authenticatedUser)
+    );
+
+    if (onLoginSuccess) {
+      onLoginSuccess(authenticatedUser);
+    }
+  };
+
+  const handleGuardPasscodeLogin = async () => {
+    const trimmedPasscode = guardPasscode.trim();
+    if (!trimmedPasscode || trimmedPasscode.length < 4) {
+      setErrorMessage("Please enter the 4-digit passcode provided by your Society Admin.");
       return;
     }
 
     setErrorMessage("");
     setLoading(true);
 
-    const res = await mobileApiRequest("/api/auth/login", {
+    const apiResponse = await mobileApiRequest("/api/auth/guard/login-passcode", {
       method: "POST",
       body: JSON.stringify({
-        phone_number: phoneNumber.trim(),
-        password: password.trim(),
-        society_code: societyCode.trim() || undefined,
+        society_code: guardSocietyConfig?.society_unique_code || "",
+        passcode: trimmedPasscode,
       }),
     });
 
     setLoading(false);
 
-    if (!res.ok || !res.data?.success) {
-      setErrorMessage(res.data?.message || "Invalid phone number or password.");
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      setErrorMessage(
+        apiResponse.data?.message || "Invalid guard passcode."
+      );
       return;
     }
 
-    const token = res.data.data.access_token || res.data.data.jwt_token;
-    const user = res.data.data.user || res.data.data.authenticated_user;
+    await completeAuthenticatedSession(apiResponse);
+  };
 
-    await AsyncStorage.setItem("smartnivas_mobile_token", token);
-    await AsyncStorage.setItem("smartnivas_mobile_user", JSON.stringify(user));
-
-    if (onLoginSuccess) {
-      onLoginSuccess(user);
+  const handleMemberPasswordLogin = async () => {
+    if (!phoneNumber.trim() || !password.trim()) {
+      setErrorMessage("Please enter mobile number and password / PIN.");
+      return;
     }
+
+    setErrorMessage("");
+    setLoading(true);
+
+    const apiResponse = await mobileApiRequest("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        phone_number: phoneNumber.trim(),
+        password: password.trim(),
+      }),
+    });
+
+    setLoading(false);
+
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      setErrorMessage(
+        apiResponse.data?.message || "Invalid mobile number or password."
+      );
+      return;
+    }
+
+    await completeAuthenticatedSession(apiResponse);
+  };
+
+  const handleSendMemberLoginOtp = async () => {
+    const trimmedPhone = phoneNumber.trim();
+    if (!trimmedPhone || trimmedPhone.length < 10) {
+      setErrorMessage("Please enter your registered 10-digit mobile number.");
+      return;
+    }
+
+    setErrorMessage("");
+    setInfoMessage("");
+    setLoading(true);
+
+    const apiResponse = await mobileApiRequest("/api/auth/otp/send", {
+      method: "POST",
+      body: JSON.stringify({
+        phone_number: trimmedPhone,
+        purpose: "MEMBER_LOGIN",
+      }),
+    });
+
+    setLoading(false);
+
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      setErrorMessage(apiResponse.data?.message || "Failed to send login OTP.");
+      return;
+    }
+
+    setLoginOtpSent(true);
+    setInfoMessage(
+      apiResponse.data.message ||
+        "A 6-digit login OTP has been sent to your mobile number."
+    );
+    if (apiResponse.data.data?.debug_otp) {
+      setDebugOtpHint(String(apiResponse.data.data.debug_otp));
+    }
+  };
+
+  const handleMemberOtpLogin = async () => {
+    const trimmedPhone = phoneNumber.trim();
+    const trimmedOtp = loginOtpCode.trim();
+    if (!trimmedPhone || trimmedOtp.length !== 6) {
+      setErrorMessage("Please enter your mobile number and 6-digit OTP.");
+      return;
+    }
+
+    setErrorMessage("");
+    setLoading(true);
+
+    const apiResponse = await mobileApiRequest("/api/auth/member/login-otp", {
+      method: "POST",
+      body: JSON.stringify({
+        phone_number: trimmedPhone,
+        otp_code: trimmedOtp,
+      }),
+    });
+
+    setLoading(false);
+
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      setErrorMessage(apiResponse.data?.message || "Invalid or expired OTP.");
+      return;
+    }
+
+    await completeAuthenticatedSession(apiResponse);
+  };
+
+  const handleSwitchMemberLoginMethod = (nextMethod) => {
+    setMemberLoginMethod(nextMethod);
+    setErrorMessage("");
+    setInfoMessage("");
+    setDebugOtpHint("");
   };
 
   return (
@@ -68,25 +215,53 @@ export default function MobileLoginPage({ onLoginSuccess }) {
         style={styles.container}
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* Header */}
-          <View style={styles.headerContainer}>
-            <View style={styles.logoBadge}>
+          <View style={styles.card}>
+            {/* Logo & Active Portal Banner */}
+            <View style={styles.cardHeader}>
               <Image
-                source={require("../../../assets/smartnivas_mark.png")}
-                style={styles.logoImage}
+                source={require("../../../assets/smartnivas_login_logo.png")}
+                style={styles.loginLogo}
                 resizeMode="contain"
               />
-            </View>
-            <Text style={styles.appTitle}>Smart Nivas</Text>
-            <Text style={styles.appSubtitle}>Guard & Resident Mobile App</Text>
-          </View>
+              <View
+                style={[
+                  styles.portalBadge,
+                  isGuardPortal ? styles.guardPortalBadge : styles.memberPortalBadge,
+                ]}
+              >
+                <Ionicons
+                  name={isGuardPortal ? "shield-checkmark" : "home"}
+                  size={14}
+                  color={isGuardPortal ? "#059669" : COLORS.primary}
+                />
+                <Text
+                  style={[
+                    styles.portalBadgeText,
+                    { color: isGuardPortal ? "#065f46" : COLORS.primaryHover },
+                  ]}
+                >
+                  {isGuardPortal ? "Security Guard Portal" : "Member Portal"}
+                </Text>
+              </View>
 
-          {/* Form Card */}
-          <View style={styles.card}>
-            <Text style={styles.welcomeText}>Welcome Back</Text>
-            <Text style={styles.instructionText}>
-              Enter your registered mobile credentials
-            </Text>
+              {isGuardPortal && guardSocietyConfig ? (
+                <View style={styles.guardSocietyBox}>
+                  <Text style={styles.guardSocietyName}>
+                    {guardSocietyConfig.society_legal_name}
+                  </Text>
+                  <View style={styles.guardSocietyRow}>
+                    <Text style={styles.guardSocietyCode}>
+                      Code: {guardSocietyConfig.society_unique_code}
+                    </Text>
+                    {onChangeGuardSociety ? (
+                      <TouchableOpacity onPress={onChangeGuardSociety}>
+                        <Text style={styles.linkText}>Change</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
+            </View>
 
             {errorMessage ? (
               <View style={styles.errorBanner}>
@@ -95,112 +270,305 @@ export default function MobileLoginPage({ onLoginSuccess }) {
               </View>
             ) : null}
 
-            {/* Phone */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Mobile Number</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons
-                  name="call-outline"
-                  size={18}
-                  color="#94a3b8"
-                  style={styles.inputIcon}
-                />
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="10-digit phone number"
-                  placeholderTextColor="#94a3b8"
-                  keyboardType="phone-pad"
-                  value={phoneNumber}
-                  onChangeText={setPhoneNumber}
-                />
+            {infoMessage ? (
+              <View style={styles.infoBanner}>
+                <Ionicons name="checkmark-circle" size={18} color="#059669" />
+                <Text style={styles.infoText}>
+                  {infoMessage}
+                  {debugOtpHint ? ` (Test OTP: ${debugOtpHint})` : ""}
+                </Text>
               </View>
-            </View>
+            ) : null}
 
-            {/* Password */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Password / PIN</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons
-                  name="lock-closed-outline"
-                  size={18}
-                  color="#94a3b8"
-                  style={styles.inputIcon}
-                />
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="••••••••"
-                  placeholderTextColor="#94a3b8"
-                  secureTextEntry={!showPassword}
-                  value={password}
-                  onChangeText={setPassword}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowPassword(!showPassword)}
-                  style={{ padding: 6 }}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons
-                    name={showPassword ? "eye-off-outline" : "eye-outline"}
-                    size={20}
-                    color="#64748b"
-                  />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Society Code */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Society Code (Optional)</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons
-                  name="business-outline"
-                  size={18}
-                  color="#94a3b8"
-                  style={styles.inputIcon}
-                />
-                <TextInput
-                  style={[styles.textInput, { textTransform: "uppercase" }]}
-                  placeholder="e.g. SHILP01"
-                  placeholderTextColor="#94a3b8"
-                  autoCapitalize="characters"
-                  value={societyCode}
-                  onChangeText={setSocietyCode}
-                />
-              </View>
-            </View>
-
-            {/* Submit Button */}
-            <TouchableOpacity
-              style={styles.signInButton}
-              onPress={handleLogin}
-              disabled={loading}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator color="#ffffff" />
-              ) : (
-                <View style={styles.buttonInner}>
-                  <Text style={styles.signInButtonText}>Sign In to Smart Nivas</Text>
-                  <Ionicons name="arrow-forward" size={18} color="#ffffff" />
+            {isGuardPortal ? (
+              /* SECURITY GUARD: PASSCODE-ONLY LOGIN */
+              <>
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Guard Passcode</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="keypad-outline"
+                      size={18}
+                      color="#94a3b8"
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="Enter 4-digit passcode from Admin"
+                      placeholderTextColor="#94a3b8"
+                      keyboardType="number-pad"
+                      maxLength={4}
+                      secureTextEntry={!showGuardPasscode}
+                      value={guardPasscode}
+                      onChangeText={(textValue) =>
+                        setGuardPasscode(textValue.replace(/\D/g, ""))
+                      }
+                    />
+                    <TouchableOpacity
+                      onPress={() => setShowGuardPasscode(!showGuardPasscode)}
+                      style={{ padding: 6 }}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons
+                        name={showGuardPasscode ? "eye-off-outline" : "eye-outline"}
+                        size={20}
+                        color="#64748b"
+                      />
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              )}
-            </TouchableOpacity>
 
-            {/* Role Helper badges */}
-            <View style={styles.roleBadgesRow}>
-              <View style={styles.roleBadge}>
-                <Ionicons name="shield" size={14} color="#10b981" />
-                <Text style={styles.roleBadgeText}>Security Guard</Text>
-              </View>
-              <Text style={styles.dotSeparator}>•</Text>
-              <View style={styles.roleBadge}>
-                <Ionicons name="home" size={14} color="#4f46e5" />
-                <Text style={styles.roleBadgeText}>Resident Member</Text>
-              </View>
-            </View>
+                <TouchableOpacity
+                  style={styles.guardSignInButton}
+                  onPress={handleGuardPasscodeLogin}
+                  disabled={loading}
+                  activeOpacity={0.8}
+                >
+                  {loading ? (
+                    <ActivityIndicator color="#ffffff" />
+                  ) : (
+                    <View style={styles.buttonInner}>
+                      <Text style={styles.signInButtonText}>Unlock Gate Terminal</Text>
+                      <Ionicons name="arrow-forward" size={18} color="#ffffff" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              </>
+            ) : (
+              /* MEMBER PORTAL: PASSWORD OR OTP LOGIN */
+              <>
+                <View style={styles.methodToggleRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.methodTab,
+                      memberLoginMethod === "PASSWORD" && styles.methodTabActive,
+                    ]}
+                    onPress={() => handleSwitchMemberLoginMethod("PASSWORD")}
+                  >
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={14}
+                      color={
+                        memberLoginMethod === "PASSWORD"
+                          ? COLORS.primaryHover
+                          : COLORS.inkMuted
+                      }
+                    />
+                    <Text
+                      style={[
+                        styles.methodTabText,
+                        memberLoginMethod === "PASSWORD" && styles.methodTabTextActive,
+                      ]}
+                    >
+                      Password
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.methodTab,
+                      memberLoginMethod === "OTP" && styles.methodTabActive,
+                    ]}
+                    onPress={() => handleSwitchMemberLoginMethod("OTP")}
+                  >
+                    <Ionicons
+                      name="chatbubble-ellipses-outline"
+                      size={14}
+                      color={
+                        memberLoginMethod === "OTP"
+                          ? COLORS.primaryHover
+                          : COLORS.inkMuted
+                      }
+                    />
+                    <Text
+                      style={[
+                        styles.methodTabText,
+                        memberLoginMethod === "OTP" && styles.methodTabTextActive,
+                      ]}
+                    >
+                      Mobile OTP
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Mobile Number */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Mobile Number</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="call-outline"
+                      size={18}
+                      color="#94a3b8"
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="10-digit mobile number"
+                      placeholderTextColor="#94a3b8"
+                      keyboardType="phone-pad"
+                      editable={!(memberLoginMethod === "OTP" && loginOtpSent)}
+                      value={phoneNumber}
+                      onChangeText={setPhoneNumber}
+                    />
+                    {memberLoginMethod === "OTP" && loginOtpSent ? (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setLoginOtpSent(false);
+                          setLoginOtpCode("");
+                          setDebugOtpHint("");
+                          setInfoMessage("");
+                        }}
+                      >
+                        <Text style={styles.linkText}>Edit</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+
+                {memberLoginMethod === "PASSWORD" ? (
+                  <>
+                    <View style={styles.inputGroup}>
+                      <Text style={styles.inputLabel}>Password / PIN</Text>
+                      <View style={styles.inputWrapper}>
+                        <Ionicons
+                          name="lock-closed-outline"
+                          size={18}
+                          color="#94a3b8"
+                          style={styles.inputIcon}
+                        />
+                        <TextInput
+                          style={styles.textInput}
+                          placeholder="••••••••"
+                          placeholderTextColor="#94a3b8"
+                          secureTextEntry={!showPassword}
+                          value={password}
+                          onChangeText={setPassword}
+                        />
+                        <TouchableOpacity
+                          onPress={() => setShowPassword(!showPassword)}
+                          style={{ padding: 6 }}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons
+                            name={showPassword ? "eye-off-outline" : "eye-outline"}
+                            size={20}
+                            color="#64748b"
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+
+                    <TouchableOpacity
+                      style={styles.signInButton}
+                      onPress={handleMemberPasswordLogin}
+                      disabled={loading}
+                      activeOpacity={0.8}
+                    >
+                      {loading ? (
+                        <ActivityIndicator color="#ffffff" />
+                      ) : (
+                        <View style={styles.buttonInner}>
+                          <Text style={styles.signInButtonText}>Sign In</Text>
+                          <Ionicons name="arrow-forward" size={18} color="#ffffff" />
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <>
+                    {loginOtpSent ? (
+                      <View style={styles.inputGroup}>
+                        <Text style={styles.inputLabel}>6-Digit Login OTP</Text>
+                        <View style={styles.inputWrapper}>
+                          <Ionicons
+                            name="shield-checkmark-outline"
+                            size={18}
+                            color="#94a3b8"
+                            style={styles.inputIcon}
+                          />
+                          <TextInput
+                            style={styles.textInput}
+                            placeholder="Enter 6-digit OTP"
+                            placeholderTextColor="#94a3b8"
+                            keyboardType="number-pad"
+                            maxLength={6}
+                            value={loginOtpCode}
+                            onChangeText={setLoginOtpCode}
+                          />
+                        </View>
+                      </View>
+                    ) : null}
+
+                    <TouchableOpacity
+                      style={styles.signInButton}
+                      onPress={
+                        loginOtpSent ? handleMemberOtpLogin : handleSendMemberLoginOtp
+                      }
+                      disabled={loading}
+                      activeOpacity={0.8}
+                    >
+                      {loading ? (
+                        <ActivityIndicator color="#ffffff" />
+                      ) : (
+                        <View style={styles.buttonInner}>
+                          <Text style={styles.signInButtonText}>
+                            {loginOtpSent ? "Verify OTP & Sign In" : "Send Login OTP"}
+                          </Text>
+                          <Ionicons name="arrow-forward" size={18} color="#ffffff" />
+                        </View>
+                      )}
+                    </TouchableOpacity>
+
+                    {loginOtpSent ? (
+                      <TouchableOpacity
+                        style={styles.resendOtpButton}
+                        onPress={handleSendMemberLoginOtp}
+                        disabled={loading}
+                      >
+                        <Text style={styles.linkText}>Resend OTP</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </>
+                )}
+
+                {onStartMemberRegistration ? (
+                  <TouchableOpacity
+                    style={styles.registerButton}
+                    onPress={onStartMemberRegistration}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name="person-add-outline"
+                      size={17}
+                      color={COLORS.primary}
+                    />
+                    <Text style={styles.registerButtonText}>
+                      New Member? Register with OTP &amp; KYC
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+              </>
+            )}
+
+            {onChangePortal ? (
+              <TouchableOpacity
+                style={styles.switchPortalButton}
+                onPress={onChangePortal}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="swap-horizontal-outline"
+                  size={15}
+                  color={COLORS.inkMuted}
+                />
+                <Text style={styles.switchPortalText}>
+                  Switch Portal (Guard / Member)
+                </Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
-          <Text style={styles.footerText}>Niravayak Global • Smart Nivas v1.0</Text>
+          <Text style={styles.footerText}>Niravayak Global • SmartNivas v1.0</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -217,59 +585,25 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "space-between",
-    padding: 24,
+    justifyContent: "center",
+    padding: 20,
   },
-  headerContainer: {
+  cardHeader: {
     alignItems: "center",
-    marginTop: 24,
     marginBottom: 20,
   },
-  logoBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
-    backgroundColor: COLORS.surfaceCanvas,
-    borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-    ...SHADOWS.card,
-  },
-  logoImage: {
-    width: 40,
-    height: 40,
-  },
-  appTitle: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: COLORS.inkPrimary,
-    letterSpacing: -0.5,
-  },
-  appSubtitle: {
-    fontSize: 13,
-    color: COLORS.inkMuted,
-    marginTop: 2,
+  loginLogo: {
+    width: 220,
+    height: 84,
+    marginBottom: 8,
   },
   card: {
     backgroundColor: COLORS.surfaceCanvas,
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.borderSubtle,
     padding: 24,
     ...SHADOWS.floating,
-  },
-  welcomeText: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#0f172a",
-  },
-  instructionText: {
-    fontSize: 12,
-    color: "#64748b",
-    marginTop: 2,
-    marginBottom: 18,
   },
   errorBanner: {
     flexDirection: "row",
@@ -288,33 +622,86 @@ const styles = StyleSheet.create({
     color: "#b91c1c",
     fontWeight: "500",
   },
+  infoBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: COLORS.successBg,
+    borderWidth: 1,
+    borderColor: COLORS.successBorder,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 16,
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 12,
+    color: "#065f46",
+    fontWeight: "500",
+  },
+  methodToggleRow: {
+    flexDirection: "row",
+    backgroundColor: COLORS.surfaceMuted,
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 16,
+    gap: 4,
+  },
+  methodTab: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 9,
+  },
+  methodTabActive: {
+    backgroundColor: COLORS.surfaceCanvas,
+    ...SHADOWS.card,
+  },
+  methodTabText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: COLORS.inkMuted,
+  },
+  methodTabTextActive: {
+    color: COLORS.primaryHover,
+    fontWeight: "700",
+  },
   inputGroup: {
     marginBottom: 14,
   },
   inputLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#475569",
+    fontSize: 11,
+    fontWeight: "700",
+    color: COLORS.inkSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F8FAFC",
     borderWidth: 1,
-    borderColor: "#e2e8f0",
-    borderRadius: 14,
-    paddingHorizontal: 12,
+    borderColor: COLORS.borderStrong,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    minHeight: 48,
+    overflow: "hidden",
   },
   inputIcon: {
-    marginRight: 8,
+    marginRight: 10,
   },
   textInput: {
     flex: 1,
     height: 46,
     fontSize: 14,
-    color: "#0f172a",
+    color: COLORS.inkPrimary,
     fontWeight: "500",
+    backgroundColor: "transparent",
+    ...(Platform.OS === "web" ? { outlineStyle: "none" } : {}),
   },
   signInButton: {
     backgroundColor: COLORS.primary,
@@ -329,6 +716,14 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
+  guardSignInButton: {
+    backgroundColor: "#059669",
+    borderRadius: 12,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 10,
+  },
   buttonInner: {
     flexDirection: "row",
     alignItems: "center",
@@ -339,33 +734,99 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
   },
-  roleBadgesRow: {
-    flexDirection: "row",
+  resendOtpButton: {
+    marginTop: 12,
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: 20,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: "#f1f5f9",
-  },
-  roleBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  roleBadgeText: {
-    fontSize: 11,
-    color: "#64748b",
-    fontWeight: "600",
-  },
-  dotSeparator: {
-    color: "#cbd5e1",
   },
   footerText: {
     textAlign: "center",
     fontSize: 11,
     color: COLORS.inkMuted,
     marginTop: 16,
+  },
+  portalBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginTop: 6,
+  },
+  guardPortalBadge: {
+    backgroundColor: COLORS.successBg,
+    borderColor: COLORS.successBorder,
+  },
+  memberPortalBadge: {
+    backgroundColor: COLORS.primaryTint,
+    borderColor: COLORS.borderFocus,
+  },
+  portalBadgeText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  guardSocietyBox: {
+    marginTop: 10,
+    width: "100%",
+    backgroundColor: COLORS.surfaceBase,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    borderRadius: 10,
+    padding: 10,
+    alignItems: "center",
+  },
+  guardSocietyName: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: COLORS.inkPrimary,
+  },
+  guardSocietyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 3,
+  },
+  guardSocietyCode: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: COLORS.inkMuted,
+  },
+  linkText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: COLORS.primary,
+  },
+  registerButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 12,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryTint,
+    borderWidth: 1,
+    borderColor: COLORS.borderFocus,
+  },
+  registerButtonText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: COLORS.primaryHover,
+  },
+  switchPortalButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderSubtle,
+  },
+  switchPortalText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: COLORS.inkMuted,
   },
 });
