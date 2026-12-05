@@ -18,7 +18,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: mobile_application/package-lock.json
 
@@ -39,7 +39,11 @@ jobs:
 
       - name: Prebuild Android project
         working-directory: mobile_application
-        run: npx expo prebuild --platform android --no-install
+        run: |
+          if [ ! -f google-services.json ]; then
+            node -e "const fs=require('fs'); const c=JSON.parse(fs.readFileSync('app.json','utf8')); delete c.expo.android.googleServicesFile; fs.writeFileSync('app.json', JSON.stringify(c,null,2));"
+          fi
+          npx expo prebuild --platform android --no-install
 
       - name: Build Release APK
         working-directory: mobile_application/android
