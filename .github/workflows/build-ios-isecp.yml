@@ -38,6 +38,7 @@ jobs:
       - name: Build Unsigned iOS IPA
         working-directory: mobile_application/ios
         run: |
+          pod install
           WORKSPACE=$(ls -d *.xcworkspace | head -n 1)
           SCHEME="${WORKSPACE%.xcworkspace}"
           xcodebuild \
