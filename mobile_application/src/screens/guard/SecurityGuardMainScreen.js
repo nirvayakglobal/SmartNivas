@@ -22,6 +22,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
 import { GUARD_LANGUAGES, getGuardTranslation } from "../../i18n";
+import { COLORS } from "../../theme/enterpriseTheme";
 
 const GUARD_LANG_STORAGE_KEY = "smartnivas_guard_lang";
 
@@ -444,15 +445,19 @@ export default function SecurityGuardMainScreen({ onLogout }) {
       <View style={styles.topBar}>
         <View style={styles.topBarTitleRow}>
           <View style={styles.guardBadge}>
-            <Ionicons name="shield-checkmark" size={18} color="#10b981" />
+            <Image
+              source={require("../../../assets/smartnivas_mark.png")}
+              style={{ width: 22, height: 22 }}
+              resizeMode="contain"
+            />
           </View>
           <View>
-            <Text style={styles.topBarHeading}>Smart Nivas Gate</Text>
+            <Text style={styles.topBarHeading}>Smart Nivas</Text>
             <Text style={styles.topBarStatus}>{t("portalTitle")}</Text>
           </View>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <View style={{ flexDirection: "row", backgroundColor: "#0f172a", borderRadius: 8, padding: 2, borderWidth: 1, borderColor: "#334155" }}>
+          <View style={{ flexDirection: "row", backgroundColor: COLORS.surfaceMuted, borderRadius: 8, padding: 2, borderWidth: 1, borderColor: COLORS.borderSubtle }}>
             {GUARD_LANGUAGES.map((lang) => {
               const active = guardLang === lang.code;
               return (
@@ -463,10 +468,10 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                     paddingHorizontal: 7,
                     paddingVertical: 4,
                     borderRadius: 6,
-                    backgroundColor: active ? "#4f46e5" : "transparent",
+                    backgroundColor: active ? COLORS.primary : "transparent",
                   }}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: "700", color: active ? "#ffffff" : "#94a3b8" }}>
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: active ? "#ffffff" : COLORS.inkMuted }}>
                     {lang.label}
                   </Text>
                 </TouchableOpacity>
@@ -474,7 +479,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
             })}
           </View>
           <TouchableOpacity onPress={onLogout} style={styles.logoutButton}>
-            <Ionicons name="log-out-outline" size={20} color="#94a3b8" />
+            <Ionicons name="log-out-outline" size={20} color={COLORS.inkMuted} />
           </TouchableOpacity>
         </View>
       </View>
@@ -1082,33 +1087,38 @@ export default function SecurityGuardMainScreen({ onLogout }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#0f172a" },
+  safeArea: { flex: 1, backgroundColor: COLORS.surfaceBase },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
+    backgroundColor: COLORS.surfaceCanvas,
     borderBottomWidth: 1,
-    borderBottomColor: "#1e293b",
+    borderBottomColor: COLORS.borderSubtle,
   },
   topBarTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   guardBadge: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "rgba(16, 185, 129, 0.15)",
+    backgroundColor: COLORS.primaryTint,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
     alignItems: "center",
     justifyContent: "center",
   },
-  topBarHeading: { color: "#ffffff", fontSize: 15, fontWeight: "700" },
-  topBarStatus: { color: "#10b981", fontSize: 10, fontWeight: "800", letterSpacing: 0.5 },
+  topBarHeading: { color: COLORS.inkPrimary, fontSize: 16, fontWeight: "700" },
+  topBarStatus: { color: COLORS.primary, fontSize: 10, fontWeight: "700", letterSpacing: 0.5 },
   logoutButton: { padding: 6 },
   tabsRow: {
     flexDirection: "row",
     padding: 8,
     gap: 8,
-    backgroundColor: "#1e293b",
+    backgroundColor: COLORS.surfaceCanvas,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderSubtle,
   },
   tabButton: {
     flex: 1,

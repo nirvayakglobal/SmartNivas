@@ -6,6 +6,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import MobileLoginPage from "./src/screens/auth/MobileLoginPage";
 import SecurityGuardMainScreen from "./src/screens/guard/SecurityGuardMainScreen";
 import ResidentMemberHomeScreen from "./src/screens/member/ResidentMemberHomeScreen";
+import { COLORS } from "./src/theme/enterpriseTheme";
 import {
   registerDeviceForFcmPushNotifications,
   subscribeToFcmTokenRefresh,
@@ -58,14 +59,14 @@ export default function App() {
   if (isInitializing) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#4f46e5" />
+        <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
       {!currentUser ? (
         <MobileLoginPage onLoginSuccess={(user) => setCurrentUser(user)} />
       ) : currentUser.user_role === "GUARD" ? (
@@ -80,12 +81,12 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0f172a",
+    backgroundColor: COLORS.surfaceBase,
   },
   centerContainer: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#0f172a",
+    backgroundColor: COLORS.surfaceBase,
   },
 });

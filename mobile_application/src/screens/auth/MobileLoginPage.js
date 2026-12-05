@@ -10,10 +10,12 @@ import {
   Platform,
   ScrollView,
   SafeAreaView,
+  Image,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
+import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
 export default function MobileLoginPage({ onLoginSuccess }) {
   const [phoneNumber, setPhoneNumber] = useState("9800000001");
@@ -69,7 +71,11 @@ export default function MobileLoginPage({ onLoginSuccess }) {
           {/* Header */}
           <View style={styles.headerContainer}>
             <View style={styles.logoBadge}>
-              <Ionicons name="shield-checkmark" size={36} color="#4f46e5" />
+              <Image
+                source={require("../../../assets/smartnivas_mark.png")}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
             </View>
             <Text style={styles.appTitle}>Smart Nivas</Text>
             <Text style={styles.appSubtitle}>Guard & Resident Mobile App</Text>
@@ -204,7 +210,7 @@ export default function MobileLoginPage({ onLoginSuccess }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#1e1b4b",
+    backgroundColor: COLORS.surfaceBase,
   },
   container: {
     flex: 1,
@@ -222,37 +228,37 @@ const styles = StyleSheet.create({
   logoBadge: {
     width: 64,
     height: 64,
-    borderRadius: 20,
-    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    backgroundColor: COLORS.surfaceCanvas,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 5,
+    ...SHADOWS.card,
+  },
+  logoImage: {
+    width: 40,
+    height: 40,
   },
   appTitle: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#ffffff",
+    color: COLORS.inkPrimary,
     letterSpacing: -0.5,
   },
   appSubtitle: {
     fontSize: 13,
-    color: "#c7d2fe",
+    color: COLORS.inkMuted,
     marginTop: 2,
   },
   card: {
-    backgroundColor: "#ffffff",
-    borderRadius: 28,
+    backgroundColor: COLORS.surfaceCanvas,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
     padding: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 8,
+    ...SHADOWS.floating,
   },
   welcomeText: {
     fontSize: 20,
@@ -311,15 +317,15 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   signInButton: {
-    backgroundColor: "#4f46e5",
-    borderRadius: 14,
-    height: 50,
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 10,
-    shadowColor: "#4f46e5",
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
   },
@@ -359,7 +365,7 @@ const styles = StyleSheet.create({
   footerText: {
     textAlign: "center",
     fontSize: 11,
-    color: "#a5b4fc",
+    color: COLORS.inkMuted,
     marginTop: 16,
   },
 });

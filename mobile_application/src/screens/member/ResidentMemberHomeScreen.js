@@ -20,6 +20,7 @@ import * as Notifications from "expo-notifications";
 import { File, Paths } from "expo-file-system";
 import { captureRef } from "react-native-view-shot";
 import { mobileApiRequest } from "../../services/apiClient";
+import { COLORS } from "../../theme/enterpriseTheme";
 
 export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const [activeTab, setActiveTab] = useState("home"); // home | preapprove | history | bills | helpdesk | staff | committee
@@ -487,16 +488,25 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     <SafeAreaView style={styles.safeArea}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.headerSub}>
-            {accessProfile.is_committee_member
-              ? `${(accessProfile.portfolio_title || "COMMITTEE").toUpperCase()} · ${(accessProfile.role_name || "MEMBER").toUpperCase()}`
-              : "RESIDENT PORTAL"}
-          </Text>
-          <Text style={styles.headerName}>{currentUser?.full_name || "Resident Member"}</Text>
+        <View style={styles.headerBrandRow}>
+          <View style={styles.headerLogoBadge}>
+            <Image
+              source={require("../../../assets/smartnivas_mark.png")}
+              style={{ width: 22, height: 22 }}
+              resizeMode="contain"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerSub}>
+              SMART NIVAS · {accessProfile.is_committee_member
+                ? `${(accessProfile.portfolio_title || "COMMITTEE").toUpperCase()} · ${(accessProfile.role_name || "MEMBER").toUpperCase()}`
+                : "RESIDENT PORTAL"}
+            </Text>
+            <Text style={styles.headerName}>{currentUser?.full_name || "Resident Member"}</Text>
+          </View>
         </View>
         <TouchableOpacity onPress={onLogout} style={styles.logoutBtn}>
-          <Ionicons name="log-out-outline" size={22} color="#ffffff" />
+          <Ionicons name="log-out-outline" size={22} color={COLORS.inkMuted} />
         </TouchableOpacity>
       </View>
 
@@ -1241,17 +1251,35 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f8fafc" },
+  safeArea: { flex: 1, backgroundColor: COLORS.surfaceBase },
   header: {
-    backgroundColor: "#4f46e5",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    backgroundColor: COLORS.surfaceCanvas,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderSubtle,
   },
-  headerSub: { color: "#c7d2fe", fontSize: 10, fontWeight: "800", letterSpacing: 0.5 },
-  headerName: { color: "#ffffff", fontSize: 18, fontWeight: "800", marginTop: 2 },
+  headerBrandRow: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  headerLogoBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: COLORS.primaryTint,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerSub: { color: COLORS.primary, fontSize: 10, fontWeight: "700", letterSpacing: 0.5 },
+  headerName: { color: COLORS.inkPrimary, fontSize: 16, fontWeight: "700", marginTop: 1 },
   logoutBtn: { padding: 4 },
   alertBannerContainer: {
     backgroundColor: "#f59e0b",
