@@ -176,10 +176,11 @@ def create_society_billing_blueprint(
         return jsonify({"success": True, "data": ledger_flats}), 200
 
     @billing_blueprint.route("/ledger/<int:flat_id>", methods=["GET"])
-    @require_admin
+    @require_any
     def handle_get_flat_statement(flat_id: int):
         user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
-        statement = billing_service.get_flat_statement(user_context.society_id, flat_id)
+        target_flat_id = flat_id if flat_id > 0 else (user_context.flat_id or 0)
+        statement = billing_service.get_flat_statement(user_context.society_id, target_flat_id)
         return jsonify({"success": True, "data": statement}), 200
 
     # =========================================================================
