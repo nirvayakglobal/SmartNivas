@@ -1,4 +1,4 @@
-name: Build_IOS_ISecp
+name: Build_IOS_IPA
 
 on:
   workflow_dispatch:
@@ -64,7 +64,7 @@ jobs:
 
       - name: Build Summary & Download URL
         run: |
-          echo "### Build_IOS_ISecp (v${{ steps.version.outputs.APP_VERSION }})" >> $GITHUB_STEP_SUMMARY
+          echo "### Build_IOS_IPA (v${{ steps.version.outputs.APP_VERSION }})" >> $GITHUB_STEP_SUMMARY
           echo "- **Version:** \`v${{ steps.version.outputs.APP_VERSION }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Download URL:** ${{ steps.upload.outputs.artifact-url }}" >> $GITHUB_STEP_SUMMARY
           echo "Version: v${{ steps.version.outputs.APP_VERSION }}"
