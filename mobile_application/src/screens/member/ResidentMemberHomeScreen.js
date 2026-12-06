@@ -30,6 +30,7 @@ import {
   getSocietyItem,
   setSocietyItem,
   resolveUserFlats,
+  formatFlatLabel,
 } from "../../services/memberStorageService";
 
 import HomeDashboardSection from "./sections/HomeDashboardSection";
@@ -42,12 +43,19 @@ import NoticesPollsDocsSection from "./sections/NoticesPollsDocsSection";
 
 export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const safeAreaInsets = useSafeAreaInsets();
-  const availableFlats = useMemo(() => resolveUserFlats(currentUser), [currentUser]);
+  const [availableFlats, setAvailableFlats] = useState(() => resolveUserFlats(currentUser));
   const [activeFlat, setActiveFlat] = useState(
-    () => availableFlats[0] || { flat_id: currentUser?.flat_id || 1, wing_name: "A", flat_number: "101", society_id: currentUser?.society_id || 1 }
+    () =>
+      resolveUserFlats(currentUser)[0] || {
+        flat_id: currentUser?.flat_id || 0,
+        wing_name: currentUser?.wing_name || "",
+        flat_number: currentUser?.flat_number || "",
+        society_id: currentUser?.society_id || 1,
+      }
   );
   const societyId = activeFlat?.society_id || currentUser?.society_id || 1;
-  const flatId = activeFlat?.flat_id || currentUser?.flat_id || 1;
+  const flatId = activeFlat?.flat_id || currentUser?.flat_id || 0;
+  const activeFlatDisplayLabel = formatFlatLabel(activeFlat);
 
   // activeTab: home | preapprove | history | bills | helpdesk | staff | amenities | vehicles | community | committee
   const [activeTab, setActiveTab] = useState("home");
@@ -173,13 +181,43 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
   // Initial & flat-scoped API loads
   useEffect(() => {
+    fetchDashboardSummary();
+  }, []);
+
+  useEffect(() => {
     fetchPendingVisitors();
     fetchHistory();
     fetchAccessProfile();
     fetchMemberStaff();
-    fetchBills(flatId);
+    if (flatId) {
+      fetchBills(flatId);
+    }
     fetchHelpdesk();
   }, [flatId]);
+
+  const fetchDashboardSummary = async () => {
+    const res = await mobileApiRequest("/api/member/dashboard-summary");
+    if (res.ok && res.data?.data) {
+      const serverFlats = res.data.data.flats;
+      if (Array.isArray(serverFlats) && serverFlats.length > 0) {
+        const normalized = serverFlats.map((f) => ({
+          flat_id: f.flat_id,
+          wing_name: f.wing_name || "",
+          flat_number: f.flat_number || "",
+          occupancy_type: f.occupancy_type || currentUser?.resident_type || "OWNER",
+          society_id: f.society_id || currentUser?.society_id || 1,
+        }));
+        setAvailableFlats(normalized);
+        const savedFlatId = await getSocietyItem(societyId, "active_flat_id", null);
+        const matched =
+          (savedFlatId && normalized.find((f) => f.flat_id === savedFlatId)) ||
+          normalized[0];
+        if (matched) {
+          setActiveFlat(matched);
+        }
+      }
+    }
+  };
 
   const fetchBills = async (targetFlatId = flatId) => {
     setQuickTabLoading(true);
@@ -351,29 +389,60 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   };
 
   const handleLinkHelperToFlat = async (staffId) => {
-    if (linkedStaffIds.includes(staffId)) return;
-    const next = [...linkedStaffIds, staffId];
-    setLinkedStaffIds(next);
-    await setTenantItem(societyId, flatId, "linked_staff_ids", next);
-    showToast({ type: "success", message: "Helper linked to your flat." });
+    if (!linkedStaffIds.includes(staffId)) {
+      const next = [...linkedStaffIds, staffId];
+      setLinkedStaffIds(next);
+      await setTenantItem(societyId, flatId, "linked_staff_ids", next);
+    }
+    await mobileApiRequest(`/api/admin/staff/${staffId}/link-flat`, {
+      method: "POST",
+      body: JSON.stringify({
+        flat_id: flatId,
+        flat_number: `${activeFlat.wing_name}-${activeFlat.flat_number}`,
+        resident_name: currentUser?.full_name,
+        resident_phone: currentUser?.phone_number,
+      }),
+    });
+    showToast({ type: "success", message: "Daily staff linked to your flat." });
+    fetchMemberStaff();
   };
 
   const handleUnlinkHelperFromFlat = async (staffId) => {
     const next = linkedStaffIds.filter((id) => id !== staffId);
     setLinkedStaffIds(next);
     await setTenantItem(societyId, flatId, "linked_staff_ids", next);
+    await mobileApiRequest(`/api/admin/staff/${staffId}/link-flat`, {
+      method: "DELETE",
+      body: JSON.stringify({
+        flat_number: `${activeFlat.wing_name}-${activeFlat.flat_number}`,
+      }),
+    });
+    fetchMemberStaff();
   };
 
   const handleAddNewStaff = async (payload) => {
     const res = await mobileApiRequest("/api/admin/staff", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        ...payload,
+        flat_id: flatId,
+        flat_number: `${activeFlat.wing_name}-${activeFlat.flat_number}`,
+      }),
     });
     if (!res?.ok) {
-      Alert.alert("Error", res?.data?.error || res?.data?.message || "Failed to add daily staff");
+      Alert.alert("Error", res?.data?.error || res?.data?.message || "Failed to register daily staff");
       return false;
     }
-    showToast({ type: "success", message: "Daily staff member registered." });
+    const createdStaffId = res?.data?.data?.staff_id;
+    if (createdStaffId && !linkedStaffIds.includes(createdStaffId)) {
+      const next = [...linkedStaffIds, createdStaffId];
+      setLinkedStaffIds(next);
+      await setTenantItem(societyId, flatId, "linked_staff_ids", next);
+    }
+    showToast({
+      type: "success",
+      message: "Staff submitted for Admin approval. 4-digit code will appear once approved.",
+    });
     await fetchMemberStaff();
     return true;
   };
@@ -745,11 +814,13 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
               {TAB_TITLES[activeTab] || "Resident Portal"}
             </Text>
           </View>
-          <View style={styles.headerFlatPill}>
-            <Text style={styles.headerFlatPillText}>
-              {activeFlat.wing_name}-{activeFlat.flat_number}
-            </Text>
-          </View>
+          {activeFlatDisplayLabel ? (
+            <View style={styles.headerFlatPill}>
+              <Text style={styles.headerFlatPillText}>
+                {activeFlatDisplayLabel}
+              </Text>
+            </View>
+          ) : null}
         </View>
         <TouchableOpacity onPress={onLogout} style={styles.logoutBtn}>
           <Ionicons name="log-out-outline" size={20} color={COLORS.inkMuted} />
@@ -866,6 +937,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             liveStaffMap={liveStaffMap}
             attendanceLogs={staffAttendanceLogs}
             linkedStaffIds={linkedStaffIds}
+            activeFlatLabel={activeFlatDisplayLabel || "My Flat"}
             loading={quickTabLoading}
             onLinkHelperToFlat={handleLinkHelperToFlat}
             onUnlinkHelperFromFlat={handleUnlinkHelperFromFlat}

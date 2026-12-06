@@ -36,6 +36,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
   const [dailyStaff, setDailyStaff] = useState([]);
   const [liveStaffMap, setLiveStaffMap] = useState({});
   const [staffSearch, setStaffSearch] = useState("");
+  const [staffCodeInput, setStaffCodeInput] = useState("");
   const [staffLoading, setStaffLoading] = useState(false);
   const [pendingCheckinStaff, setPendingCheckinStaff] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -431,14 +432,56 @@ export default function SecurityGuardMainScreen({ onLogout }) {
     setIsScannerModalOpen(true);
   };
 
+  const handleStaffCodeVerify = async (rawCode) => {
+    const code = String(rawCode || staffCodeInput || "").trim();
+    if (!code) {
+      setStatusMessage({ text: "Enter a 4-digit staff code.", type: "error" });
+      return;
+    }
+    setStaffLoading(true);
+    try {
+      const res = await mobileApiRequest("/api/admin/staff/verify-code", {
+        method: "POST",
+        body: JSON.stringify({
+          pass_code: code,
+          gate_name: currentUser?.gate_name || "Main Gate",
+        }),
+      });
+      if (!res?.ok || !res.data?.success) {
+        setStatusMessage({
+          text: res?.data?.message || res?.error || "Invalid 4-digit staff code.",
+          type: "error",
+        });
+        return;
+      }
+      const result = res.data.data || {};
+      const staffName = result.staff?.full_name || "Staff";
+      const verb = result.action === "CHECKED_OUT" ? "Checked Out" : "Checked In";
+      setStaffCodeInput("");
+      setStatusMessage({
+        text: `${staffName} ${verb} via 4-digit pass.`,
+        type: "success",
+      });
+      await fetchDailyStaff();
+    } catch (err) {
+      setStatusMessage({ text: err.message || "Code verification failed", type: "error" });
+    } finally {
+      setStaffLoading(false);
+    }
+  };
+
   const handleBarCodeScanned = ({ data }) => {
     if (isScannedLocked) return;
     setIsScannedLocked(true);
     setIsScannerModalOpen(false);
 
     if (data) {
-      // Find 6 digit passcode in scanned content (handles raw '123456' or URLs/text containing passcode)
       const cleaned = String(data).trim();
+      if (cleaned.toUpperCase().startsWith("SN-STAFF:") || /^\d{4}$/.test(cleaned)) {
+        handleStaffCodeVerify(cleaned);
+        return;
+      }
+      // Find 6 digit passcode in scanned content (handles raw '123456' or URLs/text containing passcode)
       const match = cleaned.match(/\b\d{6}\b/);
       const code = match ? match[0] : cleaned;
       handlePasscodeVerify(code);
@@ -923,6 +966,49 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                 <Ionicons name="refresh" size={20} color="#4f46e5" />
               </TouchableOpacity>
             </View>
+
+            {/* 4-Digit Staff Code Entry + Barcode/QR Scan */}
+            <View style={{ flexDirection: "row", gap: 8, marginBottom: 12, alignItems: "center" }}>
+              <TextInput
+                style={[styles.textInput, { flex: 1, marginBottom: 0, textAlign: "center", fontWeight: "800", letterSpacing: 4 }]}
+                placeholder="4-Digit Staff Code"
+                placeholderTextColor="#94a3b8"
+                keyboardType="number-pad"
+                maxLength={4}
+                value={staffCodeInput}
+                onChangeText={setStaffCodeInput}
+              />
+              <TouchableOpacity
+                onPress={() => handleStaffCodeVerify(staffCodeInput)}
+                disabled={staffLoading}
+                style={{
+                  backgroundColor: "#2563EB",
+                  paddingHorizontal: 14,
+                  height: 44,
+                  borderRadius: 12,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "800" }}>Verify</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleOpenScanner}
+                style={{
+                  backgroundColor: "#EEF2FF",
+                  borderWidth: 1,
+                  borderColor: "#C7D2FE",
+                  paddingHorizontal: 12,
+                  height: 44,
+                  borderRadius: 12,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Ionicons name="qr-code-outline" size={20} color="#2563EB" />
+              </TouchableOpacity>
+            </View>
+
             <TextInput
               style={[styles.textInput, { marginBottom: 12 }]}
               placeholder={t("searchStaffPlaceholder")}
@@ -939,8 +1025,9 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                   if (!q) return true;
                   return (
                     (s.full_name || s.name || "").toLowerCase().includes(q) ||
-                    (s.category || s.role || "").toLowerCase().includes(q) ||
-                    (s.phone_number || s.phone || "").includes(q)
+                    (s.role_category || s.category || s.role || "").toLowerCase().includes(q) ||
+                    (s.phone_number || s.phone || "").includes(q) ||
+                    String(s.pass_code || "").includes(q)
                   );
                 })
                 .map((staff) => {
@@ -1085,7 +1172,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
               style={StyleSheet.absoluteFillObject}
               facing="back"
               barcodeScannerSettings={{
-                barcodeTypes: ["qr"],
+                barcodeTypes: ["qr", "code128", "ean13"],
               }}
               onBarcodeScanned={isScannedLocked ? undefined : handleBarCodeScanned}
             />

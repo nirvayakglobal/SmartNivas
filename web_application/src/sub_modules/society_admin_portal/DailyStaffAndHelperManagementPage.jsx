@@ -385,6 +385,24 @@ export function DailyStaffAndHelperManagementPage() {
     }
   };
 
+  const handleApproveStaff = async (staffId) => {
+    try {
+      const res = await fetch(`/api/admin/staff/${staffId}/approve`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showFeedback(data.message || "Staff approved & 4-digit gate code generated.");
+        fetchRoster();
+      } else {
+        showFeedback(data.message || "Approval failed.", true);
+      }
+    } catch (e) {
+      showFeedback("Error approving staff member.", true);
+    }
+  };
+
   const handleDownloadCsv = (type) => {
     let url = "";
     if (type === "ATTENDANCE") {
@@ -818,10 +836,17 @@ export function DailyStaffAndHelperManagementPage() {
                                   Blacklisted
                                 </span>
                               ) : staff.status === "Active" ? (
-                                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
-                                  <CheckCircle2 className="w-3 h-3" />
-                                  Active
-                                </span>
+                                <>
+                                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    Active
+                                  </span>
+                                  {staff.pass_code && (
+                                    <span className="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                                      Code: {staff.pass_code}
+                                    </span>
+                                  )}
+                                </>
                               ) : staff.status === "Pending_KYC" ? (
                                 <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
                                   <AlertTriangle className="w-3 h-3" />
@@ -860,6 +885,15 @@ export function DailyStaffAndHelperManagementPage() {
                                   className="px-2 py-1 text-[11px] font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-200 rounded-lg transition cursor-pointer"
                                 >
                                   Log Exit
+                                </button>
+                              ) : !isBlacklisted && staff.status === "Pending_KYC" ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleApproveStaff(staff.staff_id)}
+                                  className="px-2 py-1 text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition cursor-pointer"
+                                  title="Approve staff & generate 4-digit gate code"
+                                >
+                                  Approve & Gen Code
                                 </button>
                               ) : !isBlacklisted && staff.status === "Active" ? (
                                 <button

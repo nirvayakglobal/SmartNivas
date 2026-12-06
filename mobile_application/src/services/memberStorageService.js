@@ -62,6 +62,22 @@ export async function setSocietyItem(societyId, key, value) {
 }
 
 /**
+ * Formats a flat object cleanly as "Wing-FlatNumber" (e.g., "A-101") without duplicating wing prefix
+ * and without fabricating a fake flat number from flat_id.
+ */
+export function formatFlatLabel(flat) {
+  if (!flat) return "";
+  const wing = String(flat.wing_name || "").trim();
+  const num = String(flat.flat_number || "").trim();
+  if (!num) return "";
+  if (!wing) return num;
+  if (num.toUpperCase().startsWith(`${wing.toUpperCase()}-`)) {
+    return num;
+  }
+  return `${wing}-${num}`;
+}
+
+/**
  * Derives available flats for a user (supports single-flat and multi-unit owners/tenants).
  */
 export function resolveUserFlats(currentUser) {
@@ -69,19 +85,22 @@ export function resolveUserFlats(currentUser) {
   if (Array.isArray(currentUser.flats) && currentUser.flats.length > 0) {
     return currentUser.flats.map((f, idx) => ({
       flat_id: f.flat_id || f.id || idx + 1,
-      wing_name: f.wing_name || currentUser.wing_name || "A",
-      flat_number: f.flat_number || String(f.flat_id || f.id || "101"),
+      wing_name: f.wing_name || currentUser.wing_name || "",
+      flat_number: f.flat_number || "",
       occupancy_type: f.occupancy_type || currentUser.resident_type || "OWNER",
       society_id: f.society_id || currentUser.society_id || 1,
     }));
   }
 
-  const primaryFlatId = currentUser.flat_id || currentUser.flatId || 1;
+  const primaryFlatId = currentUser.flat_id || currentUser.flatId;
+  if (!primaryFlatId && !currentUser.flat_number) {
+    return [];
+  }
   return [
     {
-      flat_id: primaryFlatId,
-      wing_name: currentUser.wing_name || "A",
-      flat_number: currentUser.flat_number || String(primaryFlatId),
+      flat_id: primaryFlatId || 0,
+      wing_name: currentUser.wing_name || "",
+      flat_number: currentUser.flat_number || "",
       occupancy_type: currentUser.resident_type || "OWNER",
       society_id: currentUser.society_id || 1,
     },

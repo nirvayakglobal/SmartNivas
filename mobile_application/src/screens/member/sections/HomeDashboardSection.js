@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../../theme/enterpriseTheme";
 import { MetricCard, StatusBadge } from "../../../components/member";
 import { EMERGENCY_CONTACTS } from "../../../services/memberFeatureData";
+import { formatFlatLabel } from "../../../services/memberStorageService";
 
 const QUICK_ACTIONS = [
   { key: "bills", label: "Pay Maintenance", icon: "card-outline", color: "#2563EB", bg: "#EFF6FF", border: "#DBEAFE" },
@@ -44,9 +45,8 @@ export default function HomeDashboardSection({
     Linking.openURL(`tel:${phone}`).catch(() => {});
   };
 
-  const formattedFlatLabel = activeFlat
-    ? `${activeFlat.wing_name}-${activeFlat.flat_number}`
-    : "Select Flat";
+  const hasAssignedFlats = Array.isArray(flats) && flats.length > 0;
+  const formattedFlatLabel = formatFlatLabel(activeFlat) || (hasAssignedFlats ? "Select Flat" : "No Flat Assigned");
 
   return (
     <View>
@@ -54,27 +54,33 @@ export default function HomeDashboardSection({
       <View style={styles.topControlRow}>
         <TouchableOpacity
           style={[styles.flatSwitcherBar, SHADOWS.card]}
-          onPress={() => setFlatSheetOpen(true)}
-          activeOpacity={0.8}
+          onPress={() => hasAssignedFlats && setFlatSheetOpen(true)}
+          activeOpacity={hasAssignedFlats ? 0.8 : 1}
         >
           <View style={styles.flatIconCircle}>
             <Ionicons name="business-outline" size={16} color={COLORS.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.flatLabelCaption}>ACTIVE UNIT</Text>
+            <Text style={styles.flatLabelCaption}>
+              {hasAssignedFlats ? "ACTIVE UNIT" : "ACCOUNT SCOPE"}
+            </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Text style={styles.flatLabelValue}>{formattedFlatLabel}</Text>
-              <StatusBadge
-                status={
-                  activeFlat?.occupancy_type === "TENANT"
-                    ? "RESIDENT_TENANT"
-                    : "OWNER_ONLY"
-                }
-                label={activeFlat?.occupancy_type || "OWNER"}
-              />
+              {hasAssignedFlats ? (
+                <StatusBadge
+                  status={
+                    activeFlat?.occupancy_type === "TENANT"
+                      ? "RESIDENT_TENANT"
+                      : "OWNER_ONLY"
+                  }
+                  label={activeFlat?.occupancy_type || "OWNER"}
+                />
+              ) : null}
             </View>
           </View>
-          <Ionicons name="chevron-down" size={16} color={COLORS.inkMuted} />
+          {hasAssignedFlats ? (
+            <Ionicons name="chevron-down" size={16} color={COLORS.inkMuted} />
+          ) : null}
         </TouchableOpacity>
 
         <TouchableOpacity

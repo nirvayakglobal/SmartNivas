@@ -350,6 +350,41 @@ class SocietyTopologyAndUserRepository:
         database_cursor.execute(select_flats_query, (society_id,))
         return database_cursor.fetchall()
 
+    def get_user_flats_with_wings(
+        self,
+        database_cursor: DictCursor,
+        user_id: int,
+        society_id: Optional[int],
+        primary_flat_id: Optional[int],
+    ) -> List[Dict[str, Any]]:
+        """Returns flats with wing names for a resident/member user."""
+        if not society_id:
+            return []
+        query = (
+            "SELECT DISTINCT f.flat_id, f.society_id, f.wing_id, f.flat_number, "
+            "f.floor_number, f.occupancy_status, w.wing_name, u.resident_type AS occupancy_type "
+            "FROM users u "
+            "JOIN flats f ON f.flat_id = COALESCE(u.flat_id, %s) "
+            "JOIN wings w ON f.wing_id = w.wing_id "
+            "WHERE u.user_id = %s AND f.society_id = %s "
+            "ORDER BY w.wing_name ASC, f.flat_number ASC"
+        )
+        database_cursor.execute(query, (primary_flat_id, user_id, society_id))
+        rows = database_cursor.fetchall()
+        if rows:
+            return rows
+        if primary_flat_id:
+            fallback_query = (
+                "SELECT f.flat_id, f.society_id, f.wing_id, f.flat_number, "
+                "f.floor_number, f.occupancy_status, w.wing_name "
+                "FROM flats f "
+                "JOIN wings w ON f.wing_id = w.wing_id "
+                "WHERE f.flat_id = %s AND f.society_id = %s"
+            )
+            database_cursor.execute(fallback_query, (primary_flat_id, society_id))
+            return database_cursor.fetchall()
+        return []
+
     def find_flat_by_wing_and_number(
         self,
         database_cursor: DictCursor,

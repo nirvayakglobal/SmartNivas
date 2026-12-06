@@ -129,11 +129,27 @@ def create_resident_member_blueprint(
         if user.flat_id:
             pending_visitors = service.get_pending_visitor_approvals(user.flat_id)
 
+        user_flats = []
+        with database_read_scope() as database_cursor:
+            user_flats = topo_repo.get_user_flats_with_wings(
+                database_cursor=database_cursor,
+                user_id=user.user_id,
+                society_id=user.society_id,
+                primary_flat_id=user.flat_id,
+            )
+
+        user_dict = user.to_dictionary()
+        if user_flats:
+            user_dict["wing_name"] = user_flats[0].get("wing_name")
+            user_dict["flat_number"] = user_flats[0].get("flat_number")
+            user_dict["flats"] = user_flats
+
         return jsonify({
             "success": True,
             "data": {
-                "user": user.to_dictionary(),
+                "user": user_dict,
                 "flat_id": user.flat_id,
+                "flats": user_flats,
                 "pending_visitors_count": len(pending_visitors),
                 "pending_visitors": pending_visitors,
             }

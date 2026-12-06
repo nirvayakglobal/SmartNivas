@@ -16,13 +16,15 @@ CREATE TABLE IF NOT EXISTS society_daily_staff (
     police_verification_doc_url TEXT NULL,
     police_verification_date DATE NULL,
     status ENUM('Active', 'Inactive', 'Blacklisted', 'Pending_KYC') DEFAULT 'Pending_KYC',
+    pass_code VARCHAR(10) NULL,
     emergency_contact_name VARCHAR(150) NULL,
     emergency_contact_phone VARCHAR(20) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_staff_soc_status (society_id, status),
     INDEX idx_staff_soc_phone (society_id, phone_number),
-    INDEX idx_staff_soc_category (society_id, role_category)
+    INDEX idx_staff_soc_category (society_id, role_category),
+    INDEX idx_staff_soc_passcode (society_id, pass_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS society_staff_flat_assignments (
