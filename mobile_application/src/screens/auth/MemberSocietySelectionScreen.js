@@ -14,6 +14,7 @@ import { mobileApiRequest } from "../../services/apiClient";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
 export default function MemberSocietySelectionScreen({
+  existingMemberships = [],
   onSocietySelected,
   onBack,
 }) {
@@ -103,28 +104,56 @@ export default function MemberSocietySelectionScreen({
             {filteredSocieties.length === 0 ? (
               <Text style={styles.emptyText}>No matching societies found.</Text>
             ) : (
-              filteredSocieties.map((societyItem) => (
-                <TouchableOpacity
-                  key={societyItem.society_id}
-                  style={styles.societyCard}
-                  onPress={() => onSocietySelected(societyItem)}
-                  activeOpacity={0.85}
-                >
-                  <View style={styles.societyIconBox}>
-                    <Ionicons name="business" size={22} color={COLORS.primary} />
-                  </View>
-                  <View style={styles.societyInfo}>
-                    <Text style={styles.societyName}>
-                      {societyItem.society_legal_name}
-                    </Text>
-                    <Text style={styles.societyMeta}>
-                      {societyItem.city_name}
-                      {societyItem.state_name ? `, ${societyItem.state_name}` : ""}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={20} color={COLORS.inkMuted} />
-                </TouchableOpacity>
-              ))
+              filteredSocieties.map((societyItem) => {
+                const existingMembership = existingMemberships.find(
+                  (membershipRow) =>
+                    Number(membershipRow.society_id) ===
+                      Number(societyItem.society_id) &&
+                    (membershipRow.approval_status === "APPROVED" ||
+                      membershipRow.approval_status === "PENDING")
+                );
+                const isAlreadyEnrolled = Boolean(existingMembership);
+
+                return (
+                  <TouchableOpacity
+                    key={societyItem.society_id}
+                    style={[
+                      styles.societyCard,
+                      isAlreadyEnrolled && styles.societyCardDisabled,
+                    ]}
+                    disabled={isAlreadyEnrolled}
+                    onPress={() => onSocietySelected(societyItem)}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.societyIconBox}>
+                      <Ionicons name="business" size={22} color={COLORS.primary} />
+                    </View>
+                    <View style={styles.societyInfo}>
+                      <Text style={styles.societyName}>
+                        {societyItem.society_legal_name}
+                      </Text>
+                      <Text style={styles.societyMeta}>
+                        {societyItem.city_name}
+                        {societyItem.state_name ? `, ${societyItem.state_name}` : ""}
+                      </Text>
+                      {isAlreadyEnrolled ? (
+                        <Text style={styles.enrolledBadgeText}>
+                          {existingMembership.approval_status === "APPROVED"
+                            ? "Already Registered"
+                            : "Approval Pending"}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {!isAlreadyEnrolled ? (
+                      <Ionicons
+                        name="chevron-forward"
+                        size={20}
+                        color={COLORS.inkMuted}
+                      />
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })
             )}
           </ScrollView>
         )}
@@ -217,6 +246,16 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 12,
     ...SHADOWS.card,
+  },
+  societyCardDisabled: {
+    opacity: 0.65,
+    backgroundColor: COLORS.surfaceBase,
+  },
+  enrolledBadgeText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: COLORS.success,
+    marginTop: 3,
   },
   societyIconBox: {
     width: 44,

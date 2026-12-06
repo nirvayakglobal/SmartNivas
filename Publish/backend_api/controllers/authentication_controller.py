@@ -616,10 +616,28 @@ def create_authentication_blueprint(
                 400,
             )
 
+        raw_society_id = request_payload.get("society_id")
+        parsed_society_id: Optional[int] = None
+        if raw_society_id is not None and str(raw_society_id).strip() != "":
+            try:
+                parsed_society_id = int(raw_society_id)
+            except (TypeError, ValueError):
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "error_code": "INVALID_SOCIETY_ID",
+                            "message": "'society_id' must be a valid integer.",
+                        }
+                    ),
+                    400,
+                )
+
         is_successful, response_message, response_data = (
             authentication_service.authenticate_member_by_otp(
                 phone_number=str(request_payload["phone_number"]),
                 otp_code=str(request_payload["otp_code"]),
+                society_id=parsed_society_id,
             )
         )
         if not is_successful:

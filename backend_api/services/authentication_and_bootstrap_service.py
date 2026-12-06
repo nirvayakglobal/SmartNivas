@@ -247,6 +247,7 @@ class AuthenticationAndBootstrapService:
         self,
         phone_number: str,
         otp_code: str,
+        society_id: Optional[int] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         Authenticates an approved RESIDENT member using mobile number + 6-digit OTP.
@@ -291,6 +292,13 @@ class AuthenticationAndBootstrapService:
                     phone_number=normalized_phone,
                 )
             )
+            if society_id is not None:
+                resident_candidates = [
+                    resident_row
+                    for resident_row in resident_candidates
+                    if resident_row.get("society_id") is not None
+                    and int(resident_row["society_id"]) == int(society_id)
+                ]
             approved_resident = next(
                 (
                     resident_row

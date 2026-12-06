@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -21,15 +21,23 @@ export default function MobileLoginPage({
   onLoginSuccess,
   portalMode = "MEMBER",
   guardSocietyConfig = null,
+  initialPhoneNumber = "",
+  selectedSocietyContext = null,
   onChangePortal,
   onChangeGuardSociety,
   onStartMemberRegistration,
 }) {
   // Member login mode: "PASSWORD" | "OTP"
   const [memberLoginMethod, setMemberLoginMethod] = useState("PASSWORD");
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    if (initialPhoneNumber) {
+      setPhoneNumber(initialPhoneNumber);
+    }
+  }, [initialPhoneNumber]);
 
   // Member OTP login state
   const [loginOtpCode, setLoginOtpCode] = useState("");
@@ -116,12 +124,17 @@ export default function MobileLoginPage({
     setErrorMessage("");
     setLoading(true);
 
+    const requestBody = {
+      phone_number: phoneNumber.trim(),
+      password: password.trim(),
+    };
+    if (selectedSocietyContext?.society_unique_code) {
+      requestBody.society_code = selectedSocietyContext.society_unique_code;
+    }
+
     const apiResponse = await mobileApiRequest("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({
-        phone_number: phoneNumber.trim(),
-        password: password.trim(),
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     setLoading(false);
@@ -183,12 +196,17 @@ export default function MobileLoginPage({
     setErrorMessage("");
     setLoading(true);
 
+    const otpLoginPayload = {
+      phone_number: trimmedPhone,
+      otp_code: trimmedOtp,
+    };
+    if (selectedSocietyContext?.society_id) {
+      otpLoginPayload.society_id = selectedSocietyContext.society_id;
+    }
+
     const apiResponse = await mobileApiRequest("/api/auth/member/login-otp", {
       method: "POST",
-      body: JSON.stringify({
-        phone_number: trimmedPhone,
-        otp_code: trimmedOtp,
-      }),
+      body: JSON.stringify(otpLoginPayload),
     });
 
     setLoading(false);

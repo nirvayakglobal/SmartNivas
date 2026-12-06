@@ -123,13 +123,15 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
         )
         assert bad_verify_response.status_code == 400
 
-        # Correct OTP succeeds
+        # Correct OTP succeeds and returns empty existing_memberships for new number
         verify_response = flask_test_client.post(
             "/api/auth/otp/verify",
             json={"phone_number": owner_phone, "otp_code": owner_otp},
         )
         assert verify_response.status_code == 200
-        owner_token = verify_response.get_json()["data"]["verification_token"]
+        owner_verify_data = verify_response.get_json()["data"]
+        owner_token = owner_verify_data["verification_token"]
+        assert owner_verify_data["existing_memberships"] == []
 
         # 3. Missing Owner documents rejected
         incomplete_owner_response = flask_test_client.post(
@@ -227,10 +229,33 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
 
         member_otp_signin_res = flask_test_client.post(
             "/api/auth/member/login-otp",
-            json={"phone_number": owner_phone, "otp_code": member_login_otp},
+            json={
+                "phone_number": owner_phone,
+                "otp_code": member_login_otp,
+                "society_id": society_id,
+            },
         )
         assert member_otp_signin_res.status_code == 200
         assert member_otp_signin_res.get_json()["data"]["user"]["user_id"] == owner_user_id
+
+        # 6b-2. Re-verifying OTP via registration flow detects existing membership
+        reverify_otp_send = flask_test_client.post(
+            "/api/auth/otp/send",
+            json={"phone_number": owner_phone, "purpose": "MEMBER_REGISTRATION"},
+        )
+        assert reverify_otp_send.status_code == 200
+        reverify_otp = reverify_otp_send.get_json()["data"]["debug_otp"]
+        reverify_res = flask_test_client.post(
+            "/api/auth/otp/verify",
+            json={"phone_number": owner_phone, "otp_code": reverify_otp},
+        )
+        assert reverify_res.status_code == 200
+        existing_memberships = reverify_res.get_json()["data"]["existing_memberships"]
+        assert any(
+            int(membership["society_id"]) == int(society_id)
+            and membership["approval_status"] == "APPROVED"
+            for membership in existing_memberships
+        )
 
         # 6c. Guard Passcode-only login
         guard_pin = str(secrets.randbelow(9000) + 1000)

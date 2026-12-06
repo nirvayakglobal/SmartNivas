@@ -318,6 +318,12 @@ class MobileOnboardingService:
                 otp_id=otp_record["otp_id"],
                 verification_token=verification_token,
             )
+            existing_memberships = (
+                self._society_topology_repository.find_member_memberships_by_phone(
+                    database_cursor=database_cursor,
+                    phone_number=normalized_phone,
+                )
+            )
 
         return (
             True,
@@ -325,6 +331,7 @@ class MobileOnboardingService:
             {
                 "phone_number": normalized_phone,
                 "verification_token": verification_token,
+                "existing_memberships": existing_memberships,
             },
         )
 

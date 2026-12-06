@@ -85,6 +85,7 @@ export default function MemberPhoneOtpScreen({ onOtpVerified, onBackToLogin }) {
       onOtpVerified({
         phoneNumber: verificationData.phone_number,
         verificationToken: verificationData.verification_token,
+        existingMemberships: verificationData.existing_memberships || [],
       });
     }
   };

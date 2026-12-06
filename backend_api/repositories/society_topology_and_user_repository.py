@@ -264,6 +264,34 @@ class SocietyTopologyAndUserRepository:
         database_cursor.execute(select_residents_query, (phone_number,))
         return database_cursor.fetchall()
 
+    def find_member_memberships_by_phone(
+        self,
+        database_cursor: DictCursor,
+        phone_number: str,
+    ) -> List[Dict[str, Any]]:
+        """
+        Returns all active society memberships (RESIDENT or SOCIETY_ADMIN)
+        associated with a mobile number, including society and flat details.
+        """
+        select_memberships_query: str = (
+            "SELECT u.user_id, u.society_id, u.flat_id, u.full_name, u.phone_number, "
+            "u.user_role, u.resident_type, u.approval_status, "
+            "s.society_legal_name, s.society_unique_code, s.city_name, s.state_name, s.license_status, "
+            "f.flat_number, w.wing_name "
+            "FROM users u "
+            "JOIN societies s ON u.society_id = s.society_id "
+            "LEFT JOIN flats f ON u.flat_id = f.flat_id "
+            "LEFT JOIN wings w ON f.wing_id = w.wing_id "
+            "WHERE u.phone_number = %s "
+            "AND u.user_role IN ('RESIDENT', 'SOCIETY_ADMIN') "
+            "AND u.is_active = TRUE "
+            "AND s.license_status IN ('TRIAL', 'ACTIVE', 'GRACE_PERIOD') "
+            "ORDER BY CASE u.approval_status WHEN 'APPROVED' THEN 1 WHEN 'PENDING' THEN 2 ELSE 3 END, "
+            "u.user_id DESC"
+        )
+        database_cursor.execute(select_memberships_query, (phone_number,))
+        return database_cursor.fetchall()
+
     # -------------------------------------------------------------------------
     # WINGS & FLATS TOPOLOGY
     # -------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import MobileLoginPage from "./src/screens/auth/MobileLoginPage";
 import PortalSelectionScreen from "./src/screens/auth/PortalSelectionScreen";
 import GuardSocietyCodeScreen from "./src/screens/auth/GuardSocietyCodeScreen";
 import MemberPhoneOtpScreen from "./src/screens/auth/MemberPhoneOtpScreen";
+import MemberExistingAccountScreen from "./src/screens/auth/MemberExistingAccountScreen";
 import MemberSocietySelectionScreen from "./src/screens/auth/MemberSocietySelectionScreen";
 import MemberRegistrationDetailsScreen from "./src/screens/auth/MemberRegistrationDetailsScreen";
 import MemberApprovalPendingScreen from "./src/screens/auth/MemberApprovalPendingScreen";
@@ -24,9 +25,10 @@ export default function App() {
   const [portalMode, setPortalMode] = useState(null); // "GUARD" | "MEMBER" | null
   const [portalSetupLocked, setPortalSetupLocked] = useState(false);
   const [guardSocietyConfig, setGuardSocietyConfig] = useState(null);
-  const [memberAuthStep, setMemberAuthStep] = useState("LOGIN"); // "LOGIN" | "OTP" | "SOCIETY" | "DETAILS" | "PENDING"
+  const [memberAuthStep, setMemberAuthStep] = useState("LOGIN"); // "LOGIN" | "OTP" | "EXISTING_ACCOUNT" | "SOCIETY" | "DETAILS" | "PENDING"
   const [verifiedOtpSession, setVerifiedOtpSession] = useState(null);
   const [selectedMemberSociety, setSelectedMemberSociety] = useState(null);
+  const [selectedMemberLoginSociety, setSelectedMemberLoginSociety] = useState(null);
   const [pendingRegistrationSummary, setPendingRegistrationSummary] = useState(null);
   const [isInitializing, setIsInitializing] = useState(true);
 
@@ -148,7 +150,9 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    await unregisterDeviceFromFcmPushNotifications();
+    if (currentUser?.user_role === "GUARD") {
+      await unregisterDeviceFromFcmPushNotifications();
+    }
     await AsyncStorage.removeItem("smartnivas_mobile_token");
     await AsyncStorage.removeItem("smartnivas_mobile_user");
     setMemberAuthStep("LOGIN");
@@ -193,9 +197,28 @@ export default function App() {
         <MemberPhoneOtpScreen
           onOtpVerified={(otpData) => {
             setVerifiedOtpSession(otpData);
-            setMemberAuthStep("SOCIETY");
+            if (otpData.existingMemberships && otpData.existingMemberships.length > 0) {
+              setMemberAuthStep("EXISTING_ACCOUNT");
+            } else {
+              setMemberAuthStep("SOCIETY");
+            }
           }}
           onBackToLogin={() => setMemberAuthStep("LOGIN")}
+        />
+      );
+    }
+
+    if (memberAuthStep === "EXISTING_ACCOUNT") {
+      return (
+        <MemberExistingAccountScreen
+          verifiedPhoneNumber={verifiedOtpSession?.phoneNumber}
+          existingMemberships={verifiedOtpSession?.existingMemberships || []}
+          onProceedToLogin={(membershipItem) => {
+            setSelectedMemberLoginSociety(membershipItem);
+            setMemberAuthStep("LOGIN");
+          }}
+          onRegisterAnotherSociety={() => setMemberAuthStep("SOCIETY")}
+          onBack={() => setMemberAuthStep("OTP")}
         />
       );
     }
@@ -203,11 +226,16 @@ export default function App() {
     if (memberAuthStep === "SOCIETY") {
       return (
         <MemberSocietySelectionScreen
+          existingMemberships={verifiedOtpSession?.existingMemberships || []}
           onSocietySelected={(societyItem) => {
             setSelectedMemberSociety(societyItem);
             setMemberAuthStep("DETAILS");
           }}
-          onBack={() => setMemberAuthStep("OTP")}
+          onBack={() =>
+            verifiedOtpSession?.existingMemberships?.length > 0
+              ? setMemberAuthStep("EXISTING_ACCOUNT")
+              : setMemberAuthStep("OTP")
+          }
         />
       );
     }
@@ -243,6 +271,8 @@ export default function App() {
     return (
       <MobileLoginPage
         portalMode="MEMBER"
+        initialPhoneNumber={verifiedOtpSession?.phoneNumber || ""}
+        selectedSocietyContext={selectedMemberLoginSociety}
         onChangePortal={portalSetupLocked ? undefined : handleChangePortal}
         onStartMemberRegistration={
           portalSetupLocked ? undefined : () => setMemberAuthStep("OTP")
