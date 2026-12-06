@@ -5,18 +5,17 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
-export default function MemberExistingAccountScreen({
-  verifiedPhoneNumber,
-  existingMemberships = [],
-  onProceedToLogin,
-  onRegisterAnotherSociety,
-  onBack,
-}) {
+export default function MemberExistingAccountScreen({ navigation, route }) {
+  const {
+    verifiedPhoneNumber = "",
+    verificationToken = "",
+    existingMemberships = [],
+  } = route?.params || {};
   const getStatusStyle = (approvalStatus) => {
     if (approvalStatus === "APPROVED") {
       return {
@@ -48,11 +47,11 @@ export default function MemberExistingAccountScreen({
         <View style={styles.topHeader}>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={onBack}
+            onPress={() => navigation.goBack()}
             activeOpacity={0.7}
+            accessibilityLabel="Go back"
           >
-            <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
-            <Text style={styles.backButtonText}>Back</Text>
+            <Ionicons name="arrow-back" size={22} color={COLORS.inkPrimary} />
           </TouchableOpacity>
           <View style={styles.verifiedPill}>
             <Ionicons name="checkmark-circle" size={14} color="#059669" />
@@ -120,7 +119,12 @@ export default function MemberExistingAccountScreen({
                 {isApproved ? (
                   <TouchableOpacity
                     style={styles.proceedButton}
-                    onPress={() => onProceedToLogin(membershipItem)}
+                    onPress={() =>
+                      navigation.navigate("MobileLogin", {
+                        initialPhoneNumber: verifiedPhoneNumber,
+                        selectedSocietyContext: membershipItem,
+                      })
+                    }
                     activeOpacity={0.85}
                   >
                     <Text style={styles.proceedButtonText}>
@@ -146,7 +150,13 @@ export default function MemberExistingAccountScreen({
 
           <TouchableOpacity
             style={styles.anotherSocietyButton}
-            onPress={onRegisterAnotherSociety}
+            onPress={() =>
+              navigation.navigate("MemberSocietySelection", {
+                verifiedPhoneNumber,
+                verificationToken,
+                existingMemberships,
+              })
+            }
             activeOpacity={0.85}
           >
             <Ionicons

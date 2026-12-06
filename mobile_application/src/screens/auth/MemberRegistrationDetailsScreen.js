@@ -9,9 +9,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  SafeAreaView,
   Image,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
@@ -58,13 +58,12 @@ const TENANT_DOCUMENT_FIELDS = [
   },
 ];
 
-export default function MemberRegistrationDetailsScreen({
-  verifiedPhoneNumber,
-  verificationToken,
-  selectedSociety,
-  onRegistrationSubmitted,
-  onBack,
-}) {
+export default function MemberRegistrationDetailsScreen({ navigation, route }) {
+  const {
+    verifiedPhoneNumber = "",
+    verificationToken = "",
+    selectedSociety = null,
+  } = route?.params || {};
   const [wingsList, setWingsList] = useState([]);
   const [flatsList, setFlatsList] = useState([]);
   const [selectedWingId, setSelectedWingId] = useState(null);
@@ -242,9 +241,16 @@ export default function MemberRegistrationDetailsScreen({
       return;
     }
 
-    if (onRegistrationSubmitted) {
-      onRegistrationSubmitted(apiResponse.data.data);
-    }
+    navigation.reset({
+      index: 1,
+      routes: [
+        { name: "MobileLogin" },
+        {
+          name: "MemberApprovalPending",
+          params: { registrationSummary: apiResponse.data.data },
+        },
+      ],
+    });
   };
 
   return (
@@ -256,11 +262,11 @@ export default function MemberRegistrationDetailsScreen({
         <View style={styles.topHeader}>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={onBack}
+            onPress={() => navigation.goBack()}
             activeOpacity={0.7}
+            accessibilityLabel="Go back"
           >
-            <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
-            <Text style={styles.backButtonText}>Change Society</Text>
+            <Ionicons name="arrow-back" size={22} color={COLORS.inkPrimary} />
           </TouchableOpacity>
           <View style={styles.stepPill}>
             <Text style={styles.stepPillText}>Step 3 of 3 • Member Details &amp; KYC</Text>

@@ -9,13 +9,15 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  SafeAreaView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
 export default function GuardSocietyCodeScreen({
+  navigation,
+  portalSetupLocked = false,
   onSocietyVerified,
   onChangePortal,
 }) {
@@ -51,8 +53,23 @@ export default function GuardSocietyCodeScreen({
     }
 
     if (onSocietyVerified) {
-      onSocietyVerified(apiResponse.data.data);
+      await onSocietyVerified(apiResponse.data.data);
     }
+    navigation.navigate("MobileLogin");
+  };
+
+  const handleBackPress = async () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+    if (onChangePortal) {
+      await onChangePortal();
+    }
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "PortalSelection" }],
+    });
   };
 
   return (
@@ -62,14 +79,16 @@ export default function GuardSocietyCodeScreen({
         style={styles.container}
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={onChangePortal}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
-            <Text style={styles.backButtonText}>Change Portal</Text>
-          </TouchableOpacity>
+          {!portalSetupLocked ? (
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={handleBackPress}
+              activeOpacity={0.7}
+              accessibilityLabel="Go back"
+            >
+              <Ionicons name="arrow-back" size={22} color={COLORS.inkPrimary} />
+            </TouchableOpacity>
+          ) : null}
 
           <View style={styles.card}>
             <View style={styles.iconHeader}>

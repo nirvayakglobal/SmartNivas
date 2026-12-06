@@ -9,13 +9,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  SafeAreaView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
-export default function MemberPhoneOtpScreen({ onOtpVerified, onBackToLogin }) {
+export default function MemberPhoneOtpScreen({ navigation }) {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -81,11 +81,18 @@ export default function MemberPhoneOtpScreen({ onOtpVerified, onBackToLogin }) {
     }
 
     const verificationData = apiResponse.data.data;
-    if (onOtpVerified) {
-      onOtpVerified({
-        phoneNumber: verificationData.phone_number,
+    const existingMemberships = verificationData.existing_memberships || [];
+    if (existingMemberships.length > 0) {
+      navigation.navigate("MemberExistingAccount", {
+        verifiedPhoneNumber: verificationData.phone_number,
         verificationToken: verificationData.verification_token,
-        existingMemberships: verificationData.existing_memberships || [],
+        existingMemberships,
+      });
+    } else {
+      navigation.navigate("MemberSocietySelection", {
+        verifiedPhoneNumber: verificationData.phone_number,
+        verificationToken: verificationData.verification_token,
+        existingMemberships: [],
       });
     }
   };
@@ -99,11 +106,11 @@ export default function MemberPhoneOtpScreen({ onOtpVerified, onBackToLogin }) {
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={onBackToLogin}
+            onPress={() => navigation.goBack()}
             activeOpacity={0.7}
+            accessibilityLabel="Go back"
           >
-            <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
-            <Text style={styles.backButtonText}>Back to Sign In</Text>
+            <Ionicons name="arrow-back" size={22} color={COLORS.inkPrimary} />
           </TouchableOpacity>
 
           <View style={styles.card}>

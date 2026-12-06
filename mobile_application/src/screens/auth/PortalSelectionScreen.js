@@ -4,14 +4,25 @@ import {
   Text,
   View,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   Image,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
-export default function PortalSelectionScreen({ onSelectPortal }) {
+export default function PortalSelectionScreen({ navigation, onSelectPortal }) {
+  const handleChoosePortal = async (selectedMode) => {
+    if (onSelectPortal) {
+      await onSelectPortal(selectedMode);
+    }
+    if (selectedMode === "GUARD") {
+      navigation.navigate("GuardSocietyCode");
+    } else {
+      navigation.navigate("MobileLogin");
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -29,7 +40,7 @@ export default function PortalSelectionScreen({ onSelectPortal }) {
 
         <TouchableOpacity
           style={styles.portalCard}
-          onPress={() => onSelectPortal("GUARD")}
+          onPress={() => handleChoosePortal("GUARD")}
           activeOpacity={0.85}
         >
           <View style={[styles.iconBadge, styles.guardIconBadge]}>
@@ -46,7 +57,7 @@ export default function PortalSelectionScreen({ onSelectPortal }) {
 
         <TouchableOpacity
           style={styles.portalCard}
-          onPress={() => onSelectPortal("MEMBER")}
+          onPress={() => handleChoosePortal("MEMBER")}
           activeOpacity={0.85}
         >
           <View style={[styles.iconBadge, styles.memberIconBadge]}>

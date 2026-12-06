@@ -1,18 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, View, ActivityIndicator, Platform } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import MobileLoginPage from "./src/screens/auth/MobileLoginPage";
-import PortalSelectionScreen from "./src/screens/auth/PortalSelectionScreen";
-import GuardSocietyCodeScreen from "./src/screens/auth/GuardSocietyCodeScreen";
-import MemberPhoneOtpScreen from "./src/screens/auth/MemberPhoneOtpScreen";
-import MemberExistingAccountScreen from "./src/screens/auth/MemberExistingAccountScreen";
-import MemberSocietySelectionScreen from "./src/screens/auth/MemberSocietySelectionScreen";
-import MemberRegistrationDetailsScreen from "./src/screens/auth/MemberRegistrationDetailsScreen";
-import MemberApprovalPendingScreen from "./src/screens/auth/MemberApprovalPendingScreen";
-import SecurityGuardMainScreen from "./src/screens/guard/SecurityGuardMainScreen";
-import ResidentMemberHomeScreen from "./src/screens/member/ResidentMemberHomeScreen";
+import RootAppNavigator from "./src/navigation/RootAppNavigator";
 import { COLORS } from "./src/theme/enterpriseTheme";
 import {
   registerDeviceForFcmPushNotifications,
@@ -25,11 +17,6 @@ export default function App() {
   const [portalMode, setPortalMode] = useState(null); // "GUARD" | "MEMBER" | null
   const [portalSetupLocked, setPortalSetupLocked] = useState(false);
   const [guardSocietyConfig, setGuardSocietyConfig] = useState(null);
-  const [memberAuthStep, setMemberAuthStep] = useState("LOGIN"); // "LOGIN" | "OTP" | "EXISTING_ACCOUNT" | "SOCIETY" | "DETAILS" | "PENDING"
-  const [verifiedOtpSession, setVerifiedOtpSession] = useState(null);
-  const [selectedMemberSociety, setSelectedMemberSociety] = useState(null);
-  const [selectedMemberLoginSociety, setSelectedMemberLoginSociety] = useState(null);
-  const [pendingRegistrationSummary, setPendingRegistrationSummary] = useState(null);
   const [isInitializing, setIsInitializing] = useState(true);
 
   useEffect(() => {
@@ -114,15 +101,11 @@ export default function App() {
   const handleSelectPortal = async (selectedMode) => {
     await AsyncStorage.setItem("smartnivas_portal_mode", selectedMode);
     setPortalMode(selectedMode);
-    setMemberAuthStep("LOGIN");
   };
 
   const handleChangePortal = async () => {
     await AsyncStorage.removeItem("smartnivas_portal_mode");
     setPortalMode(null);
-    setMemberAuthStep("LOGIN");
-    setVerifiedOtpSession(null);
-    setSelectedMemberSociety(null);
   };
 
   const handleGuardSocietyVerified = async (societyData) => {
@@ -145,7 +128,6 @@ export default function App() {
     await AsyncStorage.setItem("smartnivas_portal_locked", "true");
     setPortalMode(resolvedPortalMode);
     setPortalSetupLocked(true);
-    setMemberAuthStep("LOGIN");
     setCurrentUser(authenticatedUser);
   };
 
@@ -155,144 +137,37 @@ export default function App() {
     }
     await AsyncStorage.removeItem("smartnivas_mobile_token");
     await AsyncStorage.removeItem("smartnivas_mobile_user");
-    setMemberAuthStep("LOGIN");
     setCurrentUser(null);
   };
 
   if (isInitializing) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-      </View>
+      <SafeAreaProvider>
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      </SafeAreaProvider>
     );
   }
 
-  const renderUnauthenticatedFlow = () => {
-    if (!portalMode) {
-      return <PortalSelectionScreen onSelectPortal={handleSelectPortal} />;
-    }
-
-    if (portalMode === "GUARD") {
-      if (!guardSocietyConfig) {
-        return (
-          <GuardSocietyCodeScreen
-            onSocietyVerified={handleGuardSocietyVerified}
-            onChangePortal={handleChangePortal}
-          />
-        );
-      }
-      return (
-        <MobileLoginPage
-          portalMode="GUARD"
-          guardSocietyConfig={guardSocietyConfig}
-          onChangePortal={portalSetupLocked ? undefined : handleChangePortal}
-          onChangeGuardSociety={portalSetupLocked ? undefined : handleResetGuardSociety}
-          onLoginSuccess={handleLoginSuccess}
-        />
-      );
-    }
-
-    if (memberAuthStep === "OTP") {
-      return (
-        <MemberPhoneOtpScreen
-          onOtpVerified={(otpData) => {
-            setVerifiedOtpSession(otpData);
-            if (otpData.existingMemberships && otpData.existingMemberships.length > 0) {
-              setMemberAuthStep("EXISTING_ACCOUNT");
-            } else {
-              setMemberAuthStep("SOCIETY");
-            }
-          }}
-          onBackToLogin={() => setMemberAuthStep("LOGIN")}
-        />
-      );
-    }
-
-    if (memberAuthStep === "EXISTING_ACCOUNT") {
-      return (
-        <MemberExistingAccountScreen
-          verifiedPhoneNumber={verifiedOtpSession?.phoneNumber}
-          existingMemberships={verifiedOtpSession?.existingMemberships || []}
-          onProceedToLogin={(membershipItem) => {
-            setSelectedMemberLoginSociety(membershipItem);
-            setMemberAuthStep("LOGIN");
-          }}
-          onRegisterAnotherSociety={() => setMemberAuthStep("SOCIETY")}
-          onBack={() => setMemberAuthStep("OTP")}
-        />
-      );
-    }
-
-    if (memberAuthStep === "SOCIETY") {
-      return (
-        <MemberSocietySelectionScreen
-          existingMemberships={verifiedOtpSession?.existingMemberships || []}
-          onSocietySelected={(societyItem) => {
-            setSelectedMemberSociety(societyItem);
-            setMemberAuthStep("DETAILS");
-          }}
-          onBack={() =>
-            verifiedOtpSession?.existingMemberships?.length > 0
-              ? setMemberAuthStep("EXISTING_ACCOUNT")
-              : setMemberAuthStep("OTP")
-          }
-        />
-      );
-    }
-
-    if (memberAuthStep === "DETAILS") {
-      return (
-        <MemberRegistrationDetailsScreen
-          verifiedPhoneNumber={verifiedOtpSession?.phoneNumber}
-          verificationToken={verifiedOtpSession?.verificationToken}
-          selectedSociety={selectedMemberSociety}
-          onRegistrationSubmitted={(registrationSummary) => {
-            setPendingRegistrationSummary(registrationSummary);
-            setMemberAuthStep("PENDING");
-          }}
-          onBack={() => setMemberAuthStep("SOCIETY")}
-        />
-      );
-    }
-
-    if (memberAuthStep === "PENDING") {
-      return (
-        <MemberApprovalPendingScreen
-          registrationSummary={pendingRegistrationSummary}
-          onGoToLogin={() => {
-            setVerifiedOtpSession(null);
-            setSelectedMemberSociety(null);
-            setMemberAuthStep("LOGIN");
-          }}
-        />
-      );
-    }
-
-    return (
-      <MobileLoginPage
-        portalMode="MEMBER"
-        initialPhoneNumber={verifiedOtpSession?.phoneNumber || ""}
-        selectedSocietyContext={selectedMemberLoginSociety}
-        onChangePortal={portalSetupLocked ? undefined : handleChangePortal}
-        onStartMemberRegistration={
-          portalSetupLocked ? undefined : () => setMemberAuthStep("OTP")
-        }
-        onLoginSuccess={handleLoginSuccess}
-      />
-    );
-  };
-
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
-      {!currentUser ? (
-        renderUnauthenticatedFlow()
-      ) : currentUser.user_role === "GUARD" ? (
-        <SecurityGuardMainScreen onLogout={handleLogout} currentUser={currentUser} />
-      ) : (
-        <ResidentMemberHomeScreen onLogout={handleLogout} currentUser={currentUser} />
-      )}
-    </View>
+    <SafeAreaProvider>
+      <View style={styles.container}>
+        <StatusBar style="dark" />
+        <RootAppNavigator
+          currentUser={currentUser}
+          portalMode={portalMode}
+          portalSetupLocked={portalSetupLocked}
+          guardSocietyConfig={guardSocietyConfig}
+          onSelectPortal={handleSelectPortal}
+          onChangePortal={handleChangePortal}
+          onGuardSocietyVerified={handleGuardSocietyVerified}
+          onResetGuardSociety={handleResetGuardSociety}
+          onLoginSuccess={handleLoginSuccess}
+          onLogout={handleLogout}
+        />
+      </View>
+    </SafeAreaProvider>
   );
 }
 

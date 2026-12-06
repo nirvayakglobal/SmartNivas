@@ -9,35 +9,38 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  SafeAreaView,
   Image,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
 export default function MobileLoginPage({
+  navigation,
+  route,
   onLoginSuccess,
   portalMode = "MEMBER",
+  portalSetupLocked = false,
   guardSocietyConfig = null,
-  initialPhoneNumber = "",
-  selectedSocietyContext = null,
   onChangePortal,
   onChangeGuardSociety,
-  onStartMemberRegistration,
 }) {
+  const routeInitialPhone = route?.params?.initialPhoneNumber || "";
+  const routeSelectedSociety = route?.params?.selectedSocietyContext || null;
+
   // Member login mode: "PASSWORD" | "OTP"
   const [memberLoginMethod, setMemberLoginMethod] = useState("PASSWORD");
-  const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber || "");
+  const [phoneNumber, setPhoneNumber] = useState(routeInitialPhone);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    if (initialPhoneNumber) {
-      setPhoneNumber(initialPhoneNumber);
+    if (routeInitialPhone) {
+      setPhoneNumber(routeInitialPhone);
     }
-  }, [initialPhoneNumber]);
+  }, [routeInitialPhone]);
 
   // Member OTP login state
   const [loginOtpCode, setLoginOtpCode] = useState("");
@@ -128,8 +131,8 @@ export default function MobileLoginPage({
       phone_number: phoneNumber.trim(),
       password: password.trim(),
     };
-    if (selectedSocietyContext?.society_unique_code) {
-      requestBody.society_code = selectedSocietyContext.society_unique_code;
+    if (routeSelectedSociety?.society_unique_code) {
+      requestBody.society_code = routeSelectedSociety.society_unique_code;
     }
 
     const apiResponse = await mobileApiRequest("/api/auth/login", {
@@ -200,8 +203,8 @@ export default function MobileLoginPage({
       phone_number: trimmedPhone,
       otp_code: trimmedOtp,
     };
-    if (selectedSocietyContext?.society_id) {
-      otpLoginPayload.society_id = selectedSocietyContext.society_id;
+    if (routeSelectedSociety?.society_id) {
+      otpLoginPayload.society_id = routeSelectedSociety.society_id;
     }
 
     const apiResponse = await mobileApiRequest("/api/auth/member/login-otp", {
@@ -272,7 +275,12 @@ export default function MobileLoginPage({
                       Code: {guardSocietyConfig.society_unique_code}
                     </Text>
                     {onChangeGuardSociety ? (
-                      <TouchableOpacity onPress={onChangeGuardSociety}>
+                      <TouchableOpacity
+                        onPress={async () => {
+                          await onChangeGuardSociety();
+                          navigation.navigate("GuardSocietyCode");
+                        }}
+                      >
                         <Text style={styles.linkText}>Change</Text>
                       </TouchableOpacity>
                     ) : null}
@@ -549,10 +557,10 @@ export default function MobileLoginPage({
                   </>
                 )}
 
-                {onStartMemberRegistration ? (
+                {!portalSetupLocked ? (
                   <TouchableOpacity
                     style={styles.registerButton}
-                    onPress={onStartMemberRegistration}
+                    onPress={() => navigation.navigate("MemberPhoneOtp")}
                     activeOpacity={0.8}
                   >
                     <Ionicons
@@ -571,7 +579,13 @@ export default function MobileLoginPage({
             {onChangePortal ? (
               <TouchableOpacity
                 style={styles.switchPortalButton}
-                onPress={onChangePortal}
+                onPress={async () => {
+                  await onChangePortal();
+                  navigation.reset({
+                    index: 0,
+                    routes: [{ name: "PortalSelection" }],
+                  });
+                }}
                 activeOpacity={0.7}
               >
                 <Ionicons

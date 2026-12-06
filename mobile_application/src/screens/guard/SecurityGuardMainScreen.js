@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Image,
   Modal,
   FlatList,
@@ -14,7 +13,9 @@ import {
   ActivityIndicator,
   AppState,
   Platform,
+  BackHandler,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import * as Notifications from "expo-notifications";
@@ -60,6 +61,28 @@ export default function SecurityGuardMainScreen({ onLogout }) {
 
   // Polling tracker for last pending visit
   const [lastLoggedVisit, setLastLoggedVisit] = useState(null);
+
+  useEffect(() => {
+    const hardwareBackSubscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        if (isFlatModalOpen) {
+          setIsFlatModalOpen(false);
+          return true;
+        }
+        if (isScannerModalOpen) {
+          setIsScannerModalOpen(false);
+          return true;
+        }
+        if (activeTab !== "walkin") {
+          setActiveTab("walkin");
+          return true;
+        }
+        return false;
+      }
+    );
+    return () => hardwareBackSubscription.remove();
+  }, [isFlatModalOpen, isScannerModalOpen, activeTab]);
 
   useEffect(() => {
     AsyncStorage.getItem(GUARD_LANG_STORAGE_KEY).then((saved) => {

@@ -6,14 +6,15 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Image,
   ActivityIndicator,
   Platform,
   Share,
   Alert,
   AppState,
+  BackHandler,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Sharing from "expo-sharing";
 import * as Notifications from "expo-notifications";
@@ -27,6 +28,20 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const [pendingVisitors, setPendingVisitors] = useState([]);
   const [history, setHistory] = useState({ visits: [], pre_approvals: [] });
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const hardwareBackSubscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        if (activeTab !== "home") {
+          setActiveTab("home");
+          return true;
+        }
+        return false;
+      }
+    );
+    return () => hardwareBackSubscription.remove();
+  }, [activeTab]);
 
   // Committee & RBAC Access Profile state
   const [accessProfile, setAccessProfile] = useState({

@@ -1,18 +1,35 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
-  SafeAreaView,
+  BackHandler,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
-export default function MemberApprovalPendingScreen({
-  registrationSummary,
-  onGoToLogin,
-}) {
+export default function MemberApprovalPendingScreen({ navigation, route }) {
+  const registrationSummary = route?.params?.registrationSummary || null;
+
+  const handleGoToLogin = () => {
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "MobileLogin" }],
+    });
+  };
+
+  useEffect(() => {
+    const backSubscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        handleGoToLogin();
+        return true;
+      }
+    );
+    return () => backSubscription.remove();
+  }, []);
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
@@ -47,7 +64,7 @@ export default function MemberApprovalPendingScreen({
 
           <TouchableOpacity
             style={styles.loginButton}
-            onPress={onGoToLogin}
+            onPress={handleGoToLogin}
             activeOpacity={0.85}
           >
             <Text style={styles.loginButtonText}>Go to Member Sign In</Text>

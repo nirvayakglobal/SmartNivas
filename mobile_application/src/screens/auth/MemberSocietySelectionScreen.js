@@ -7,17 +7,18 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   ScrollView,
-  SafeAreaView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
-export default function MemberSocietySelectionScreen({
-  existingMemberships = [],
-  onSocietySelected,
-  onBack,
-}) {
+export default function MemberSocietySelectionScreen({ navigation, route }) {
+  const {
+    verifiedPhoneNumber = "",
+    verificationToken = "",
+    existingMemberships = [],
+  } = route?.params || {};
   const [societiesList, setSocietiesList] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -61,11 +62,11 @@ export default function MemberSocietySelectionScreen({
         <View style={styles.topHeader}>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={onBack}
+            onPress={() => navigation.goBack()}
             activeOpacity={0.7}
+            accessibilityLabel="Go back"
           >
-            <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
-            <Text style={styles.backButtonText}>Back</Text>
+            <Ionicons name="arrow-back" size={22} color={COLORS.inkPrimary} />
           </TouchableOpacity>
           <View style={styles.stepPill}>
             <Text style={styles.stepPillText}>Step 2 of 3 • Select Society</Text>
@@ -122,7 +123,13 @@ export default function MemberSocietySelectionScreen({
                       isAlreadyEnrolled && styles.societyCardDisabled,
                     ]}
                     disabled={isAlreadyEnrolled}
-                    onPress={() => onSocietySelected(societyItem)}
+                    onPress={() =>
+                      navigation.navigate("MemberRegistrationDetails", {
+                        verifiedPhoneNumber,
+                        verificationToken,
+                        selectedSociety: societyItem,
+                      })
+                    }
                     activeOpacity={0.85}
                   >
                     <View style={styles.societyIconBox}>
