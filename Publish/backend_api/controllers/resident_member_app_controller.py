@@ -21,6 +21,14 @@ from backend_api.middlewares.jwt_authentication_middleware import (
     require_jwt_authentication,
     AuthenticatedUserContext,
 )
+from backend_api.middlewares.tenant_privacy_and_entitlement_middleware import (
+    require_society_permission,
+)
+from backend_api.database.mysql_connection_pool_manager import database_read_scope
+from backend_api.services.committee_rbac_service import CommitteeRbacService
+from backend_api.services.society_administration_service import (
+    SocietyAdministrationService,
+)
 
 
 def create_resident_member_blueprint(
@@ -30,6 +38,8 @@ def create_resident_member_blueprint(
     member_blueprint = Blueprint("resident_member_app", __name__)
     service = gate_service or GateSecurityOperationsService()
     topo_repo = topology_repository or SocietyTopologyAndUserRepository()
+    rbac_service = CommitteeRbacService()
+    admin_service = SocietyAdministrationService(topology_repository=topo_repo)
 
     @member_blueprint.route("/pending-visitors", methods=["GET"])
     @require_jwt_authentication
@@ -128,5 +138,106 @@ def create_resident_member_blueprint(
                 "pending_visitors": pending_visitors,
             }
         }), 200
+
+    @member_blueprint.route("/access-profile", methods=["GET"])
+    @require_jwt_authentication
+    def handle_get_member_access_profile():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        with database_read_scope() as database_cursor:
+            access_profile = rbac_service.resolve_user_access_profile_with_cursor(
+                database_cursor=database_cursor,
+                user_id=authenticated_user.user_id,
+                society_id=authenticated_user.society_id,
+                user_role=authenticated_user.user_role,
+            )
+        return jsonify({"success": True, "data": access_profile}), 200
+
+    @member_blueprint.route("/committee/overview", methods=["GET"])
+    @require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"],
+        required_mobile_permission="society_overview",
+    )
+    def handle_get_committee_overview():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        metrics_data = admin_service.retrieve_society_dashboard_metrics(
+            society_id=authenticated_user.society_id  # type: ignore
+        )
+        return jsonify({"success": True, "data": metrics_data}), 200
+
+    @member_blueprint.route("/committee/visitors", methods=["GET"])
+    @require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"],
+        required_mobile_permission="society_visitors",
+    )
+    def handle_get_committee_society_visitors():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        visitor_logs = admin_service.retrieve_society_visitor_logs(
+            society_id=authenticated_user.society_id  # type: ignore
+        )
+        return jsonify({"success": True, "data": visitor_logs}), 200
+
+    @member_blueprint.route("/committee/notices", methods=["GET"])
+    @require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"],
+        required_mobile_permission="society_notices",
+        required_feature_flag="enable_notice_board",
+    )
+    def handle_get_committee_notices():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        notices_list = admin_service.retrieve_society_notices(
+            society_id=authenticated_user.society_id  # type: ignore
+        )
+        return jsonify({"success": True, "data": notices_list}), 200
+
+    @member_blueprint.route("/committee/notices", methods=["POST"])
+    @require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"],
+        required_mobile_permission="society_notices",
+        required_feature_flag="enable_notice_board",
+    )
+    def handle_publish_committee_notice():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        request_payload = request.get_json(silent=True) or {}
+        notice_title = str(request_payload.get("notice_title") or "").strip()
+        notice_body = str(request_payload.get("notice_body_content") or "").strip()
+        if not notice_title or not notice_body:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "Notice title and body content are required.",
+                    }
+                ),
+                400,
+            )
+        is_successful, response_message, notice_id = admin_service.publish_society_notice(
+            society_id=authenticated_user.society_id,  # type: ignore
+            admin_user_id=authenticated_user.user_id,
+            notice_title=notice_title,
+            notice_body_content=notice_body,
+            attachments=request_payload.get("attachments"),
+        )
+        if not is_successful:
+            return jsonify({"success": False, "message": response_message}), 400
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": {"notice_id": notice_id},
+                }
+            ),
+            201,
+        )
 
     return member_blueprint

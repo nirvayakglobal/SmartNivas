@@ -35,7 +35,10 @@ def create_society_billing_blueprint(
         billing_service = SocietyBillingService()
 
     # Helper decorator for society admin billing routes
-    require_admin = require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
+    require_admin = require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN"],
+        required_permission="billing",
+    )
     require_any = require_society_permission(allowed_roles=["SOCIETY_ADMIN", "RESIDENT", "GUARD"])
 
     # =========================================================================

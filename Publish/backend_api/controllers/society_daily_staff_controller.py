@@ -28,7 +28,8 @@ def create_society_daily_staff_blueprint(
         allowed_roles=["SOCIETY_ADMIN", "GUARD", "GATE_SECURITY_GUARD", "RESIDENT"]
     )
     require_admin_only = require_society_permission(
-        allowed_roles=["SOCIETY_ADMIN"]
+        allowed_roles=["SOCIETY_ADMIN"],
+        required_permission="staff",
     )
 
     # ----------------------------------------------------

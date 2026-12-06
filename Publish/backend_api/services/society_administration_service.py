@@ -706,6 +706,12 @@ class SocietyAdministrationService:
         self, society_id: int
     ) -> Dict[str, Any]:
         with self._database_connection_manager.database_read_scope() as database_cursor:
+            society_record: Optional[Dict[str, Any]] = (
+                self._topology_repository.find_society_by_id(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                )
+            )
             gates_list: List[Dict[str, Any]] = (
                 self._topology_repository.get_all_gates_for_society(
                     database_cursor=database_cursor,
@@ -718,7 +724,69 @@ class SocietyAdministrationService:
                     society_id=society_id,
                 )
             )
-            return {"gates": gates_list, "guards": guards_list}
+            return {
+                "gates": gates_list,
+                "guards": guards_list,
+                "society_unique_code": (
+                    society_record.get("society_unique_code", "")
+                    if society_record
+                    else ""
+                ),
+                "society_legal_name": (
+                    society_record.get("society_legal_name", "")
+                    if society_record
+                    else ""
+                ),
+            }
+
+    def regenerate_society_unique_code(
+        self,
+        society_id: int,
+    ) -> Tuple[bool, str, Optional[str]]:
+        """
+        Generates a fresh unique uppercase society code for Security Guard portal setup.
+        """
+        import re
+        import secrets
+
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            society_record: Optional[Dict[str, Any]] = (
+                self._topology_repository.find_society_by_id(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                )
+            )
+            if not society_record:
+                return False, "Society not found.", None
+
+            alpha_prefix: str = re.sub(
+                r"[^A-Z0-9]", "", society_record["society_legal_name"].upper()
+            )[:6] or "SOC"
+
+            new_unique_code: str = ""
+            for attempt_number in range(5):
+                random_suffix: str = secrets.token_hex(2).upper()
+                candidate_code: str = f"{alpha_prefix}-{random_suffix}"
+                existing_society = (
+                    self._topology_repository.find_society_by_unique_code(
+                        database_cursor=database_cursor,
+                        society_unique_code=candidate_code,
+                    )
+                )
+                if not existing_society:
+                    new_unique_code = candidate_code
+                    break
+
+            if not new_unique_code:
+                return False, "Unable to generate a unique society code. Please try again.", None
+
+            self._topology_repository.update_society_unique_code(
+                database_cursor=database_cursor,
+                society_id=society_id,
+                society_unique_code=new_unique_code,
+            )
+
+        return True, "Society gate code regenerated successfully.", new_unique_code
 
     def setup_new_society_gate(
         self,
@@ -764,6 +832,31 @@ class SocietyAdministrationService:
             )
             return True, "Gate setup successfully.", new_gate_id
 
+    def _is_guard_pin_in_use(
+        self,
+        database_cursor: Any,
+        society_id: int,
+        plaintext_pin: str,
+        exclude_guard_user_id: Optional[int] = None,
+    ) -> bool:
+        from werkzeug.security import check_password_hash
+
+        active_guards = (
+            self._topology_repository.get_active_guards_with_credentials_for_society(
+                database_cursor=database_cursor,
+                society_id=society_id,
+            )
+        )
+        for guard_record in active_guards:
+            if (
+                exclude_guard_user_id is not None
+                and int(guard_record["user_id"]) == int(exclude_guard_user_id)
+            ):
+                continue
+            if check_password_hash(guard_record["password_hash"], plaintext_pin):
+                return True
+        return False
+
     def setup_new_security_guard(
         self,
         society_id: int,
@@ -783,6 +876,16 @@ class SocietyAdministrationService:
         )
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            if self._is_guard_pin_in_use(
+                database_cursor=database_cursor,
+                society_id=society_id,
+                plaintext_pin=cleaned_pin,
+            ):
+                return (
+                    False,
+                    "This 4-digit passcode is already assigned to another active guard. Please choose or generate a unique passcode.",
+                    None,
+                )
             new_guard_user_id: int = self._topology_repository.insert_guard_user(
                 database_cursor=database_cursor,
                 society_id=society_id,
@@ -824,6 +927,16 @@ class SocietyAdministrationService:
             password_hash = generate_password_hash(cleaned_pin, method="scrypt")
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            if cleaned_pin and self._is_guard_pin_in_use(
+                database_cursor=database_cursor,
+                society_id=society_id,
+                plaintext_pin=cleaned_pin,
+                exclude_guard_user_id=guard_user_id,
+            ):
+                return (
+                    False,
+                    "This 4-digit passcode is already assigned to another active guard. Please choose a unique passcode.",
+                )
             self._topology_repository.update_guard_details(
                 database_cursor=database_cursor,
                 society_id=society_id,

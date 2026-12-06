@@ -14,13 +14,21 @@ from flask import Blueprint, request, jsonify, g as flask_global_context
 from backend_api.services.authentication_and_bootstrap_service import (
     AuthenticationAndBootstrapService,
 )
+from backend_api.services.mobile_onboarding_service import (
+    MobileOnboardingService,
+)
 from backend_api.repositories.society_topology_and_user_repository import (
     SocietyTopologyAndUserRepository,
+)
+from backend_api.repositories.mobile_otp_verification_repository import (
+    MobileOtpVerificationRepository,
 )
 from backend_api.middlewares.jwt_authentication_middleware import (
     require_jwt_authentication,
     AuthenticatedUserContext,
 )
+from backend_api.database.mysql_connection_pool_manager import database_read_scope
+from backend_api.services.committee_rbac_service import CommitteeRbacService
 
 
 def create_authentication_blueprint(
@@ -33,11 +41,15 @@ def create_authentication_blueprint(
     authentication_blueprint: Blueprint = Blueprint("authentication", __name__)
 
     # Default service instantiation if not injected
+    society_topology_repository = SocietyTopologyAndUserRepository()
     if authentication_service is None:
-        society_topology_repository = SocietyTopologyAndUserRepository()
         authentication_service = AuthenticationAndBootstrapService(
             society_topology_repository=society_topology_repository
         )
+    mobile_onboarding_service = MobileOnboardingService(
+        society_topology_repository=society_topology_repository,
+        mobile_otp_repository=MobileOtpVerificationRepository(),
+    )
 
     @authentication_blueprint.route("/login", methods=["POST"])
     def handle_user_login():
@@ -178,18 +190,456 @@ def create_authentication_blueprint(
     def handle_get_current_authenticated_user():
         """
         Endpoint: GET /api/auth/me
-        Returns current token subject claims.
+        Returns current token subject claims plus live committee RBAC permissions.
         """
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
+        rbac_service = CommitteeRbacService()
+        with database_read_scope() as database_cursor:
+            committee_access_profile = (
+                rbac_service.resolve_user_access_profile_with_cursor(
+                    database_cursor=database_cursor,
+                    user_id=authenticated_user.user_id,
+                    society_id=authenticated_user.society_id,
+                    user_role=authenticated_user.user_role,
+                )
+            )
+        user_payload = authenticated_user.to_dictionary()
+        user_payload.update(committee_access_profile)
+
         return (
             jsonify(
                 {
                     "success": True,
                     "data": {
-                        "user": authenticated_user.to_dictionary(),
+                        "user": user_payload,
                     },
+                }
+            ),
+            200,
+        )
+
+    @authentication_blueprint.route("/guard/verify-society-code", methods=["POST"])
+    def handle_verify_guard_society_code():
+        """
+        Endpoint: POST /api/auth/guard/verify-society-code
+        Body: { "society_code": "..." }
+        """
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if not request_payload or not request_payload.get("society_code"):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_SOCIETY_CODE",
+                        "message": "Society code is required.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message, society_data = (
+            mobile_onboarding_service.verify_guard_society_code(
+                society_code=str(request_payload["society_code"]),
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "INVALID_SOCIETY_CODE",
+                        "message": response_message,
+                    }
+                ),
+                404,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": society_data,
+                }
+            ),
+            200,
+        )
+
+    @authentication_blueprint.route("/otp/send", methods=["POST"])
+    def handle_send_member_otp():
+        """
+        Endpoint: POST /api/auth/otp/send
+        Body: { "phone_number": "..." }
+        """
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if not request_payload or not request_payload.get("phone_number"):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_PHONE_NUMBER",
+                        "message": "Mobile number is required.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message, otp_response_data = (
+            mobile_onboarding_service.send_member_registration_otp(
+                phone_number=str(request_payload["phone_number"]),
+                purpose=str(request_payload.get("purpose", "MEMBER_REGISTRATION")),
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "OTP_SEND_FAILED",
+                        "message": response_message,
+                    }
+                ),
+                400,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": otp_response_data,
+                }
+            ),
+            200,
+        )
+
+    @authentication_blueprint.route("/otp/verify", methods=["POST"])
+    def handle_verify_member_otp():
+        """
+        Endpoint: POST /api/auth/otp/verify
+        Body: { "phone_number": "...", "otp_code": "..." }
+        """
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if (
+            not request_payload
+            or not request_payload.get("phone_number")
+            or not request_payload.get("otp_code")
+        ):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_OTP_FIELDS",
+                        "message": "Both 'phone_number' and 'otp_code' are required.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message, verification_data = (
+            mobile_onboarding_service.verify_member_registration_otp(
+                phone_number=str(request_payload["phone_number"]),
+                otp_code=str(request_payload["otp_code"]),
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "OTP_VERIFICATION_FAILED",
+                        "message": response_message,
+                    }
+                ),
+                400,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": verification_data,
+                }
+            ),
+            200,
+        )
+
+    @authentication_blueprint.route("/societies", methods=["GET"])
+    def handle_list_onboarding_societies():
+        """
+        Endpoint: GET /api/auth/societies
+        Lists all active societies served by Smart Nivas for member registration.
+        """
+        societies_list = mobile_onboarding_service.list_active_societies()
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "data": {
+                        "societies": societies_list,
+                    },
+                }
+            ),
+            200,
+        )
+
+    @authentication_blueprint.route("/societies/<int:society_id>/topology", methods=["GET"])
+    def handle_get_onboarding_society_topology(society_id: int):
+        """
+        Endpoint: GET /api/auth/societies/<society_id>/topology
+        Returns wings and flats for the selected society during member registration.
+        """
+        is_successful, response_message, topology_data = (
+            mobile_onboarding_service.get_society_topology_for_onboarding(
+                society_id=society_id,
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "SOCIETY_NOT_FOUND",
+                        "message": response_message,
+                    }
+                ),
+                404,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": topology_data,
+                }
+            ),
+            200,
+        )
+
+    @authentication_blueprint.route("/member/register", methods=["POST"])
+    def handle_member_self_registration():
+        """
+        Endpoint: POST /api/auth/member/register
+        Submits member profile + KYC documents for Society Admin approval.
+        """
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if not request_payload:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "INVALID_JSON_BODY",
+                        "message": "A valid JSON request body is required.",
+                    }
+                ),
+                400,
+            )
+
+        required_fields = (
+            "phone_number",
+            "verification_token",
+            "society_id",
+            "flat_id",
+            "full_name",
+            "resident_type",
+            "password",
+        )
+        missing_fields = [
+            field_name
+            for field_name in required_fields
+            if not request_payload.get(field_name)
+        ]
+        if missing_fields:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_REQUIRED_FIELDS",
+                        "message": f"Missing required fields: {', '.join(missing_fields)}.",
+                    }
+                ),
+                400,
+            )
+
+        try:
+            parsed_society_id: int = int(request_payload["society_id"])
+            parsed_flat_id: int = int(request_payload["flat_id"])
+        except (TypeError, ValueError):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "INVALID_SOCIETY_OR_FLAT_ID",
+                        "message": "Valid numeric society_id and flat_id are required.",
+                    }
+                ),
+                400,
+            )
+
+        uploaded_documents = request_payload.get("documents", [])
+        if not isinstance(uploaded_documents, list):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "INVALID_DOCUMENTS_FORMAT",
+                        "message": "'documents' must be a list of uploaded documents.",
+                    }
+                ),
+                400,
+            )
+
+        try:
+            is_successful, response_message, registration_data = (
+                mobile_onboarding_service.register_member_with_documents(
+                    phone_number=str(request_payload["phone_number"]),
+                    verification_token=str(request_payload["verification_token"]),
+                    society_id=parsed_society_id,
+                    flat_id=parsed_flat_id,
+                    full_name=str(request_payload["full_name"]),
+                    resident_type=str(request_payload["resident_type"]),
+                    plaintext_password=str(request_payload["password"]),
+                    uploaded_documents=uploaded_documents,
+                )
+            )
+        except ValueError as validation_error:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "DOCUMENT_UPLOAD_ERROR",
+                        "message": str(validation_error),
+                    }
+                ),
+                400,
+            )
+
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "REGISTRATION_FAILED",
+                        "message": response_message,
+                    }
+                ),
+                400,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": registration_data,
+                }
+            ),
+            201,
+        )
+
+    @authentication_blueprint.route("/guard/login-passcode", methods=["POST"])
+    def handle_guard_passcode_login():
+        """
+        Endpoint: POST /api/auth/guard/login-passcode
+        Body: { "society_code": "...", "passcode": "..." }
+        """
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if (
+            not request_payload
+            or not request_payload.get("society_code")
+            or not request_payload.get("passcode")
+        ):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_GUARD_PASSCODE",
+                        "message": "Both 'society_code' and 'passcode' are required.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message, response_data = (
+            authentication_service.authenticate_guard_by_passcode(
+                society_unique_code=str(request_payload["society_code"]),
+                passcode=str(request_payload["passcode"]),
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "AUTHENTICATION_FAILED",
+                        "message": response_message,
+                    }
+                ),
+                401,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": response_data,
+                }
+            ),
+            200,
+        )
+
+    @authentication_blueprint.route("/member/login-otp", methods=["POST"])
+    def handle_member_otp_login():
+        """
+        Endpoint: POST /api/auth/member/login-otp
+        Body: { "phone_number": "...", "otp_code": "..." }
+        """
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if (
+            not request_payload
+            or not request_payload.get("phone_number")
+            or not request_payload.get("otp_code")
+        ):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_OTP_LOGIN_FIELDS",
+                        "message": "Both 'phone_number' and 'otp_code' are required.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message, response_data = (
+            authentication_service.authenticate_member_by_otp(
+                phone_number=str(request_payload["phone_number"]),
+                otp_code=str(request_payload["otp_code"]),
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "AUTHENTICATION_FAILED",
+                        "message": response_message,
+                    }
+                ),
+                401,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": response_data,
                 }
             ),
             200,

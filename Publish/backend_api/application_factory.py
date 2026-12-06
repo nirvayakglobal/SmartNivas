@@ -55,6 +55,9 @@ from backend_api.controllers.resident_member_app_controller import (
 from backend_api.controllers.mobile_push_notifications_controller import (
     create_mobile_push_notifications_blueprint,
 )
+from backend_api.controllers.society_committee_rbac_controller import (
+    create_society_committee_rbac_blueprint,
+)
 
 
 def create_smart_nivas_flask_application(
@@ -154,6 +157,12 @@ def create_smart_nivas_flask_application(
     flask_application.register_blueprint(
         society_daily_staff_blueprint,
         url_prefix="/api/admin/staff",
+    )
+
+    society_committee_rbac_blueprint = create_society_committee_rbac_blueprint()
+    flask_application.register_blueprint(
+        society_committee_rbac_blueprint,
+        url_prefix="/api/admin/committee",
     )
 
     swagger_docs_blueprint = create_swagger_docs_blueprint()
