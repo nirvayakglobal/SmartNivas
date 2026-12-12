@@ -37,13 +37,20 @@ jobs:
         working-directory: mobile_application
         run: echo "APP_VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
 
+      - name: Restore google-services.json from secret
+        working-directory: mobile_application
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON_BASE64 secret is not set. FCM push notifications require google-services.json."
+            exit 1
+          fi
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > google-services.json
+
       - name: Prebuild Android project
         working-directory: mobile_application
-        run: |
-          if [ ! -f google-services.json ]; then
-            node -e "const fs=require('fs'); const c=JSON.parse(fs.readFileSync('app.json','utf8')); delete c.expo.android.googleServicesFile; fs.writeFileSync('app.json', JSON.stringify(c,null,2));"
-          fi
-          npx expo prebuild --platform android --no-install
+        run: npx expo prebuild --platform android --no-install
 
       - name: Build Release APK
         working-directory: mobile_application/android
