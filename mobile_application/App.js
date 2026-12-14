@@ -7,6 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import RootAppNavigator from "./src/navigation/RootAppNavigator";
 import { COLORS } from "./src/theme/enterpriseTheme";
 import {
+  requestNotificationPermissionsOnStartup,
   registerDeviceForFcmPushNotifications,
   subscribeToFcmTokenRefresh,
   unregisterDeviceFromFcmPushNotifications,
@@ -41,6 +42,7 @@ export default function App() {
         document.head.appendChild(styleElement);
       }
     }
+    requestNotificationPermissionsOnStartup();
     checkSavedUser();
   }, []);
 

@@ -66,7 +66,7 @@ async function persistAndUploadDeviceToken(rawDeviceToken) {
   return normalizedDeviceToken;
 }
 
-export async function registerDeviceForFcmPushNotifications() {
+export async function requestNotificationPermissionsOnStartup() {
   if (Platform.OS === "web" || !Device.isDevice) {
     return null;
   }
@@ -83,6 +83,20 @@ export async function registerDeviceForFcmPushNotifications() {
       finalPermissionStatus = requestedPermissionResult.status;
     }
 
+    return finalPermissionStatus;
+  } catch (permissionError) {
+    console.warn("Startup notification permission request failed:", permissionError);
+    return null;
+  }
+}
+
+export async function registerDeviceForFcmPushNotifications() {
+  if (Platform.OS === "web" || !Device.isDevice) {
+    return null;
+  }
+
+  try {
+    const finalPermissionStatus = await requestNotificationPermissionsOnStartup();
     if (finalPermissionStatus !== "granted") {
       return null;
     }

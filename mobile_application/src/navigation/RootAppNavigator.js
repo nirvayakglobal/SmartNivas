@@ -41,6 +41,11 @@ export default function RootAppNavigator({
   return (
     <NavigationContainer>
       <RootStack.Navigator
+        key={
+          currentUser
+            ? `signed-in-${currentUser.user_role}`
+            : `signed-out-${portalMode || "none"}-${portalSetupLocked}`
+        }
         initialRouteName={!currentUser ? resolveInitialAuthRoute() : undefined}
         screenOptions={{
           headerShown: false,
@@ -65,16 +70,18 @@ export default function RootAppNavigator({
               </RootStack.Screen>
             ) : null}
 
-            <RootStack.Screen name="GuardSocietyCode">
-              {(screenProps) => (
-                <GuardSocietyCodeScreen
-                  {...screenProps}
-                  portalSetupLocked={portalSetupLocked}
-                  onSocietyVerified={onGuardSocietyVerified}
-                  onChangePortal={onChangePortal}
-                />
-              )}
-            </RootStack.Screen>
+            {!portalSetupLocked || portalMode === "GUARD" ? (
+              <RootStack.Screen name="GuardSocietyCode">
+                {(screenProps) => (
+                  <GuardSocietyCodeScreen
+                    {...screenProps}
+                    portalSetupLocked={portalSetupLocked}
+                    onSocietyVerified={onGuardSocietyVerified}
+                    onChangePortal={onChangePortal}
+                  />
+                )}
+              </RootStack.Screen>
+            ) : null}
 
             <RootStack.Screen name="MobileLogin">
               {(screenProps) => (
