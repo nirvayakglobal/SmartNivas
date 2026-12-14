@@ -38,58 +38,80 @@ export function BillingConfigurationModal({
     initialConfig?.rate_per_sqft_inr || 2.5
   );
 
-  // Tiered Flat Type Matrix Rates
+  const roundCurrency = (numericValue) => Math.round(numericValue * 100) / 100;
+
+  const normalizeCategoryRates = (rawCategoryRates = {}) => {
+    const ownerMonthly = parseFloat(rawCategoryRates.owner_monthly) || 0;
+    const tenantMonthly = parseFloat(rawCategoryRates.tenant_monthly) || 0;
+    const ownerQuarterly =
+      rawCategoryRates.owner_quarterly !== undefined
+        ? parseFloat(rawCategoryRates.owner_quarterly) || 0
+        : roundCurrency(ownerMonthly * 3);
+    const tenantQuarterly =
+      rawCategoryRates.tenant_quarterly !== undefined
+        ? parseFloat(rawCategoryRates.tenant_quarterly) || 0
+        : roundCurrency(tenantMonthly * 3);
+    const ownerYearly =
+      rawCategoryRates.owner_yearly !== undefined
+        ? parseFloat(rawCategoryRates.owner_yearly) || 0
+        : roundCurrency(ownerMonthly * 12);
+    const tenantYearly =
+      rawCategoryRates.tenant_yearly !== undefined
+        ? parseFloat(rawCategoryRates.tenant_yearly) || 0
+        : roundCurrency(tenantMonthly * 12);
+
+    return {
+      owner_monthly: ownerMonthly,
+      tenant_monthly: tenantMonthly,
+      owner_quarterly: ownerQuarterly,
+      tenant_quarterly: tenantQuarterly,
+      owner_yearly: ownerYearly,
+      tenant_yearly: tenantYearly,
+    };
+  };
+
+  // Only REGULAR default category is seeded; admin can add custom categories as needed
   const defaultRates = {
     REGULAR: {
       owner_monthly: 2400,
       tenant_monthly: 3000,
       owner_quarterly: 7200,
       tenant_quarterly: 9000,
-    },
-    PENTHOUSE: {
-      owner_monthly: 2900,
-      tenant_monthly: 3500,
-      owner_quarterly: 8700,
-      tenant_quarterly: 10500,
-    },
-    "2BHK": {
-      owner_monthly: 2000,
-      tenant_monthly: 2500,
-      owner_quarterly: 6000,
-      tenant_quarterly: 7500,
-    },
-    "3BHK": {
-      owner_monthly: 2400,
-      tenant_monthly: 3000,
-      owner_quarterly: 7200,
-      tenant_quarterly: 9000,
-    },
-    "4BHK": {
-      owner_monthly: 2800,
-      tenant_monthly: 3400,
-      owner_quarterly: 8400,
-      tenant_quarterly: 10200,
-    },
-    SHOP: {
-      owner_monthly: 1500,
-      tenant_monthly: 2000,
-      owner_quarterly: 4500,
-      tenant_quarterly: 6000,
+      owner_yearly: 28800,
+      tenant_yearly: 36000,
     },
   };
 
   const [tieredRates, setTieredRates] = useState(() => {
-    if (initialConfig?.parsed_flat_type_rates && Object.keys(initialConfig.parsed_flat_type_rates).length > 0) {
-      return { ...defaultRates, ...initialConfig.parsed_flat_type_rates };
-    }
-    if (initialConfig?.flat_type_rates_json) {
+    let sourceRatesMap = null;
+    if (
+      initialConfig?.parsed_flat_type_rates &&
+      Object.keys(initialConfig.parsed_flat_type_rates).length > 0
+    ) {
+      sourceRatesMap = initialConfig.parsed_flat_type_rates;
+    } else if (initialConfig?.flat_type_rates_json) {
       try {
-        return { ...defaultRates, ...JSON.parse(initialConfig.flat_type_rates_json) };
-      } catch (e) {
-        return defaultRates;
+        const parsedJson = JSON.parse(initialConfig.flat_type_rates_json);
+        if (parsedJson && Object.keys(parsedJson).length > 0) {
+          sourceRatesMap = parsedJson;
+        }
+      } catch (parseError) {
+        sourceRatesMap = null;
       }
     }
-    return defaultRates;
+
+    if (!sourceRatesMap) {
+      return defaultRates;
+    }
+
+    const normalizedMap = {};
+    Object.keys(sourceRatesMap).forEach((categoryKey) => {
+      normalizedMap[categoryKey] = normalizeCategoryRates(sourceRatesMap[categoryKey]);
+    });
+    if (!normalizedMap.REGULAR) {
+      normalizedMap.REGULAR = defaultRates.REGULAR;
+    }
+    return normalizedMap;
   });
 
   const [dueDay, setDueDay] = useState(
@@ -128,31 +150,61 @@ export function BillingConfigurationModal({
 
   const [newCategoryName, setNewCategoryName] = useState("");
 
-  const handleTierRateChange = (flatType, field, value) => {
-    setTieredRates((prev) => ({
-      ...prev,
+  const handleTierRateChange = (flatType, fieldName, rawValue) => {
+    const parsedAmount = Math.max(0, parseFloat(rawValue) || 0);
+    const occupancyPrefix = fieldName.startsWith("tenant_") ? "tenant" : "owner";
+    const monthlyKey = `${occupancyPrefix}_monthly`;
+    const quarterlyKey = `${occupancyPrefix}_quarterly`;
+    const yearlyKey = `${occupancyPrefix}_yearly`;
+
+    let updatedRatesForOccupancy = {};
+    if (fieldName === monthlyKey) {
+      updatedRatesForOccupancy = {
+        [monthlyKey]: parsedAmount,
+        [quarterlyKey]: roundCurrency(parsedAmount * 3),
+        [yearlyKey]: roundCurrency(parsedAmount * 12),
+      };
+    } else if (fieldName === quarterlyKey) {
+      updatedRatesForOccupancy = {
+        [quarterlyKey]: parsedAmount,
+        [monthlyKey]: roundCurrency(parsedAmount / 3),
+        [yearlyKey]: roundCurrency(parsedAmount * 4),
+      };
+    } else {
+      updatedRatesForOccupancy = {
+        [yearlyKey]: parsedAmount,
+        [monthlyKey]: roundCurrency(parsedAmount / 12),
+        [quarterlyKey]: roundCurrency(parsedAmount / 4),
+      };
+    }
+
+    setTieredRates((previousRates) => ({
+      ...previousRates,
       [flatType]: {
-        ...(prev[flatType] || {}),
-        [field]: parseFloat(value) || 0,
+        ...(previousRates[flatType] || {}),
+        ...updatedRatesForOccupancy,
       },
     }));
   };
 
-  const handleAddNewCategory = (e) => {
-    e?.preventDefault();
+  const handleAddNewCategory = (submitEvent) => {
+    submitEvent?.preventDefault();
     const cleaned = newCategoryName.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
     if (!cleaned) return;
     if (tieredRates[cleaned]) {
       setErrorMessage(`Category '${cleaned}' already exists in matrix.`);
       return;
     }
-    setTieredRates((prev) => ({
-      ...prev,
+    setErrorMessage("");
+    setTieredRates((previousRates) => ({
+      ...previousRates,
       [cleaned]: {
         owner_monthly: 2400,
         tenant_monthly: 3000,
         owner_quarterly: 7200,
         tenant_quarterly: 9000,
+        owner_yearly: 28800,
+        tenant_yearly: 36000,
       },
     }));
     setNewCategoryName("");
@@ -437,37 +489,39 @@ export function BillingConfigurationModal({
                         Flat Type & Occupancy Rate Matrix (₹)
                       </h4>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Specify rates applied during Monthly or Quarterly billing cycles for each unit category.
+                        Editing Monthly, Quarterly, or Yearly automatically recalculates the other two periods for Owner &amp; Tenant.
                       </p>
                     </div>
 
                     {/* Add Custom Category Inline Input */}
-                    <div className="flex items-center gap-2.5">
-                      <div className="relative">
-                        <Tag className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                          type="text"
-                          placeholder="New Category (e.g. 5BHK, SHOP)"
-                          value={newCategoryName}
-                          onChange={(e) => setNewCategoryName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleAddNewCategory();
-                            }
-                          }}
-                          className="pl-8 pr-3 py-2 text-xs bg-white border border-slate-200/90 rounded-xl focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 uppercase font-semibold text-slate-900 w-48 sm:w-60 shadow-2xs"
-                        />
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="relative">
+                          <Tag className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                          <input
+                            type="text"
+                            placeholder="Category Name (e.g. PENTHOUSE, 2BHK)"
+                            value={newCategoryName}
+                            onChange={(inputEvent) => setNewCategoryName(inputEvent.target.value)}
+                            onKeyDown={(keyEvent) => {
+                              if (keyEvent.key === "Enter") {
+                                keyEvent.preventDefault();
+                                handleAddNewCategory();
+                              }
+                            }}
+                            className="pl-8 pr-3 py-2 text-xs bg-white border border-slate-200/90 rounded-xl focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 uppercase font-semibold text-slate-900 w-52 sm:w-64 shadow-2xs"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleAddNewCategory}
+                          disabled={!newCategoryName.trim()}
+                          className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-all shrink-0"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Category</span>
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={handleAddNewCategory}
-                        disabled={!newCategoryName.trim()}
-                        className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-all shrink-0"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add Category</span>
-                      </button>
                     </div>
                   </div>
 
@@ -475,12 +529,26 @@ export function BillingConfigurationModal({
                     <table className="w-full text-xs text-left">
                       <thead className="bg-slate-100/90 text-slate-600 font-bold border-b border-slate-200">
                         <tr>
-                          <th className="py-3 px-4 min-w-[190px]">Flat Category / Type</th>
-                          <th className="py-3 px-4 min-w-[140px]">Owner/Vacant (Monthly)</th>
-                          <th className="py-3 px-4 min-w-[140px]">Tenant (Monthly)</th>
-                          <th className="py-3 px-4 min-w-[140px]">Owner/Vacant (Quarterly)</th>
-                          <th className="py-3 px-4 min-w-[140px]">Tenant (Quarterly)</th>
-                          <th className="py-3 px-4 w-16 text-center">Action</th>
+                          <th className="py-3 px-3 min-w-[160px]">Flat Category / Type</th>
+                          <th className={`py-3 px-3 min-w-[120px] ${billingCycle === "MONTHLY" ? "bg-blue-50/80 text-blue-800" : ""}`}>
+                            Owner (Monthly)
+                          </th>
+                          <th className={`py-3 px-3 min-w-[120px] ${billingCycle === "MONTHLY" ? "bg-blue-50/80 text-blue-800" : ""}`}>
+                            Tenant (Monthly)
+                          </th>
+                          <th className={`py-3 px-3 min-w-[120px] ${billingCycle === "QUARTERLY" ? "bg-blue-50/80 text-blue-800" : ""}`}>
+                            Owner (Quarterly)
+                          </th>
+                          <th className={`py-3 px-3 min-w-[120px] ${billingCycle === "QUARTERLY" ? "bg-blue-50/80 text-blue-800" : ""}`}>
+                            Tenant (Quarterly)
+                          </th>
+                          <th className={`py-3 px-3 min-w-[120px] ${billingCycle === "YEARLY" ? "bg-blue-50/80 text-blue-800" : ""}`}>
+                            Owner (Yearly)
+                          </th>
+                          <th className={`py-3 px-3 min-w-[120px] ${billingCycle === "YEARLY" ? "bg-blue-50/80 text-blue-800" : ""}`}>
+                            Tenant (Yearly)
+                          </th>
+                          <th className="py-3 px-3 w-14 text-center">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -489,8 +557,8 @@ export function BillingConfigurationModal({
                           const isDefaultFixed = typeKey === "REGULAR";
                           return (
                             <tr key={typeKey} className="hover:bg-slate-50/70 transition-colors">
-                              <td className="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">
-                                <span className={`inline-block px-2.5 py-1 rounded-lg text-[10px] font-extrabold mr-2 tracking-wide ${
+                              <td className="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">
+                                <span className={`inline-block px-2.5 py-1 rounded-lg text-[10px] font-extrabold mr-1.5 tracking-wide ${
                                   typeKey === "PENTHOUSE"
                                     ? "bg-amber-100 text-amber-800"
                                     : typeKey === "REGULAR"
@@ -499,53 +567,75 @@ export function BillingConfigurationModal({
                                 }`}>
                                   {typeKey}
                                 </span>
-                                {typeKey === "REGULAR" && <span className="text-[11px] text-slate-400 font-normal">(Default Apartment)</span>}
+                                {typeKey === "REGULAR" && <span className="text-[10px] text-slate-400 font-normal">(Default)</span>}
                               </td>
-                              <td className="py-3 px-4">
+                              <td className={`py-3 px-3 ${billingCycle === "MONTHLY" ? "bg-blue-50/30" : ""}`}>
                                 <div className="relative">
-                                  <span className="absolute left-3 top-2 text-slate-400 font-bold">₹</span>
+                                  <span className="absolute left-2.5 top-2 text-slate-400 font-bold">₹</span>
                                   <input
                                     type="number"
-                                    value={item.owner_monthly || 0}
-                                    onChange={(e) => handleTierRateChange(typeKey, "owner_monthly", e.target.value)}
-                                    className="w-full pl-7 pr-3 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
+                                    value={item.owner_monthly ?? 0}
+                                    onChange={(inputEvent) => handleTierRateChange(typeKey, "owner_monthly", inputEvent.target.value)}
+                                    className="w-full pl-6 pr-2 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
                                   />
                                 </div>
                               </td>
-                              <td className="py-3 px-4">
+                              <td className={`py-3 px-3 ${billingCycle === "MONTHLY" ? "bg-blue-50/30" : ""}`}>
                                 <div className="relative">
-                                  <span className="absolute left-3 top-2 text-slate-400 font-bold">₹</span>
+                                  <span className="absolute left-2.5 top-2 text-slate-400 font-bold">₹</span>
                                   <input
                                     type="number"
-                                    value={item.tenant_monthly || 0}
-                                    onChange={(e) => handleTierRateChange(typeKey, "tenant_monthly", e.target.value)}
-                                    className="w-full pl-7 pr-3 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
+                                    value={item.tenant_monthly ?? 0}
+                                    onChange={(inputEvent) => handleTierRateChange(typeKey, "tenant_monthly", inputEvent.target.value)}
+                                    className="w-full pl-6 pr-2 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
                                   />
                                 </div>
                               </td>
-                              <td className="py-3 px-4">
+                              <td className={`py-3 px-3 ${billingCycle === "QUARTERLY" ? "bg-blue-50/30" : ""}`}>
                                 <div className="relative">
-                                  <span className="absolute left-3 top-2 text-slate-400 font-bold">₹</span>
+                                  <span className="absolute left-2.5 top-2 text-slate-400 font-bold">₹</span>
                                   <input
                                     type="number"
-                                    value={item.owner_quarterly || (item.owner_monthly * 3) || 0}
-                                    onChange={(e) => handleTierRateChange(typeKey, "owner_quarterly", e.target.value)}
-                                    className="w-full pl-7 pr-3 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
+                                    value={item.owner_quarterly ?? 0}
+                                    onChange={(inputEvent) => handleTierRateChange(typeKey, "owner_quarterly", inputEvent.target.value)}
+                                    className="w-full pl-6 pr-2 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
                                   />
                                 </div>
                               </td>
-                              <td className="py-3 px-4">
+                              <td className={`py-3 px-3 ${billingCycle === "QUARTERLY" ? "bg-blue-50/30" : ""}`}>
                                 <div className="relative">
-                                  <span className="absolute left-3 top-2 text-slate-400 font-bold">₹</span>
+                                  <span className="absolute left-2.5 top-2 text-slate-400 font-bold">₹</span>
                                   <input
                                     type="number"
-                                    value={item.tenant_quarterly || (item.tenant_monthly * 3) || 0}
-                                    onChange={(e) => handleTierRateChange(typeKey, "tenant_quarterly", e.target.value)}
-                                    className="w-full pl-7 pr-3 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
+                                    value={item.tenant_quarterly ?? 0}
+                                    onChange={(inputEvent) => handleTierRateChange(typeKey, "tenant_quarterly", inputEvent.target.value)}
+                                    className="w-full pl-6 pr-2 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
                                   />
                                 </div>
                               </td>
-                              <td className="py-3 px-4 text-center">
+                              <td className={`py-3 px-3 ${billingCycle === "YEARLY" ? "bg-blue-50/30" : ""}`}>
+                                <div className="relative">
+                                  <span className="absolute left-2.5 top-2 text-slate-400 font-bold">₹</span>
+                                  <input
+                                    type="number"
+                                    value={item.owner_yearly ?? 0}
+                                    onChange={(inputEvent) => handleTierRateChange(typeKey, "owner_yearly", inputEvent.target.value)}
+                                    className="w-full pl-6 pr-2 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
+                                  />
+                                </div>
+                              </td>
+                              <td className={`py-3 px-3 ${billingCycle === "YEARLY" ? "bg-blue-50/30" : ""}`}>
+                                <div className="relative">
+                                  <span className="absolute left-2.5 top-2 text-slate-400 font-bold">₹</span>
+                                  <input
+                                    type="number"
+                                    value={item.tenant_yearly ?? 0}
+                                    onChange={(inputEvent) => handleTierRateChange(typeKey, "tenant_yearly", inputEvent.target.value)}
+                                    className="w-full pl-6 pr-2 py-1.5 text-xs font-mono font-bold border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
+                                  />
+                                </div>
+                              </td>
+                              <td className="py-3 px-3 text-center">
                                 {!isDefaultFixed ? (
                                   <button
                                     type="button"
@@ -578,7 +668,7 @@ export function BillingConfigurationModal({
                 <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
                   Default Society Billing Cycle
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <label
                     className={`p-5 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between ${
                       billingCycle === "QUARTERLY"
@@ -598,7 +688,7 @@ export function BillingConfigurationModal({
                         <span className="text-sm font-bold text-slate-900">Quarterly Billing</span>
                       </div>
                       <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                        Billed every 3 months (e.g. Q1, Q2, Q3, Q4) as per standard RWA practice.
+                        Billed every 3 months (Q1, Q2, Q3, Q4) as per standard RWA practice.
                       </p>
                     </div>
                   </label>
@@ -626,6 +716,30 @@ export function BillingConfigurationModal({
                       </p>
                     </div>
                   </label>
+
+                  <label
+                    className={`p-5 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between ${
+                      billingCycle === "YEARLY"
+                        ? "border-blue-600 bg-blue-50/50 shadow-xs"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="billingCycle"
+                          checked={billingCycle === "YEARLY"}
+                          onChange={() => setBillingCycle("YEARLY")}
+                          className="text-blue-600 w-4 h-4"
+                        />
+                        <span className="text-sm font-bold text-slate-900">Yearly Billing</span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                        Billed annually (12 months) at the start of the financial/calendar year.
+                      </p>
+                    </div>
+                  </label>
                 </div>
               </div>
 
@@ -645,7 +759,11 @@ export function BillingConfigurationModal({
                       className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 bg-white"
                     />
                     <span className="absolute inset-y-0 right-4 flex items-center text-xs text-slate-400 font-medium">
-                      th of month
+                      {billingCycle === "QUARTERLY"
+                        ? "th of quarter start month"
+                        : billingCycle === "YEARLY"
+                        ? "th of billing year start month"
+                        : "th of month"}
                     </span>
                   </div>
                 </div>

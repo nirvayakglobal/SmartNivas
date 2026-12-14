@@ -222,6 +222,74 @@ def create_society_billing_blueprint(
         return jsonify({"success": True, "data": upi_details}), 200
 
     # =========================================================================
+    # Resident Payment Proof Submissions & Admin Approvals
+    # =========================================================================
+
+    @billing_blueprint.route("/invoices/<int:invoice_id>/submit-proof", methods=["POST"])
+    @require_any
+    def handle_submit_payment_proof(invoice_id: int):
+        user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        payload = request.get_json(silent=True) or {}
+        success, message, data = billing_service.submit_resident_payment_proof(
+            society_id=user_context.society_id,
+            user_id=user_context.user_id,
+            flat_id=user_context.flat_id,
+            invoice_id=invoice_id,
+            payload=payload,
+        )
+        return jsonify({"success": success, "message": message, "data": data}), (201 if success else 400)
+
+    @billing_blueprint.route("/payment-submissions", methods=["GET"])
+    @require_admin
+    def handle_list_payment_submissions():
+        user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        status_filter = request.args.get("status", "PENDING")
+        rows = billing_service.list_payment_submissions(
+            society_id=user_context.society_id, status_filter=status_filter
+        )
+        return jsonify({"success": True, "data": rows}), 200
+
+    @billing_blueprint.route("/payment-submissions/<int:submission_id>/approve", methods=["POST"])
+    @require_admin
+    def handle_approve_payment_submission(submission_id: int):
+        user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        success, message, data = billing_service.approve_payment_submission(
+            society_id=user_context.society_id,
+            submission_id=submission_id,
+            reviewer_user_id=user_context.user_id,
+        )
+        return jsonify({"success": success, "message": message, "data": data}), (200 if success else 400)
+
+    @billing_blueprint.route("/payment-submissions/bulk-approve", methods=["POST"])
+    @require_admin
+    def handle_bulk_approve_payment_submissions():
+        user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        payload = request.get_json(silent=True) or {}
+        submission_ids = payload.get("submission_ids") or []
+        approve_all = bool(payload.get("approve_all_pending", False))
+        success, message, data = billing_service.bulk_approve_payment_submissions(
+            society_id=user_context.society_id,
+            reviewer_user_id=user_context.user_id,
+            submission_ids=submission_ids,
+            approve_all_pending=approve_all,
+        )
+        return jsonify({"success": success, "message": message, "data": data}), (200 if success else 400)
+
+    @billing_blueprint.route("/payment-submissions/<int:submission_id>/reject", methods=["POST"])
+    @require_admin
+    def handle_reject_payment_submission(submission_id: int):
+        user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        payload = request.get_json(silent=True) or {}
+        reason = str(payload.get("rejection_reason") or "").strip()
+        success, message = billing_service.reject_payment_submission(
+            society_id=user_context.society_id,
+            submission_id=submission_id,
+            reviewer_user_id=user_context.user_id,
+            rejection_reason=reason,
+        )
+        return jsonify({"success": success, "message": message}), (200 if success else 400)
+
+    # =========================================================================
     # Financial & Statutory Reports Endpoints
     # =========================================================================
 

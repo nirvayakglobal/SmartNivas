@@ -11,9 +11,12 @@ import {
   Alert,
   Platform,
   Share,
+  TextInput,
+  ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Sharing from "expo-sharing";
+import * as ImagePicker from "expo-image-picker";
 import { File, Paths } from "expo-file-system";
 import { COLORS, SHADOWS } from "../../../theme/enterpriseTheme";
 import { StatusBadge, EmptyStateWidget } from "../../../components/member";
@@ -50,15 +53,21 @@ export default function MaintenancePaymentsSection({
   loading = false,
   autoOpenPaymentSignal = 0,
   onPaymentConfirmed,
+  onPaymentProofSubmitted,
   showToast,
 }) {
   const [expandedInvoiceId, setExpandedInvoiceId] = useState(null);
   const [paymentSheetInvoice, setPaymentSheetInvoice] = useState(null);
-  const [paymentMode, setPaymentMode] = useState("UPI"); // UPI | CARD | NETBANKING
+  const [paymentMode, setPaymentMode] = useState("UPI"); // UPI | NEFT_IMPS
   const [upiDetails, setUpiDetails] = useState(null);
   const [loadingUpi, setLoadingUpi] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [verifiedReceipt, setVerifiedReceipt] = useState(null);
+  const [showProofForm, setShowProofForm] = useState(false);
+  const [utrReference, setUtrReference] = useState("");
+  const [proofNotes, setProofNotes] = useState("");
+  const [proofScreenshotDataUrl, setProofScreenshotDataUrl] = useState(null);
+  const [submittingProof, setSubmittingProof] = useState(false);
 
   useEffect(() => {
     if (autoOpenPaymentSignal > 0 && bills.length > 0) {
@@ -75,6 +84,10 @@ export default function MaintenancePaymentsSection({
     setVerifiedReceipt(null);
     setVerifyingPayment(false);
     setPaymentMode("UPI");
+    setShowProofForm(false);
+    setUtrReference("");
+    setProofNotes("");
+    setProofScreenshotDataUrl(null);
     setLoadingUpi(true);
 
     const invoiceId = invoice.invoice_id || invoice.id;
@@ -86,14 +99,14 @@ export default function MaintenancePaymentsSection({
       }
     }
     if (!resolvedUpi) {
-      const amount = Number(invoice.total_amount ?? invoice.amount ?? 0);
+      const amount = Number(invoice.outstanding_balance_inr ?? invoice.total_invoice_amount_inr ?? invoice.total_amount ?? invoice.amount ?? 0);
       const ref = invoice.invoice_number || `INV-${invoiceId || "SN"}`;
       resolvedUpi = {
-        upi_uri: `upi://pay?pa=smartnivas@upi&pn=Smart%20Nivas%20Society&am=${amount}&cu=INR&tn=${encodeURIComponent(
+        upi_intent_uri: `upi://pay?pa=smartnivas@upi&pn=Smart%20Nivas%20Society&am=${amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(
           ref
         )}`,
-        vpa: "smartnivas@upi",
-        amount_inr: amount,
+        upi_vpa: "smartnivas@upi",
+        amount_due_inr: amount,
       };
     }
     setUpiDetails(resolvedUpi);
@@ -101,60 +114,84 @@ export default function MaintenancePaymentsSection({
   };
 
   const handleUpiDeepLink = () => {
-    const uri = upiDetails?.upi_uri;
+    const uri = upiDetails?.upi_intent_uri || upiDetails?.upi_uri;
     if (!uri) return;
     Linking.openURL(uri).catch(() => {
-      Alert.alert("UPI App", "No UPI app detected on this device. You can scan the QR or verify payment.");
+      Alert.alert(
+        "UPI App",
+        "Could not open UPI app directly. Please scan the QR code or use the Bank/IFSC details, then submit your UTR proof below."
+      );
     });
-    startPaymentVerificationPolling();
+    setShowProofForm(true);
   };
 
-  /**
-   * Payment Webhook Polling / SSE simulation with real endpoint check fallback
-   */
-  const startPaymentVerificationPolling = () => {
-    if (!paymentSheetInvoice) return;
-    setVerifyingPayment(true);
-    let attempts = 0;
-    const invoiceId = paymentSheetInvoice.invoice_id || paymentSheetInvoice.id;
-
-    const pollTimer = setInterval(async () => {
-      attempts += 1;
-      // Poll backend ledger status if invoiceId exists
-      let confirmedByServer = false;
-      if (invoiceId && attempts === 1) {
-        const res = await mobileApiRequest(`/api/admin/billing/invoices/${invoiceId}/upi-qr`);
-        if (res.ok && res.data?.data?.status === "PAID") {
-          confirmedByServer = true;
+  const handlePickProofScreenshot = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Permission Required", "Allow photo library access to upload your payment screenshot.");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.6,
+        base64: true,
+      });
+      if (!result.canceled && result.assets?.[0]) {
+        const asset = result.assets[0];
+        if (asset.base64) {
+          const mime = asset.mimeType || "image/jpeg";
+          setProofScreenshotDataUrl(`data:${mime};base64,${asset.base64}`);
+        } else if (asset.uri) {
+          setProofScreenshotDataUrl(asset.uri);
         }
       }
+    } catch (err) {
+      Alert.alert("Upload Error", "Could not select screenshot.");
+    }
+  };
 
-      if (confirmedByServer || attempts >= 3) {
-        clearInterval(pollTimer);
-        const receipt = {
-          receipt_id: `RCPT-${Date.now().toString().slice(-6)}`,
-          invoice_id: invoiceId,
-          billing_month:
-            paymentSheetInvoice.billing_month ||
-            paymentSheetInvoice.invoice_number ||
-            "Maintenance Bill",
-          amount: Number(
-            paymentSheetInvoice.total_amount ?? paymentSheetInvoice.amount ?? 0
-          ),
-          payment_mode: paymentMode,
-          reference_no: `TXN${Math.floor(100000000 + Math.random() * 900000000)}`,
-          paid_at: new Date().toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          }),
-        };
-        setVerifyingPayment(false);
-        setVerifiedReceipt(receipt);
-        onPaymentConfirmed?.(invoiceId, receipt);
-        showToast?.({ type: "success", message: "Payment verified and receipt generated!" });
-      }
-    }, 900);
+  const handleSubmitPaymentProof = async () => {
+    if (!paymentSheetInvoice) return;
+    const invoiceId = paymentSheetInvoice.invoice_id || paymentSheetInvoice.id;
+    const trimmedUtr = utrReference.trim();
+    if (!trimmedUtr && !proofScreenshotDataUrl) {
+      Alert.alert("Proof Required", "Please enter your UTR / Transaction Reference or upload a screenshot.");
+      return;
+    }
+
+    setSubmittingProof(true);
+    const amountDue = Number(
+      paymentSheetInvoice.outstanding_balance_inr ??
+        paymentSheetInvoice.total_invoice_amount_inr ??
+        paymentSheetInvoice.total_amount ??
+        paymentSheetInvoice.amount ??
+        0
+    );
+
+    const res = await mobileApiRequest(`/api/admin/billing/invoices/${invoiceId}/submit-proof`, {
+      method: "POST",
+      body: JSON.stringify({
+        amount_paid_inr: amountDue,
+        payment_mode: paymentMode === "NEFT_IMPS" ? "NEFT_IMPS" : "UPI",
+        transaction_reference: trimmedUtr || null,
+        screenshot_data_url: proofScreenshotDataUrl,
+        notes: proofNotes.trim() || null,
+      }),
+    });
+    setSubmittingProof(false);
+
+    if (res.ok && res.data?.success) {
+      setPaymentSheetInvoice(null);
+      showToast?.({
+        type: "success",
+        message: "Payment proof submitted! Receipt will be generated once approved.",
+      });
+      onPaymentProofSubmitted?.();
+    } else {
+      Alert.alert("Submission Failed", res.data?.message || "Could not submit payment proof.");
+    }
   };
 
   const handleDownloadReceipt = async (receipt) => {
@@ -220,9 +257,15 @@ export default function MaintenancePaymentsSection({
         bills.map((inv, idx) => {
           const invId = inv.invoice_id || inv.id || idx;
           const isExpanded = expandedInvoiceId === invId;
-          const status = String(inv.status || "UNPAID").toUpperCase();
+          const status = String(inv.payment_status || inv.status || "UNPAID").toUpperCase();
           const isPaid = status === "PAID";
           const heads = normalizeBillHeads(inv);
+          const amountVal = Number(
+            inv.outstanding_balance_inr ?? inv.total_invoice_amount_inr ?? inv.total_amount ?? inv.amount ?? 0
+          );
+          const latestSub = inv.latest_submission;
+          const isPendingVerification = latestSub?.approval_status === "PENDING";
+          const isRejected = latestSub?.approval_status === "REJECTED";
 
           return (
             <View key={String(invId)} style={[styles.billCard, SHADOWS.card]}>
@@ -233,14 +276,27 @@ export default function MaintenancePaymentsSection({
               >
                 <View style={{ flex: 1 }}>
                   <Text style={styles.billTitle}>
-                    {inv.billing_month || inv.invoice_number || `Invoice #${invId}`}
+                    {inv.billing_period_label || inv.billing_month || inv.invoice_number || `Invoice #${invId}`}
                   </Text>
                   <Text style={styles.billMeta}>
-                    ₹{Number(inv.total_amount ?? inv.amount ?? 0).toLocaleString("en-IN")}{" "}
+                    ₹{amountVal.toLocaleString("en-IN")}{" "}
                     {inv.due_date ? `· Due ${inv.due_date}` : ""}
+                    {inv.is_within_due_window && !isPaid
+                      ? ` · Due Window (${inv.days_until_due}d left)`
+                      : ""}
                   </Text>
+                  {isPendingVerification && (
+                    <Text style={styles.pendingProofTag}>
+                      Payment proof pending admin approval (UTR: {latestSub.transaction_reference || "Screenshot"})
+                    </Text>
+                  )}
+                  {isRejected && (
+                    <Text style={styles.rejectedProofTag}>
+                      Previous proof rejected: {latestSub.rejection_reason || "Please re-submit"}
+                    </Text>
+                  )}
                 </View>
-                <StatusBadge status={status} />
+                <StatusBadge status={isPendingVerification ? "PENDING" : status} />
                 <Ionicons
                   name={isExpanded ? "chevron-up" : "chevron-down"}
                   size={18}
@@ -261,13 +317,13 @@ export default function MaintenancePaymentsSection({
                       </Text>
                     </View>
                   ))}
-                  {!isPaid && (
+                  {!isPaid && !isPendingVerification && (
                     <TouchableOpacity
                       style={styles.payBillBtn}
                       onPress={() => openPaymentSheet(inv)}
                     >
                       <Ionicons name="qr-code-outline" size={16} color="#FFFFFF" />
-                      <Text style={styles.payBillBtnText}>Pay via UPI / Card</Text>
+                      <Text style={styles.payBillBtnText}>Pay via QR / UPI / IFSC</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -354,13 +410,15 @@ export default function MaintenancePaymentsSection({
                 </TouchableOpacity>
               </View>
             ) : (
-              <View>
+              <ScrollView style={{ maxHeight: 520 }} showsVerticalScrollIndicator={false}>
                 <View style={styles.amountPill}>
                   <Text style={styles.amountPillLabel}>Payable Amount</Text>
                   <Text style={styles.amountPillValue}>
                     ₹
                     {Number(
-                      paymentSheetInvoice?.total_amount ??
+                      paymentSheetInvoice?.outstanding_balance_inr ??
+                        paymentSheetInvoice?.total_invoice_amount_inr ??
+                        paymentSheetInvoice?.total_amount ??
                         paymentSheetInvoice?.amount ??
                         0
                     ).toLocaleString("en-IN")}
@@ -371,8 +429,7 @@ export default function MaintenancePaymentsSection({
                 <View style={styles.radioRow}>
                   {[
                     { key: "UPI", label: "UPI QR / App" },
-                    { key: "CARD", label: "Cards" },
-                    { key: "NETBANKING", label: "Net Banking" },
+                    { key: "NEFT_IMPS", label: "Bank / IFSC" },
                   ].map((mode) => {
                     const active = paymentMode === mode.key;
                     return (
@@ -408,13 +465,15 @@ export default function MaintenancePaymentsSection({
                         <Image
                           source={{
                             uri: `https://api.qrserver.com/v1/create-qr-code/?size=240x240&format=png&data=${encodeURIComponent(
-                              upiDetails?.upi_uri || "upi://pay?pa=smartnivas@upi"
+                              upiDetails?.upi_intent_uri ||
+                                upiDetails?.upi_uri ||
+                                "upi://pay?pa=smartnivas@upi"
                             )}`,
                           }}
                           style={styles.qrImage}
                         />
                         <Text style={styles.vpaText}>
-                          UPI ID: {upiDetails?.vpa || "smartnivas@upi"}
+                          UPI ID: {upiDetails?.upi_vpa || upiDetails?.vpa || "smartnivas@upi"}
                         </Text>
                         <TouchableOpacity
                           style={styles.upiDeepLinkBtn}
@@ -422,27 +481,89 @@ export default function MaintenancePaymentsSection({
                         >
                           <Ionicons name="flash" size={16} color="#FFFFFF" />
                           <Text style={styles.payBillBtnText}>
-                            Pay via GPay / PhonePe / Paytm
+                            Open GPay / PhonePe / Paytm
                           </Text>
                         </TouchableOpacity>
                       </>
                     )}
                   </View>
                 ) : (
-                  <View style={styles.gatewayBox}>
-                    <Text style={styles.gatewayInfo}>
-                      Proceed to secure {paymentMode === "CARD" ? "Debit / Credit Card" : "Net Banking"} checkout gateway.
+                  <View style={styles.bankBox}>
+                    <Text style={styles.bankBoxTitle}>Society Bank Account (NEFT / IMPS)</Text>
+                    <Text style={styles.bankDetailLine}>
+                      Beneficiary: {upiDetails?.payee_name || "Society Account"}
                     </Text>
+                    <Text style={styles.bankDetailLine}>
+                      Bank: {upiDetails?.bank_details?.bank_name || "—"}
+                    </Text>
+                    <Text style={styles.bankDetailLine}>
+                      Account No: {upiDetails?.bank_details?.account_number || "—"}
+                    </Text>
+                    <Text style={styles.bankDetailLine}>
+                      IFSC Code: {upiDetails?.bank_details?.ifsc_code || "—"}
+                    </Text>
+                  </View>
+                )}
+
+                {/* Resident Paid Proof Upload Toggle & Form */}
+                {!showProofForm ? (
+                  <TouchableOpacity
+                    style={styles.paidToggleBtn}
+                    onPress={() => setShowProofForm(true)}
+                  >
+                    <Ionicons name="cloud-upload-outline" size={16} color={COLORS.primary} />
+                    <Text style={styles.paidToggleText}>
+                      I Have Paid — Upload UTR / Screenshot
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.proofFormBox}>
+                    <Text style={styles.proofFormTitle}>Submit Payment Proof for Approval</Text>
+                    <TextInput
+                      style={styles.proofInput}
+                      placeholder="12-digit UTR / Transaction Reference No."
+                      placeholderTextColor="#94A3B8"
+                      value={utrReference}
+                      onChangeText={setUtrReference}
+                    />
+                    <TextInput
+                      style={styles.proofInput}
+                      placeholder="Optional note (e.g., Paid via GPay)"
+                      placeholderTextColor="#94A3B8"
+                      value={proofNotes}
+                      onChangeText={setProofNotes}
+                    />
                     <TouchableOpacity
-                      style={styles.upiDeepLinkBtn}
-                      onPress={startPaymentVerificationPolling}
+                      style={styles.uploadScreenshotBtn}
+                      onPress={handlePickProofScreenshot}
                     >
-                      <Ionicons name="lock-closed-outline" size={16} color="#FFFFFF" />
-                      <Text style={styles.payBillBtnText}>Proceed & Verify Payment</Text>
+                      <Ionicons name="image-outline" size={16} color={COLORS.primary} />
+                      <Text style={styles.uploadScreenshotText}>
+                        {proofScreenshotDataUrl
+                          ? "Screenshot Attached (Tap to Change)"
+                          : "Upload Payment Screenshot"}
+                      </Text>
+                    </TouchableOpacity>
+                    {proofScreenshotDataUrl && (
+                      <Image
+                        source={{ uri: proofScreenshotDataUrl }}
+                        style={styles.proofPreviewThumb}
+                        resizeMode="cover"
+                      />
+                    )}
+                    <TouchableOpacity
+                      style={[styles.payBillBtn, { marginTop: 8 }]}
+                      onPress={handleSubmitPaymentProof}
+                      disabled={submittingProof}
+                    >
+                      <Ionicons name="checkmark-circle-outline" size={16} color="#FFFFFF" />
+                      <Text style={styles.payBillBtnText}>
+                        {submittingProof ? "Submitting..." : "Submit Proof for Approval"}
+                      </Text>
                     </TouchableOpacity>
                   </View>
                 )}
-              </View>
+              </ScrollView>
             )}
           </View>
         </View>
@@ -736,5 +857,100 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.inkMuted,
     marginTop: 4,
+  },
+  pendingProofTag: {
+    fontSize: 11,
+    color: "#B45309",
+    fontWeight: "700",
+    marginTop: 4,
+  },
+  rejectedProofTag: {
+    fontSize: 11,
+    color: "#B91C1C",
+    fontWeight: "700",
+    marginTop: 4,
+  },
+  bankBox: {
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 12,
+    padding: 12,
+    gap: 4,
+    marginBottom: 10,
+  },
+  bankBoxTitle: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: COLORS.inkPrimary,
+    marginBottom: 4,
+  },
+  bankDetailLine: {
+    fontSize: 12,
+    color: COLORS.inkSecondary,
+  },
+  paidToggleBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    borderRadius: 10,
+    paddingVertical: 10,
+    marginTop: 10,
+    backgroundColor: "#EFF6FF",
+  },
+  paidToggleText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: COLORS.primary,
+  },
+  proofFormBox: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    gap: 8,
+  },
+  proofFormTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: COLORS.inkPrimary,
+  },
+  proofInput: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 12,
+    color: COLORS.inkPrimary,
+  },
+  uploadScreenshotBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: COLORS.primary,
+    backgroundColor: "#EFF6FF",
+  },
+  uploadScreenshotText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: COLORS.primary,
+  },
+  proofPreviewThumb: {
+    width: "100%",
+    height: 110,
+    borderRadius: 8,
+    backgroundColor: "#E2E8F0",
   },
 });

@@ -259,9 +259,11 @@ class NiravayakCrmAndLicensingRepository:
         select_societies_query: str = (
             "SELECT "
             "s.society_id, s.society_legal_name, s.society_unique_code, "
-            "s.registration_number, s.billing_address, s.city_name, s.state_name, "
+            "s.registration_number, s.billing_address, s.area_name, s.pin_code, "
+            "s.city_name, s.state_name, "
             "s.gstin_number, s.rwa_contact_person_name, s.rwa_contact_phone_number, "
-            "s.rwa_contact_email_address, s.subscribed_plan_id, s.max_gates_allowed, "
+            "s.rwa_contact_email_address, s.rwa_contact_wing_name, s.rwa_contact_flat_number, "
+            "s.subscribed_plan_id, s.max_gates_allowed, "
             "s.photo_retention_days, s.enable_walkin_approval, s.enable_preapproval_passcode, "
             "s.enable_visitor_photo, s.enable_leave_at_gate, s.enable_notice_board, "
             "s.license_status, s.subscription_start_date, s.subscription_expiry_date, "
@@ -269,10 +271,15 @@ class NiravayakCrmAndLicensingRepository:
             "p.plan_name, p.billing_cycle, p.base_price_inr, "
             "u.user_id AS bootstrap_admin_user_id, "
             "u.bootstrap_activation_token, "
-            "u.is_bootstrap_pending "
+            "u.is_bootstrap_pending, "
+            "COALESCE(doc_counts.documents_count, 0) AS onboarding_documents_count "
             "FROM societies s "
             "JOIN subscription_plans p ON s.subscribed_plan_id = p.plan_id "
             "LEFT JOIN users u ON u.society_id = s.society_id AND u.user_role = 'SOCIETY_ADMIN' "
+            "LEFT JOIN ("
+            "  SELECT society_id, COUNT(*) AS documents_count "
+            "  FROM society_onboarding_documents GROUP BY society_id"
+            ") doc_counts ON doc_counts.society_id = s.society_id "
             "ORDER BY s.created_at DESC"
         )
         database_cursor.execute(select_societies_query)
@@ -290,9 +297,11 @@ class NiravayakCrmAndLicensingRepository:
         select_society_query: str = (
             "SELECT "
             "s.society_id, s.society_legal_name, s.society_unique_code, "
-            "s.registration_number, s.billing_address, s.city_name, s.state_name, "
+            "s.registration_number, s.billing_address, s.area_name, s.pin_code, "
+            "s.city_name, s.state_name, "
             "s.gstin_number, s.rwa_contact_person_name, s.rwa_contact_phone_number, "
-            "s.rwa_contact_email_address, s.subscribed_plan_id, s.max_gates_allowed, "
+            "s.rwa_contact_email_address, s.rwa_contact_wing_name, s.rwa_contact_flat_number, "
+            "s.subscribed_plan_id, s.max_gates_allowed, "
             "s.photo_retention_days, s.enable_walkin_approval, s.enable_preapproval_passcode, "
             "s.enable_visitor_photo, s.enable_leave_at_gate, s.enable_notice_board, "
             "s.license_status, s.subscription_start_date, s.subscription_expiry_date, "
@@ -329,12 +338,16 @@ class NiravayakCrmAndLicensingRepository:
         society_unique_code: str,
         registration_number: Optional[str],
         billing_address: Optional[str],
+        area_name: Optional[str],
+        pin_code: Optional[str],
         city_name: str,
         state_name: str,
         gstin_number: Optional[str],
         rwa_contact_person_name: str,
         rwa_contact_phone_number: str,
         rwa_contact_email_address: Optional[str],
+        rwa_contact_wing_name: Optional[str],
+        rwa_contact_flat_number: Optional[str],
         subscribed_plan_id: int,
         max_gates_allowed: int,
         photo_retention_days: int,
@@ -353,13 +366,14 @@ class NiravayakCrmAndLicensingRepository:
         insert_society_query: str = (
             "INSERT INTO societies ("
             "society_legal_name, society_unique_code, registration_number, "
-            "billing_address, city_name, state_name, gstin_number, "
+            "billing_address, area_name, pin_code, city_name, state_name, gstin_number, "
             "rwa_contact_person_name, rwa_contact_phone_number, rwa_contact_email_address, "
+            "rwa_contact_wing_name, rwa_contact_flat_number, "
             "subscribed_plan_id, max_gates_allowed, photo_retention_days, "
             "enable_walkin_approval, enable_preapproval_passcode, enable_visitor_photo, "
             "enable_leave_at_gate, enable_notice_board, license_status, "
             "subscription_start_date, subscription_expiry_date"
-            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
         )
         database_cursor.execute(
             insert_society_query,
@@ -368,12 +382,16 @@ class NiravayakCrmAndLicensingRepository:
                 society_unique_code,
                 registration_number,
                 billing_address,
+                area_name,
+                pin_code,
                 city_name,
                 state_name,
                 gstin_number,
                 rwa_contact_person_name,
                 rwa_contact_phone_number,
                 rwa_contact_email_address,
+                rwa_contact_wing_name,
+                rwa_contact_flat_number,
                 subscribed_plan_id,
                 max_gates_allowed,
                 photo_retention_days,
@@ -388,6 +406,84 @@ class NiravayakCrmAndLicensingRepository:
             ),
         )
         return database_cursor.lastrowid
+
+    # -------------------------------------------------------------------------
+    # SOCIETY ONBOARDING DOCUMENTS & CONTRACTS
+    # -------------------------------------------------------------------------
+
+    def insert_society_onboarding_document(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        document_type: str,
+        document_title: str,
+        file_name: str,
+        file_path_or_url: str,
+        file_size_bytes: Optional[int] = None,
+        uploaded_by_user_id: Optional[int] = None,
+    ) -> int:
+        insert_document_query: str = (
+            "INSERT INTO society_onboarding_documents ("
+            "society_id, document_type, document_title, file_name, "
+            "file_path_or_url, file_size_bytes, uploaded_by_user_id"
+            ") VALUES (%s, %s, %s, %s, %s, %s, %s)"
+        )
+        database_cursor.execute(
+            insert_document_query,
+            (
+                society_id,
+                document_type,
+                document_title,
+                file_name,
+                file_path_or_url,
+                file_size_bytes,
+                uploaded_by_user_id,
+            ),
+        )
+        return database_cursor.lastrowid
+
+    def get_society_onboarding_documents(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+    ) -> List[Dict[str, Any]]:
+        select_documents_query: str = (
+            "SELECT document_id, society_id, document_type, document_title, "
+            "file_name, file_path_or_url, file_size_bytes, uploaded_by_user_id, created_at "
+            "FROM society_onboarding_documents "
+            "WHERE society_id = %s "
+            "ORDER BY created_at DESC, document_id DESC"
+        )
+        database_cursor.execute(select_documents_query, (society_id,))
+        return database_cursor.fetchall()
+
+    def get_society_onboarding_document_by_id(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        document_id: int,
+    ) -> Optional[Dict[str, Any]]:
+        select_document_query: str = (
+            "SELECT document_id, society_id, document_type, document_title, "
+            "file_name, file_path_or_url, file_size_bytes, uploaded_by_user_id, created_at "
+            "FROM society_onboarding_documents "
+            "WHERE society_id = %s AND document_id = %s"
+        )
+        database_cursor.execute(select_document_query, (society_id, document_id))
+        return database_cursor.fetchone()
+
+    def delete_society_onboarding_document(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        document_id: int,
+    ) -> int:
+        delete_document_query: str = (
+            "DELETE FROM society_onboarding_documents "
+            "WHERE society_id = %s AND document_id = %s"
+        )
+        database_cursor.execute(delete_document_query, (society_id, document_id))
+        return database_cursor.rowcount
 
     def update_society_entitlements_and_license(
         self,

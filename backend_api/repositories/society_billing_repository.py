@@ -308,8 +308,8 @@ class SocietyBillingRepository:
         self, database_cursor: DictCursor, society_id: int, flat_id: int
     ) -> List[Dict[str, Any]]:
         query = """
-            SELECT invoice_id, invoice_number, billing_period_label, issue_date,
-                   due_date, total_invoice_amount_inr, paid_amount_inr,
+            SELECT invoice_id, invoice_number, billing_period_month, billing_period_label,
+                   issue_date, due_date, total_invoice_amount_inr, paid_amount_inr,
                    outstanding_balance_inr, payment_status
             FROM flat_invoices
             WHERE society_id = %s AND flat_id = %s AND outstanding_balance_inr > 0
@@ -691,4 +691,199 @@ class SocietyBillingRepository:
         """
         database_cursor.execute(query, (society_id,))
         return database_cursor.fetchone() or {}
+
+    # =========================================================================
+    # 7. Flat Payment History & Resident Proof Submissions (Approval Queue)
+    # =========================================================================
+
+    def get_flat_payments_history(
+        self, database_cursor: DictCursor, society_id: int, flat_id: int
+    ) -> List[Dict[str, Any]]:
+        query = """
+            SELECT
+                p.payment_id, p.receipt_number, p.invoice_id,
+                p.amount_paid_inr, p.payment_mode, p.transaction_reference,
+                p.payment_date, p.notes, p.created_at,
+                i.invoice_number, i.billing_period_label
+            FROM flat_payments p
+            LEFT JOIN flat_invoices i ON p.invoice_id = i.invoice_id
+            WHERE p.society_id = %s AND p.flat_id = %s
+            ORDER BY p.payment_date DESC, p.payment_id DESC
+        """
+        database_cursor.execute(query, (society_id, flat_id))
+        return database_cursor.fetchall()
+
+    def get_flat_payment_submissions(
+        self, database_cursor: DictCursor, society_id: int, flat_id: int
+    ) -> List[Dict[str, Any]]:
+        query = """
+            SELECT
+                s.submission_id, s.invoice_id, s.amount_paid_inr, s.payment_mode,
+                s.transaction_reference, s.payment_date, s.screenshot_url, s.notes,
+                s.approval_status, s.rejection_reason, s.reviewed_at, s.created_at,
+                i.invoice_number, i.billing_period_label
+            FROM flat_payment_submissions s
+            JOIN flat_invoices i ON s.invoice_id = i.invoice_id
+            WHERE s.society_id = %s AND s.flat_id = %s
+            ORDER BY s.created_at DESC, s.submission_id DESC
+        """
+        database_cursor.execute(query, (society_id, flat_id))
+        return database_cursor.fetchall()
+
+    def check_duplicate_submission(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        invoice_id: int,
+        transaction_reference: Optional[str],
+    ) -> Optional[str]:
+        database_cursor.execute(
+            """
+            SELECT submission_id FROM flat_payment_submissions
+            WHERE society_id = %s AND invoice_id = %s AND approval_status = 'PENDING'
+            LIMIT 1
+            """,
+            (society_id, invoice_id),
+        )
+        if database_cursor.fetchone():
+            return "A payment proof is already pending verification for this invoice."
+
+        if transaction_reference:
+            database_cursor.execute(
+                """
+                SELECT submission_id FROM flat_payment_submissions
+                WHERE society_id = %s AND transaction_reference = %s AND approval_status IN ('PENDING', 'APPROVED')
+                LIMIT 1
+                """,
+                (society_id, transaction_reference),
+            )
+            if database_cursor.fetchone():
+                return "This UTR / Transaction Reference has already been submitted."
+        return None
+
+    def create_payment_submission(
+        self, database_cursor: DictCursor, payload: Dict[str, Any]
+    ) -> int:
+        query = """
+            INSERT INTO flat_payment_submissions (
+                society_id, flat_id, invoice_id, submitted_by_user_id,
+                amount_paid_inr, payment_mode, transaction_reference,
+                payment_date, screenshot_url, notes, approval_status
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'PENDING')
+        """
+        database_cursor.execute(
+            query,
+            (
+                payload["society_id"],
+                payload["flat_id"],
+                payload["invoice_id"],
+                payload.get("submitted_by_user_id"),
+                payload["amount_paid_inr"],
+                payload["payment_mode"],
+                payload.get("transaction_reference"),
+                payload["payment_date"],
+                payload.get("screenshot_url"),
+                payload.get("notes"),
+            ),
+        )
+        return database_cursor.lastrowid
+
+    def list_society_payment_submissions(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        status_filter: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        query = """
+            SELECT
+                s.submission_id, s.society_id, s.flat_id, s.invoice_id,
+                s.submitted_by_user_id, s.amount_paid_inr, s.payment_mode,
+                s.transaction_reference, s.payment_date, s.screenshot_url, s.notes,
+                s.approval_status, s.reviewed_by_user_id, s.reviewed_at,
+                s.rejection_reason, s.approved_payment_id, s.created_at,
+                f.flat_number, w.wing_name,
+                i.invoice_number, i.billing_period_label, i.outstanding_balance_inr,
+                COALESCE(su.full_name, (
+                    SELECT u.full_name FROM users u
+                    WHERE u.flat_id = f.flat_id AND u.is_active = 1
+                    ORDER BY u.resident_type = 'OWNER' DESC LIMIT 1
+                )) AS resident_name,
+                COALESCE(su.phone_number, (
+                    SELECT u.phone_number FROM users u
+                    WHERE u.flat_id = f.flat_id AND u.is_active = 1
+                    ORDER BY u.resident_type = 'OWNER' DESC LIMIT 1
+                )) AS resident_phone,
+                ru.full_name AS reviewed_by_name
+            FROM flat_payment_submissions s
+            JOIN flats f ON s.flat_id = f.flat_id
+            JOIN wings w ON f.wing_id = w.wing_id
+            JOIN flat_invoices i ON s.invoice_id = i.invoice_id
+            LEFT JOIN users su ON s.submitted_by_user_id = su.user_id
+            LEFT JOIN users ru ON s.reviewed_by_user_id = ru.user_id
+            WHERE s.society_id = %s
+        """
+        params: List[Any] = [society_id]
+        if status_filter and status_filter.upper() != "ALL":
+            query += " AND s.approval_status = %s"
+            params.append(status_filter.upper())
+        query += " ORDER BY FIELD(s.approval_status, 'PENDING', 'REJECTED', 'APPROVED'), s.created_at DESC"
+        database_cursor.execute(query, tuple(params))
+        return database_cursor.fetchall()
+
+    def get_payment_submission_by_id(
+        self, database_cursor: DictCursor, society_id: int, submission_id: int
+    ) -> Optional[Dict[str, Any]]:
+        query = """
+            SELECT
+                s.*, f.flat_number, w.wing_name,
+                i.invoice_number, i.billing_period_label, i.outstanding_balance_inr
+            FROM flat_payment_submissions s
+            JOIN flats f ON s.flat_id = f.flat_id
+            JOIN wings w ON f.wing_id = w.wing_id
+            JOIN flat_invoices i ON s.invoice_id = i.invoice_id
+            WHERE s.society_id = %s AND s.submission_id = %s
+        """
+        database_cursor.execute(query, (society_id, submission_id))
+        return database_cursor.fetchone()
+
+    def mark_submission_approved(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        submission_id: int,
+        reviewer_user_id: int,
+        approved_payment_id: int,
+    ) -> None:
+        database_cursor.execute(
+            """
+            UPDATE flat_payment_submissions
+            SET approval_status = 'APPROVED',
+                reviewed_by_user_id = %s,
+                reviewed_at = NOW(),
+                approved_payment_id = %s
+            WHERE society_id = %s AND submission_id = %s AND approval_status = 'PENDING'
+            """,
+            (reviewer_user_id, approved_payment_id, society_id, submission_id),
+        )
+
+    def mark_submission_rejected(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        submission_id: int,
+        reviewer_user_id: int,
+        rejection_reason: str,
+    ) -> bool:
+        database_cursor.execute(
+            """
+            UPDATE flat_payment_submissions
+            SET approval_status = 'REJECTED',
+                reviewed_by_user_id = %s,
+                reviewed_at = NOW(),
+                rejection_reason = %s
+            WHERE society_id = %s AND submission_id = %s AND approval_status = 'PENDING'
+            """,
+            (reviewer_user_id, rejection_reason, society_id, submission_id),
+        )
+        return database_cursor.rowcount > 0
 

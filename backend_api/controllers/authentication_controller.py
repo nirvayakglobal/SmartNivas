@@ -119,6 +119,53 @@ def create_authentication_blueprint(
             200,
         )
 
+    @authentication_blueprint.route("/activate-society-admin/context", methods=["GET"])
+    def handle_get_society_admin_activation_context():
+        """
+        Endpoint: GET /api/auth/activate-society-admin/context?token=...
+        Returns society and contact flat metadata for the pending bootstrap token.
+        """
+        bootstrap_token: str = str(request.args.get("token") or "").strip()
+        if not bootstrap_token:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_BOOTSTRAP_TOKEN",
+                        "message": "Query parameter 'token' is required.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message, context_data = (
+            authentication_service.get_bootstrap_activation_context(
+                bootstrap_activation_token=bootstrap_token
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "INVALID_BOOTSTRAP_TOKEN",
+                        "message": response_message,
+                    }
+                ),
+                404,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": context_data,
+                }
+            ),
+            200,
+        )
+
     @authentication_blueprint.route("/activate-society-admin", methods=["POST"])
     def handle_society_admin_activation():
         """

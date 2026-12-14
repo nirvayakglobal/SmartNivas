@@ -39,14 +39,21 @@ export function CentralWingAndFlatProvisionerPage() {
   // Per-Flat Projected Pricing Calculator State (Commercial Forecast)
   const [projectedRatePerFlatInr, setProjectedRatePerFlatInr] = useState(25);
 
-  // Bulk Generator Form State
-  const [wingNamesInput, setWingNamesInput] = useState("A, B");
-  const [startFloorNumber, setStartFloorNumber] = useState(1);
-  const [endFloorNumber, setEndFloorNumber] = useState(8);
-  const [flatsPerFloorCount, setFlatsPerFloorCount] = useState(4);
-  const [numberingPattern, setNumberingPattern] = useState("FLOOR_PREFIX");
-  const [bulkFlatType, setBulkFlatType] = useState("REGULAR");
-  const [bulkAreaSqft, setBulkAreaSqft] = useState(1000);
+  // Bulk Generator Form State (Per-Wing & Per-Floor)
+  const [numberingPattern, setNumberingPattern] = useState("FLOOR_PREFIX_3DIGIT");
+  const [includeWingPrefix, setIncludeWingPrefix] = useState(true);
+  const [startingSequenceNumber, setStartingSequenceNumber] = useState(1);
+  const [provisionerWingConfigs, setProvisionerWingConfigs] = useState([
+    {
+      local_id: "prov_wing_a",
+      wing_name: "A",
+      start_floor_number: 1,
+      end_floor_number: 8,
+      flats_per_floor_count: 4,
+      floor_flats_map: {},
+      is_floor_customization_open: false,
+    },
+  ]);
   const [isGeneratingFlats, setIsGeneratingFlats] = useState(false);
   const [generatorFeedbackMessage, setGeneratorFeedbackMessage] = useState("");
   const [generatorErrorMessage, setGeneratorErrorMessage] = useState("");
@@ -72,6 +79,8 @@ export function CentralWingAndFlatProvisionerPage() {
 
   // Delete Flat State
   const [isDeletingFlatId, setIsDeletingFlatId] = useState(null);
+  const [inlineAreaDrafts, setInlineAreaDrafts] = useState({});
+  const [savingInlineAreaFlatId, setSavingInlineAreaFlatId] = useState(null);
 
   // 1. Fetch all onboarded societies for dropdown selector
   const fetchSocieties = async () => {
@@ -133,6 +142,63 @@ export function CentralWingAndFlatProvisionerPage() {
     }
   }, [selectedSocietyId]);
 
+  const handleAddProvisionerWing = () => {
+    const nextLetterCode = 65 + provisionerWingConfigs.length;
+    const nextWingLabel =
+      nextLetterCode <= 90
+        ? String.fromCharCode(nextLetterCode)
+        : `W${provisionerWingConfigs.length + 1}`;
+    setProvisionerWingConfigs((previousWings) => [
+      ...previousWings,
+      {
+        local_id: `prov_wing_${Date.now()}_${provisionerWingConfigs.length}`,
+        wing_name: nextWingLabel,
+        start_floor_number: 1,
+        end_floor_number: 8,
+        flats_per_floor_count: 4,
+        floor_flats_map: {},
+        is_floor_customization_open: false,
+      },
+    ]);
+  };
+
+  const handleUpdateProvisionerWing = (targetLocalId, fieldName, fieldValue) => {
+    setProvisionerWingConfigs((previousWings) =>
+      previousWings.map((wingRow) =>
+        wingRow.local_id === targetLocalId
+          ? { ...wingRow, [fieldName]: fieldValue }
+          : wingRow
+      )
+    );
+  };
+
+  const handleRemoveProvisionerWing = (targetLocalId) => {
+    setProvisionerWingConfigs((previousWings) =>
+      previousWings.length > 1
+        ? previousWings.filter((wingRow) => wingRow.local_id !== targetLocalId)
+        : previousWings
+    );
+  };
+
+  const handleUpdateProvisionerFloorFlatCount = (
+    targetLocalId,
+    floorNumber,
+    newCountValue
+  ) => {
+    setProvisionerWingConfigs((previousWings) =>
+      previousWings.map((wingRow) => {
+        if (wingRow.local_id !== targetLocalId) return wingRow;
+        const updatedFloorMap = { ...(wingRow.floor_flats_map || {}) };
+        if (newCountValue === "" || newCountValue === null) {
+          delete updatedFloorMap[floorNumber];
+        } else {
+          updatedFloorMap[floorNumber] = newCountValue;
+        }
+        return { ...wingRow, floor_flats_map: updatedFloorMap };
+      })
+    );
+  };
+
   // Bulk Generator Submission
   const handleBulkGenerateSubmit = async (formSubmitEvent) => {
     formSubmitEvent.preventDefault();
@@ -145,11 +211,6 @@ export function CentralWingAndFlatProvisionerPage() {
     setGeneratorFeedbackMessage("");
     setGeneratorErrorMessage("");
 
-    const parsedWingNamesList = wingNamesInput
-      .split(",")
-      .map((wingNameItem) => wingNameItem.trim().toUpperCase())
-      .filter((wingNameItem) => wingNameItem.length > 0);
-
     try {
       const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
       const httpApiResponse = await fetch(
@@ -161,13 +222,20 @@ export function CentralWingAndFlatProvisionerPage() {
             Authorization: `Bearer ${storedAuthToken}`,
           },
           body: JSON.stringify({
-            wing_names: parsedWingNamesList,
-            start_floor_number: parseInt(startFloorNumber, 10),
-            end_floor_number: parseInt(endFloorNumber, 10),
-            flats_per_floor_count: parseInt(flatsPerFloorCount, 10),
-            numbering_pattern: numberingPattern,
-            flat_type: bulkFlatType,
-            super_builtup_area_sqft: parseFloat(bulkAreaSqft) || 1000.0,
+            topology_config: {
+              numbering_format: numberingPattern,
+              include_wing_prefix: includeWingPrefix,
+              starting_sequence_number: Number(startingSequenceNumber) || 1,
+              wings_config: provisionerWingConfigs
+                .filter((wingRow) => (wingRow.wing_name || "").trim().length > 0)
+                .map((wingRow) => ({
+                  wing_name: wingRow.wing_name.trim().toUpperCase(),
+                  start_floor_number: Number(wingRow.start_floor_number) || 1,
+                  end_floor_number: Number(wingRow.end_floor_number) || 1,
+                  flats_per_floor_count: Number(wingRow.flats_per_floor_count) || 1,
+                  floor_flats_map: wingRow.floor_flats_map || {},
+                })),
+            },
           }),
         }
       );
@@ -293,6 +361,51 @@ export function CentralWingAndFlatProvisionerPage() {
       setEditFlatModalError("Network error while updating flat.");
     } finally {
       setIsUpdatingFlat(false);
+    }
+  };
+
+  const handleInlineAreaSave = async (flatRecord) => {
+    const draftValue = inlineAreaDrafts[flatRecord.flat_id];
+    const parsedSqft = parseFloat(draftValue);
+    if (Number.isNaN(parsedSqft) || parsedSqft <= 0 || !selectedSocietyId) {
+      return;
+    }
+
+    setSavingInlineAreaFlatId(flatRecord.flat_id);
+    try {
+      const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
+      const httpApiResponse = await fetch(
+        `/api/central/provisioner/societies/${selectedSocietyId}/flats/${flatRecord.flat_id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${storedAuthToken}`,
+          },
+          body: JSON.stringify({
+            flat_number: flatRecord.flat_number,
+            floor_number: flatRecord.floor_number ?? 1,
+            flat_type: flatRecord.flat_type || "REGULAR",
+            super_builtup_area_sqft: parsedSqft,
+          }),
+        }
+      );
+      const responseJsonData = await httpApiResponse.json();
+      if (responseJsonData.success) {
+        setGeneratorFeedbackMessage(
+          `Updated ${flatRecord.wing_name}-${flatRecord.flat_number} area to ${Math.round(parsedSqft)} sqft.`
+        );
+        setInlineAreaDrafts((previousDrafts) => {
+          const updatedDrafts = { ...previousDrafts };
+          delete updatedDrafts[flatRecord.flat_id];
+          return updatedDrafts;
+        });
+        fetchSocietyTopology(selectedSocietyId);
+      }
+    } catch (networkError) {
+      console.error("Failed to update flat area:", networkError);
+    } finally {
+      setSavingInlineAreaFlatId(null);
     }
   };
 
@@ -588,133 +701,220 @@ export function CentralWingAndFlatProvisionerPage() {
           </div>
 
           <form onSubmit={handleBulkGenerateSubmit} className="space-y-4">
-            <div>
-              <label className="text-xs font-bold text-[#334155] uppercase tracking-wider block mb-1.5">
-                Wing Identifiers *
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-[#334155] uppercase tracking-wider block">
+                Numbering Style
               </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. A, B, C, D"
-                value={wingNamesInput}
+              <select
+                value={numberingPattern}
                 onChange={(inputChangeEvent) =>
-                  setWingNamesInput(inputChangeEvent.target.value)
+                  setNumberingPattern(inputChangeEvent.target.value)
                 }
-                className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm text-[#0F172A] font-mono uppercase font-bold focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all"
-              />
-              <span className="text-[11px] text-[#64748B] mt-1 block">
-                Comma separated. Existing wings are preserved; new ones are added.
-              </span>
-            </div>
+                className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-2.5 py-2 text-xs text-[#0F172A] font-bold focus:bg-white focus:outline-none focus:border-blue-600"
+              >
+                <option value="FLOOR_PREFIX_3DIGIT">Floor + Flat (3-Digit: 101, 102)</option>
+                <option value="FLOOR_PREFIX_4DIGIT">Floor + Flat (4-Digit: 1001, 1002)</option>
+                <option value="SEQUENTIAL">Sequential (1, 2... / 1001, 1002...)</option>
+              </select>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-bold text-[#334155] uppercase tracking-wider block mb-1.5">
-                  Start Floor *
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <label className="flex items-center gap-1.5 text-xs text-[#334155] font-medium cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeWingPrefix}
+                    onChange={(inputChangeEvent) =>
+                      setIncludeWingPrefix(inputChangeEvent.target.checked)
+                    }
+                    className="rounded border-slate-300 text-blue-600"
+                  />
+                  <span>Prefix Wing (e.g. A-101)</span>
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  required
-                  value={startFloorNumber}
-                  onChange={(inputChangeEvent) =>
-                    setStartFloorNumber(inputChangeEvent.target.value)
-                  }
-                  className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm text-[#0F172A] font-bold focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-[#334155] uppercase tracking-wider block mb-1.5">
-                  End Floor *
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  required
-                  value={endFloorNumber}
-                  onChange={(inputChangeEvent) =>
-                    setEndFloorNumber(inputChangeEvent.target.value)
-                  }
-                  className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm text-[#0F172A] font-bold focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all"
-                />
+                {numberingPattern === "SEQUENTIAL" && (
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="Start #"
+                    value={startingSequenceNumber}
+                    onChange={(inputChangeEvent) =>
+                      setStartingSequenceNumber(inputChangeEvent.target.value)
+                    }
+                    className="w-20 bg-[#F8FAFC] border border-[#CBD5E1] rounded px-2 py-1 text-xs font-mono text-[#0F172A]"
+                  />
+                )}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-bold text-[#334155] uppercase tracking-wider block mb-1.5">
-                  Flats / Floor *
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="20"
-                  required
-                  value={flatsPerFloorCount}
-                  onChange={(inputChangeEvent) =>
-                    setFlatsPerFloorCount(inputChangeEvent.target.value)
-                  }
-                  className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm text-[#0F172A] font-bold focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-[#334155] uppercase tracking-wider block mb-1.5">
-                  Numbering Style
-                </label>
-                <select
-                  value={numberingPattern}
-                  onChange={(inputChangeEvent) =>
-                    setNumberingPattern(inputChangeEvent.target.value)
-                  }
-                  className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-2.5 py-2 text-xs text-[#0F172A] font-bold focus:bg-white focus:outline-none focus:border-blue-600"
+            <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+              {provisionerWingConfigs.map((wingRow) => (
+                <div
+                  key={wingRow.local_id}
+                  className="p-2.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg space-y-2"
                 >
-                  <option value="FLOOR_PREFIX">101, 102, 201 (Standard)</option>
-                  <option value="HYPHENATED">1-1, 1-2, 2-1 (Hyphenated)</option>
-                </select>
-              </div>
+                  <div className="grid grid-cols-12 gap-1.5 items-center">
+                    <div className="col-span-3">
+                      <label className="text-[10px] font-bold text-[#64748B] block">
+                        Wing
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={wingRow.wing_name}
+                        onChange={(inputChangeEvent) =>
+                          handleUpdateProvisionerWing(
+                            wingRow.local_id,
+                            "wing_name",
+                            inputChangeEvent.target.value.toUpperCase()
+                          )
+                        }
+                        className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs font-mono uppercase font-bold text-[#0F172A]"
+                      />
+                    </div>
+                    <div className="col-span-3">
+                      <label className="text-[10px] font-bold text-[#64748B] block">
+                        From Flr
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={wingRow.start_floor_number}
+                        onChange={(inputChangeEvent) =>
+                          handleUpdateProvisionerWing(
+                            wingRow.local_id,
+                            "start_floor_number",
+                            inputChangeEvent.target.value
+                          )
+                        }
+                        className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs font-mono text-[#0F172A]"
+                      />
+                    </div>
+                    <div className="col-span-3">
+                      <label className="text-[10px] font-bold text-[#64748B] block">
+                        To Flr
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={wingRow.end_floor_number}
+                        onChange={(inputChangeEvent) =>
+                          handleUpdateProvisionerWing(
+                            wingRow.local_id,
+                            "end_floor_number",
+                            inputChangeEvent.target.value
+                          )
+                        }
+                        className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs font-mono text-[#0F172A]"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="text-[10px] font-bold text-[#64748B] block">
+                        Flats
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="50"
+                        value={wingRow.flats_per_floor_count}
+                        onChange={(inputChangeEvent) =>
+                          handleUpdateProvisionerWing(
+                            wingRow.local_id,
+                            "flats_per_floor_count",
+                            inputChangeEvent.target.value
+                          )
+                        }
+                        className="w-full bg-white border border-[#CBD5E1] rounded px-1.5 py-1 text-xs font-mono text-[#0F172A]"
+                      />
+                    </div>
+                    <div className="col-span-1 flex justify-end pt-3">
+                      {provisionerWingConfigs.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveProvisionerWing(wingRow.local_id)}
+                          className="text-rose-600 hover:text-rose-700 p-0.5"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUpdateProvisionerWing(
+                          wingRow.local_id,
+                          "is_floor_customization_open",
+                          !wingRow.is_floor_customization_open
+                        )
+                      }
+                      className="text-[11px] font-semibold text-blue-600 hover:text-blue-700"
+                    >
+                      {wingRow.is_floor_customization_open
+                        ? "Hide Floor Overrides"
+                        : "Customize Per Floor"}
+                    </button>
+                  </div>
+
+                  {wingRow.is_floor_customization_open && (
+                    <div className="pt-2 border-t border-slate-200 grid grid-cols-3 gap-1.5">
+                      {Array.from(
+                        {
+                          length: Math.max(
+                            0,
+                            Math.min(
+                              50,
+                              (parseInt(wingRow.end_floor_number, 10) || 1) -
+                                (parseInt(wingRow.start_floor_number, 10) || 1) +
+                                1
+                            )
+                          ),
+                        },
+                        (_, offsetIndex) =>
+                          (parseInt(wingRow.start_floor_number, 10) || 1) + offsetIndex
+                      ).map((floorNumber) => {
+                        const customCount =
+                          (wingRow.floor_flats_map || {})[floorNumber] ?? "";
+                        return (
+                          <div
+                            key={floorNumber}
+                            className="flex items-center justify-between bg-white border border-[#E2E8F0] rounded px-1.5 py-1"
+                          >
+                            <span className="text-[10px] font-mono text-[#475569]">
+                              F{floorNumber}
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              max="50"
+                              placeholder={String(wingRow.flats_per_floor_count || 4)}
+                              value={customCount}
+                              onChange={(inputChangeEvent) =>
+                                handleUpdateProvisionerFloorFlatCount(
+                                  wingRow.local_id,
+                                  floorNumber,
+                                  inputChangeEvent.target.value
+                                )
+                              }
+                              className="w-10 bg-[#F8FAFC] border border-[#CBD5E1] rounded px-1 py-0.5 text-[11px] font-mono text-right text-[#0F172A]"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-bold text-[#334155] uppercase tracking-wider block mb-1.5">
-                  Unit Type
-                </label>
-                <select
-                  value={bulkFlatType}
-                  onChange={(inputChangeEvent) =>
-                    setBulkFlatType(inputChangeEvent.target.value)
-                  }
-                  className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-2.5 py-2 text-xs text-[#0F172A] font-bold focus:bg-white focus:outline-none focus:border-blue-600"
-                >
-                  <option value="REGULAR">REGULAR</option>
-                  <option value="2BHK">2BHK</option>
-                  <option value="3BHK">3BHK</option>
-                  <option value="4BHK">4BHK</option>
-                  <option value="PENTHOUSE">PENTHOUSE</option>
-                  <option value="SHOP">SHOP</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-[#334155] uppercase tracking-wider block mb-1.5">
-                  Built-up Sqft
-                </label>
-                <input
-                  type="number"
-                  min="100"
-                  max="10000"
-                  value={bulkAreaSqft}
-                  onChange={(inputChangeEvent) =>
-                    setBulkAreaSqft(inputChangeEvent.target.value)
-                  }
-                  className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm text-[#0F172A] font-bold focus:bg-white focus:outline-none focus:border-blue-600"
-                />
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={handleAddProvisionerWing}
+              className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+            >
+              + Add Another Wing
+            </button>
 
             <div className="p-3 bg-blue-50/70 border border-blue-200/80 rounded-lg text-xs text-blue-900 space-y-1">
               <div className="font-bold flex items-center gap-1.5 text-blue-800">
@@ -1021,9 +1221,38 @@ export function CentralWingAndFlatProvisionerPage() {
                             </span>
                           </td>
                           <td className="px-5 py-3 text-xs text-[#475569]">
-                            {flatRecord.super_builtup_area_sqft
-                              ? `${Math.round(flatRecord.super_builtup_area_sqft)} sqft`
-                              : "1000 sqft"}
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="number"
+                                min="50"
+                                max="50000"
+                                value={
+                                  inlineAreaDrafts[flatRecord.flat_id] !== undefined
+                                    ? inlineAreaDrafts[flatRecord.flat_id]
+                                    : flatRecord.super_builtup_area_sqft
+                                    ? Math.round(flatRecord.super_builtup_area_sqft)
+                                    : 1000
+                                }
+                                onChange={(inputChangeEvent) =>
+                                  setInlineAreaDrafts((previousDrafts) => ({
+                                    ...previousDrafts,
+                                    [flatRecord.flat_id]: inputChangeEvent.target.value,
+                                  }))
+                                }
+                                className="w-20 bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs font-mono text-[#0F172A] focus:outline-none focus:border-blue-600"
+                              />
+                              <span className="text-[11px] text-[#64748B]">sqft</span>
+                              {inlineAreaDrafts[flatRecord.flat_id] !== undefined && (
+                                <button
+                                  type="button"
+                                  disabled={savingInlineAreaFlatId === flatRecord.flat_id}
+                                  onClick={() => handleInlineAreaSave(flatRecord)}
+                                  className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-semibold"
+                                >
+                                  {savingInlineAreaFlatId === flatRecord.flat_id ? "..." : "Save"}
+                                </button>
+                              )}
+                            </div>
                           </td>
                           <td className="px-5 py-3 text-right space-x-1.5">
                             <button

@@ -104,6 +104,36 @@ class SocietyTopologyAndUserRepository:
         user_record: Optional[Dict[str, Any]] = database_cursor.fetchone()
         return user_record
 
+    def find_user_by_bootstrap_token_readonly(
+        self,
+        database_cursor: DictCursor,
+        bootstrap_activation_token: str,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Retrieves pending bootstrap user without row lock for pre-activation preview.
+        """
+        select_bootstrap_user_query: str = (
+            "SELECT user_id, society_id, flat_id, full_name, phone_number, "
+            "user_role, is_bootstrap_pending, is_active "
+            "FROM users "
+            "WHERE bootstrap_activation_token = %s AND is_bootstrap_pending = TRUE"
+        )
+        database_cursor.execute(
+            select_bootstrap_user_query, (bootstrap_activation_token,)
+        )
+        user_record: Optional[Dict[str, Any]] = database_cursor.fetchone()
+        return user_record
+
+    def update_user_flat_id(
+        self,
+        database_cursor: DictCursor,
+        user_id: int,
+        flat_id: int,
+    ) -> int:
+        update_query: str = "UPDATE users SET flat_id = %s WHERE user_id = %s"
+        database_cursor.execute(update_query, (flat_id, user_id))
+        return database_cursor.rowcount
+
     def activate_society_admin_user(
         self,
         database_cursor: DictCursor,
@@ -147,7 +177,10 @@ class SocietyTopologyAndUserRepository:
         """
         select_society_query: str = (
             "SELECT society_id, society_legal_name, society_unique_code, "
-            "city_name, state_name, subscribed_plan_id, max_gates_allowed, "
+            "area_name, pin_code, city_name, state_name, "
+            "rwa_contact_person_name, rwa_contact_phone_number, "
+            "rwa_contact_wing_name, rwa_contact_flat_number, "
+            "subscribed_plan_id, max_gates_allowed, "
             "photo_retention_days, enable_walkin_approval, enable_preapproval_passcode, "
             "enable_visitor_photo, enable_leave_at_gate, enable_notice_board, "
             "license_status, subscription_start_date, subscription_expiry_date "

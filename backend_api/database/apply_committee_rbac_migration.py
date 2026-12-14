@@ -35,6 +35,7 @@ ALL_MOBILE_PERMISSION_KEYS: List[str] = [
     "society_visitors",
     "society_notices",
     "helpdesk_manage",
+    "maintenance_approvals",
 ]
 
 DEFAULT_SOCIETY_ROLES: List[Tuple[str, str, str, bool, bool, List[str], List[str]]] = [
@@ -63,7 +64,7 @@ DEFAULT_SOCIETY_ROLES: List[Tuple[str, str, str, bool, bool, List[str], List[str
         False,
         True,
         ["dashboard", "billing", "accounts_payable", "reports"],
-        ["society_overview"],
+        ["society_overview", "maintenance_approvals"],
     ),
     (
         "Helpdesk & Operations",

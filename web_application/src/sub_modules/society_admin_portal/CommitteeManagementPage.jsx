@@ -117,7 +117,11 @@ export function CommitteeManagementPage() {
   const openEditAssignmentModal = (memberItem) => {
     setEditingMember(memberItem);
     setSelectedUserId(String(memberItem.user_id));
-    setSelectedPortfolioTitle(memberItem.portfolio_title || portfolios[0] || "Chairman");
+    const currentPortfolio = memberItem.portfolio_title || portfolios[0] || "Society Admin";
+    if (currentPortfolio && !portfolios.includes(currentPortfolio)) {
+      setPortfolios((prevList) => [...prevList, currentPortfolio]);
+    }
+    setSelectedPortfolioTitle(currentPortfolio);
     setSelectedRoleId(
       String(memberItem.role_id || (societyRoles[0] ? societyRoles[0].role_id : ""))
     );
@@ -367,13 +371,17 @@ export function CommitteeManagementPage() {
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
-                            memberItem.resident_type === "TENANT" ||
-                            memberItem.resident_type === "TENANT_FAMILY"
+                            memberItem.user_role === "SOCIETY_ADMIN"
+                              ? "bg-blue-50 text-blue-700 border-blue-200"
+                              : memberItem.resident_type === "TENANT" ||
+                                memberItem.resident_type === "TENANT_FAMILY"
                               ? "bg-amber-50 text-amber-700 border-amber-200"
                               : "bg-emerald-50 text-emerald-700 border-emerald-200"
                           }`}
                         >
-                          {memberItem.resident_type || "OWNER"}
+                          {memberItem.user_role === "SOCIETY_ADMIN"
+                            ? "ONBOARDED ADMIN"
+                            : memberItem.resident_type || "OWNER"}
                         </span>
                       </div>
                       <div className="text-xs text-slate-500 font-mono mt-0.5">

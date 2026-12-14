@@ -41,43 +41,15 @@ class SocietyBillingService:
         with self._database_connection_manager.database_transaction_scope() as cur:
             config = self._billing_repository.get_billing_configuration(cur, society_id)
             if not config:
-                # Seed sensible defaults
+                # Seed only REGULAR default category; admin can add custom categories later
                 default_tiered_rates = {
                     "REGULAR": {
                         "owner_monthly": 2400.00,
                         "tenant_monthly": 3000.00,
                         "owner_quarterly": 7200.00,
                         "tenant_quarterly": 9000.00,
-                    },
-                    "PENTHOUSE": {
-                        "owner_monthly": 2900.00,
-                        "tenant_monthly": 3500.00,
-                        "owner_quarterly": 8700.00,
-                        "tenant_quarterly": 10500.00,
-                    },
-                    "2BHK": {
-                        "owner_monthly": 2000.00,
-                        "tenant_monthly": 2500.00,
-                        "owner_quarterly": 6000.00,
-                        "tenant_quarterly": 7500.00,
-                    },
-                    "3BHK": {
-                        "owner_monthly": 2400.00,
-                        "tenant_monthly": 3000.00,
-                        "owner_quarterly": 7200.00,
-                        "tenant_quarterly": 9000.00,
-                    },
-                    "4BHK": {
-                        "owner_monthly": 2800.00,
-                        "tenant_monthly": 3400.00,
-                        "owner_quarterly": 8400.00,
-                        "tenant_quarterly": 10200.00,
-                    },
-                    "SHOP": {
-                        "owner_monthly": 1500.00,
-                        "tenant_monthly": 2000.00,
-                        "owner_quarterly": 4500.00,
-                        "tenant_quarterly": 6000.00,
+                        "owner_yearly": 28800.00,
+                        "tenant_yearly": 36000.00,
                     },
                 }
                 default_config = {
@@ -138,8 +110,8 @@ class SocietyBillingService:
             return False, "Calculation mode must be FIXED_PER_FLAT, PER_SQFT_AREA, or TIERED_FLAT_TYPE.", None
 
         billing_cycle = config_payload.get("billing_cycle", "MONTHLY")
-        if billing_cycle not in ["MONTHLY", "QUARTERLY"]:
-            return False, "Billing cycle must be MONTHLY or QUARTERLY.", None
+        if billing_cycle not in ["MONTHLY", "QUARTERLY", "YEARLY"]:
+            return False, "Billing cycle must be MONTHLY, QUARTERLY, or YEARLY.", None
 
         # Convert dictionary to JSON string if passed as parsed dict
         if "parsed_flat_type_rates" in config_payload and not config_payload.get("flat_type_rates_json"):
@@ -199,6 +171,9 @@ class SocietyBillingService:
         calc_mode = config.get("calculation_mode", "FIXED_PER_FLAT")
         cycle = billing_cycle_override or config.get("billing_cycle", "MONTHLY")
         is_quarterly = cycle == "QUARTERLY"
+        is_yearly = cycle == "YEARLY"
+        multiplier = 12 if is_yearly else (3 if is_quarterly else 1)
+        cycle_label = "Yearly" if is_yearly else ("Quarterly" if is_quarterly else "Monthly")
 
         area = float(flat.get("super_builtup_area_sqft") or 1000.00)
         flat_type = (flat.get("flat_type") or "REGULAR").upper()
@@ -207,9 +182,7 @@ class SocietyBillingService:
 
         if calc_mode == "PER_SQFT_AREA":
             sqft_rate = float(config.get("rate_per_sqft_inr", 2.50))
-            multiplier = 3 if is_quarterly else 1
             base_maint = round(area * sqft_rate * multiplier, 2)
-            cycle_label = "Quarterly" if is_quarterly else "Monthly"
             return base_maint, f"{cycle_label} Maintenance ({area} sq.ft. @ ₹{sqft_rate}/sq.ft.)"
 
         elif calc_mode == "TIERED_FLAT_TYPE":
@@ -222,33 +195,34 @@ class SocietyBillingService:
                     rates_dict = {}
 
             type_tier = rates_dict.get(flat_type) or rates_dict.get("REGULAR") or {}
-            if is_quarterly:
+            fallback_monthly_key = "tenant_monthly" if is_tenant else "owner_monthly"
+            default_monthly = 3000.0 if (flat_type == "REGULAR" and is_tenant) else 2400.0
+            if flat_type == "PENTHOUSE":
+                default_monthly = 3500.0 if is_tenant else 2900.0
+
+            if is_yearly:
+                rate_key = "tenant_yearly" if is_tenant else "owner_yearly"
+                base_rate = float(
+                    type_tier.get(rate_key)
+                    or (float(type_tier.get(fallback_monthly_key, default_monthly)) * 12)
+                )
+            elif is_quarterly:
                 rate_key = "tenant_quarterly" if is_tenant else "owner_quarterly"
-                # Fallback to monthly * 3 if quarterly rate not explicitly provided
-                fallback_monthly_key = "tenant_monthly" if is_tenant else "owner_monthly"
-                default_rate = 9000.0 if (flat_type == "REGULAR" and is_tenant) else 7200.0
-                if flat_type == "PENTHOUSE":
-                    default_rate = 10500.0 if is_tenant else 8700.0
-
-                base_rate = float(type_tier.get(rate_key) or (float(type_tier.get(fallback_monthly_key, 2400.0)) * 3) or default_rate)
-                occ_label = "Tenant / Rented" if is_tenant else "Owner / Vacant / Builder"
-                return round(base_rate, 2), f"Quarterly Maintenance ({flat_type} - {occ_label})"
+                base_rate = float(
+                    type_tier.get(rate_key)
+                    or (float(type_tier.get(fallback_monthly_key, default_monthly)) * 3)
+                )
             else:
-                rate_key = "tenant_monthly" if is_tenant else "owner_monthly"
-                default_rate = 3000.0 if (flat_type == "REGULAR" and is_tenant) else 2400.0
-                if flat_type == "PENTHOUSE":
-                    default_rate = 3500.0 if is_tenant else 2900.0
+                rate_key = fallback_monthly_key
+                base_rate = float(type_tier.get(rate_key) or default_monthly)
 
-                base_rate = float(type_tier.get(rate_key) or default_rate)
-                occ_label = "Tenant / Rented" if is_tenant else "Owner / Vacant / Builder"
-                return round(base_rate, 2), f"Monthly Maintenance ({flat_type} - {occ_label})"
+            occ_label = "Tenant / Rented" if is_tenant else "Owner / Vacant / Builder"
+            return round(base_rate, 2), f"{cycle_label} Maintenance ({flat_type} - {occ_label})"
 
         else:
             # FIXED_PER_FLAT
             fixed_rate = float(config.get("fixed_monthly_rate_inr", 2000.00))
-            multiplier = 3 if is_quarterly else 1
             total_fixed = round(fixed_rate * multiplier, 2)
-            cycle_label = "Quarterly" if is_quarterly else "Monthly"
             return total_fixed, f"{cycle_label} Fixed Maintenance"
 
     def preview_invoice_generation(
@@ -450,18 +424,155 @@ class SocietyBillingService:
     def get_flat_statement(
         self, society_id: int, flat_id: int
     ) -> Dict[str, Any]:
+        today = date.today()
         with self._database_connection_manager.database_read_scope() as cur:
             entries = self._billing_repository.get_flat_ledger_entries(cur, society_id, flat_id)
             unpaid_invoices = self._billing_repository.get_flat_unpaid_invoices(cur, society_id, flat_id)
+            payments = self._billing_repository.get_flat_payments_history(cur, society_id, flat_id)
+            submissions = self._billing_repository.get_flat_payment_submissions(cur, society_id, flat_id)
+            config = self._billing_repository.get_billing_configuration(cur, society_id) or {}
+
+            submissions_by_invoice: Dict[int, Dict[str, Any]] = {}
+            for sub in submissions:
+                inv_id = sub.get("invoice_id")
+                if inv_id and inv_id not in submissions_by_invoice:
+                    submissions_by_invoice[inv_id] = sub
+
+            for inv in unpaid_invoices:
+                due_val = inv.get("due_date")
+                if isinstance(due_val, str):
+                    try:
+                        due_dt = datetime.strptime(due_val, "%Y-%m-%d").date()
+                    except Exception:
+                        due_dt = today
+                elif isinstance(due_val, datetime):
+                    due_dt = due_val.date()
+                elif isinstance(due_val, date):
+                    due_dt = due_val
+                else:
+                    due_dt = today
+
+                issue_val = inv.get("issue_date")
+                if isinstance(issue_val, str):
+                    try:
+                        issue_dt = datetime.strptime(issue_val, "%Y-%m-%d").date()
+                    except Exception:
+                        issue_dt = today
+                elif isinstance(issue_val, datetime):
+                    issue_dt = issue_val.date()
+                elif isinstance(issue_val, date):
+                    issue_dt = issue_val
+                else:
+                    issue_dt = today
+
+                days_until_due = (due_dt - today).days
+                inv["days_until_due"] = days_until_due
+                inv["is_overdue"] = days_until_due < 0
+                inv["is_within_due_window"] = (today >= issue_dt) and (days_until_due >= 0)
+
+                latest_sub = submissions_by_invoice.get(inv.get("invoice_id"))
+                inv["latest_submission"] = latest_sub
+
             return {
                 "flat_id": flat_id,
                 "ledger_entries": entries,
                 "unpaid_invoices": unpaid_invoices,
+                "payments": payments,
+                "payment_submissions": submissions,
+                "billing_config": {
+                    "billing_cycle": config.get("billing_cycle", "MONTHLY"),
+                    "due_day_of_month": int(config.get("due_day_of_month") or 10),
+                    "grace_period_days": int(config.get("grace_period_days") or 5),
+                },
             }
 
     # =========================================================================
     # 5. Payment Recording & Reconciliation
     # =========================================================================
+
+    def _record_payment_with_cursor(
+        self,
+        cur: Any,
+        society_id: int,
+        recorded_by_user_id: int,
+        payment_payload: Dict[str, Any],
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        """
+        Shared helper that records a payment, updates invoice balance, and credits flat ledger
+        within an active database transaction cursor.
+        """
+        flat_id = int(payment_payload["flat_id"])
+        amount_paid = float(payment_payload["amount_paid_inr"])
+        payment_mode = payment_payload.get("payment_mode", "CASH")
+        payment_date_str = str(payment_payload.get("payment_date") or date.today().isoformat())
+
+        if amount_paid <= 0:
+            return False, "Amount paid must be greater than zero.", None
+
+        receipt_number = f"REC-{datetime.now().strftime('%Y%m%d%H%M%S')}-F{flat_id}"
+
+        target_invoice_id = payment_payload.get("invoice_id")
+        if not target_invoice_id:
+            unpaid = self._billing_repository.get_flat_unpaid_invoices(cur, society_id, flat_id)
+            if unpaid:
+                target_invoice_id = unpaid[0]["invoice_id"]
+
+        payment_id = self._billing_repository.record_payment_receipt(
+            cur,
+            {
+                "society_id": society_id,
+                "flat_id": flat_id,
+                "invoice_id": target_invoice_id,
+                "receipt_number": receipt_number,
+                "amount_paid_inr": amount_paid,
+                "payment_mode": payment_mode,
+                "transaction_reference": payment_payload.get("transaction_reference"),
+                "cheque_number": payment_payload.get("cheque_number"),
+                "cheque_date": payment_payload.get("cheque_date"),
+                "bank_name": payment_payload.get("bank_name"),
+                "deposit_slip_image_url": save_data_url_or_keep_url(
+                    value=payment_payload.get("deposit_slip_image_url"),
+                    society_id=society_id,
+                    category="payments",
+                    filename_prefix=f"deposit_slip_{receipt_number}",
+                ),
+                "payment_date": payment_date_str,
+                "notes": payment_payload.get("notes"),
+                "recorded_by_user_id": recorded_by_user_id,
+            },
+        )
+
+        if target_invoice_id:
+            self._billing_repository.update_invoice_payment_progress(
+                cur, target_invoice_id, amount_paid
+            )
+
+        desc = f"Payment received via {payment_mode}"
+        if payment_payload.get("cheque_number"):
+            desc += f" (Cheque #{payment_payload['cheque_number']})"
+        elif payment_payload.get("transaction_reference"):
+            desc += f" (Ref #{payment_payload['transaction_reference']})"
+
+        self._billing_repository.insert_ledger_entry(
+            cur,
+            {
+                "society_id": society_id,
+                "flat_id": flat_id,
+                "entry_date": payment_date_str,
+                "entry_type": "PAYMENT_CREDIT",
+                "reference_id": receipt_number,
+                "description": desc,
+                "debit_amount_inr": 0.00,
+                "credit_amount_inr": amount_paid,
+                "running_balance_inr": 0.00,
+            },
+        )
+
+        return True, "Payment recorded and ledger reconciled successfully.", {
+            "payment_id": payment_id,
+            "receipt_number": receipt_number,
+            "amount_paid_inr": amount_paid,
+        }
 
     def record_manual_payment(
         self,
@@ -473,83 +584,16 @@ class SocietyBillingService:
         Records payment for a flat, applies it against specific invoice (or oldest unpaid),
         and adds credit entry to ledger.
         """
-        flat_id = int(payment_payload["flat_id"])
-        amount_paid = float(payment_payload["amount_paid_inr"])
-        payment_mode = payment_payload.get("payment_mode", "CASH")
-        payment_date_str = payment_payload.get("payment_date", date.today().isoformat())
-
-        if amount_paid <= 0:
+        if float(payment_payload.get("amount_paid_inr") or 0) <= 0:
             return False, "Amount paid must be greater than zero.", None
 
-        receipt_number = f"REC-{datetime.now().strftime('%Y%m%d%H%M%S')}-F{flat_id}"
-
         with self._database_connection_manager.database_transaction_scope() as cur:
-            target_invoice_id = payment_payload.get("invoice_id")
-            if not target_invoice_id:
-                # Find oldest unpaid invoice for this flat
-                unpaid = self._billing_repository.get_flat_unpaid_invoices(cur, society_id, flat_id)
-                if unpaid:
-                    target_invoice_id = unpaid[0]["invoice_id"]
-
-            # Record payment receipt
-            payment_id = self._billing_repository.record_payment_receipt(
-                cur,
-                {
-                    "society_id": society_id,
-                    "flat_id": flat_id,
-                    "invoice_id": target_invoice_id,
-                    "receipt_number": receipt_number,
-                    "amount_paid_inr": amount_paid,
-                    "payment_mode": payment_mode,
-                    "transaction_reference": payment_payload.get("transaction_reference"),
-                    "cheque_number": payment_payload.get("cheque_number"),
-                    "cheque_date": payment_payload.get("cheque_date"),
-                    "bank_name": payment_payload.get("bank_name"),
-                    "deposit_slip_image_url": save_data_url_or_keep_url(
-                        value=payment_payload.get("deposit_slip_image_url"),
-                        society_id=society_id,
-                        category="payments",
-                        filename_prefix=f"deposit_slip_{receipt_number}",
-                    ),
-                    "payment_date": payment_date_str,
-                    "notes": payment_payload.get("notes"),
-                    "recorded_by_user_id": recorded_by_user_id,
-                },
+            return self._record_payment_with_cursor(
+                cur=cur,
+                society_id=society_id,
+                recorded_by_user_id=recorded_by_user_id,
+                payment_payload=payment_payload,
             )
-
-            # Update invoice balance if an invoice was tied
-            if target_invoice_id:
-                self._billing_repository.update_invoice_payment_progress(
-                    cur, target_invoice_id, amount_paid
-                )
-
-            # Record credit entry to flat ledger
-            desc = f"Payment received via {payment_mode}"
-            if payment_payload.get("cheque_number"):
-                desc += f" (Cheque #{payment_payload['cheque_number']})"
-            elif payment_payload.get("transaction_reference"):
-                desc += f" (Ref #{payment_payload['transaction_reference']})"
-
-            self._billing_repository.insert_ledger_entry(
-                cur,
-                {
-                    "society_id": society_id,
-                    "flat_id": flat_id,
-                    "entry_date": payment_date_str,
-                    "entry_type": "PAYMENT_CREDIT",
-                    "reference_id": receipt_number,
-                    "description": desc,
-                    "debit_amount_inr": 0.00,
-                    "credit_amount_inr": amount_paid,
-                    "running_balance_inr": 0.00,
-                },
-            )
-
-            return True, "Payment recorded and ledger reconciled successfully.", {
-                "payment_id": payment_id,
-                "receipt_number": receipt_number,
-                "amount_paid_inr": amount_paid,
-            }
 
     # =========================================================================
     # 6. UPI Intent & QR Code Payload
@@ -692,4 +736,208 @@ class SocietyBillingService:
             return self._billing_repository.get_tax_gst_output_report(
                 cur, society_id, start_date, end_date
             )
+
+    # =========================================================================
+    # 8. Resident Payment Proof Submissions & Admin/Committee Approvals
+    # =========================================================================
+
+    def submit_resident_payment_proof(
+        self,
+        society_id: int,
+        user_id: int,
+        flat_id: Optional[int],
+        invoice_id: int,
+        payload: Dict[str, Any],
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        """
+        Allows a resident to submit UTR / transaction details and optional screenshot
+        for admin or committee approval.
+        """
+        payment_mode = str(payload.get("payment_mode") or "UPI").upper()
+        if payment_mode not in ("UPI", "NEFT_IMPS", "CASH", "CHEQUE"):
+            payment_mode = "UPI"
+
+        tx_ref = str(payload.get("transaction_reference") or "").strip() or None
+        screenshot_raw = payload.get("screenshot_url") or payload.get("screenshot_data_url")
+        if not tx_ref and not screenshot_raw:
+            return False, "Please provide a UTR / Transaction Reference or upload a payment screenshot.", None
+
+        with self._database_connection_manager.database_transaction_scope() as cur:
+            invoice = self._billing_repository.get_invoice_by_id(cur, society_id, invoice_id)
+            if not invoice:
+                return False, "Invoice not found.", None
+
+            if flat_id and int(invoice["flat_id"]) != int(flat_id):
+                return False, "You can only submit payment proof for your own flat.", None
+
+            if float(invoice.get("outstanding_balance_inr") or 0) <= 0:
+                return False, "This invoice is already fully paid.", None
+
+            dup_error = self._billing_repository.check_duplicate_submission(
+                cur, society_id, invoice_id, tx_ref
+            )
+            if dup_error:
+                return False, dup_error, None
+
+            amount_paid = float(
+                payload.get("amount_paid_inr") or invoice["outstanding_balance_inr"]
+            )
+            if amount_paid <= 0:
+                return False, "Submitted amount must be greater than zero.", None
+
+            saved_screenshot = save_data_url_or_keep_url(
+                value=screenshot_raw,
+                society_id=society_id,
+                category="payment_proofs",
+                filename_prefix=f"proof_inv_{invoice_id}_u{user_id}",
+            )
+
+            payment_date_str = str(payload.get("payment_date") or date.today().isoformat())
+            submission_id = self._billing_repository.create_payment_submission(
+                cur,
+                {
+                    "society_id": society_id,
+                    "flat_id": invoice["flat_id"],
+                    "invoice_id": invoice_id,
+                    "submitted_by_user_id": user_id,
+                    "amount_paid_inr": amount_paid,
+                    "payment_mode": payment_mode,
+                    "transaction_reference": tx_ref,
+                    "payment_date": payment_date_str,
+                    "screenshot_url": saved_screenshot,
+                    "notes": payload.get("notes"),
+                },
+            )
+
+            return True, "Payment proof submitted for committee/admin approval.", {
+                "submission_id": submission_id,
+                "invoice_id": invoice_id,
+                "approval_status": "PENDING",
+                "transaction_reference": tx_ref,
+                "screenshot_url": saved_screenshot,
+            }
+
+    def list_payment_submissions(
+        self, society_id: int, status_filter: Optional[str] = "PENDING"
+    ) -> List[Dict[str, Any]]:
+        with self._database_connection_manager.database_read_scope() as cur:
+            return self._billing_repository.list_society_payment_submissions(
+                cur, society_id, status_filter=status_filter
+            )
+
+    def _approve_single_submission_with_cursor(
+        self,
+        cur: Any,
+        society_id: int,
+        submission_id: int,
+        reviewer_user_id: int,
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        submission = self._billing_repository.get_payment_submission_by_id(
+            cur, society_id, submission_id
+        )
+        if not submission:
+            return False, f"Submission #{submission_id} not found.", None
+        if submission["approval_status"] != "PENDING":
+            return False, f"Submission #{submission_id} is already {submission['approval_status']}.", None
+
+        ok, msg, pay_data = self._record_payment_with_cursor(
+            cur=cur,
+            society_id=society_id,
+            recorded_by_user_id=reviewer_user_id,
+            payment_payload={
+                "flat_id": submission["flat_id"],
+                "invoice_id": submission["invoice_id"],
+                "amount_paid_inr": float(submission["amount_paid_inr"]),
+                "payment_mode": submission["payment_mode"],
+                "transaction_reference": submission.get("transaction_reference"),
+                "deposit_slip_image_url": submission.get("screenshot_url"),
+                "payment_date": str(submission.get("payment_date") or date.today().isoformat()),
+                "notes": submission.get("notes") or "Approved from resident payment submission",
+            },
+        )
+        if not ok or not pay_data:
+            return False, msg, None
+
+        self._billing_repository.mark_submission_approved(
+            cur,
+            society_id=society_id,
+            submission_id=submission_id,
+            reviewer_user_id=reviewer_user_id,
+            approved_payment_id=pay_data["payment_id"],
+        )
+        return True, "Approved", {
+            "submission_id": submission_id,
+            "flat_number": f"{submission['wing_name']}-{submission['flat_number']}",
+            "receipt_number": pay_data["receipt_number"],
+            "amount_paid_inr": pay_data["amount_paid_inr"],
+        }
+
+    def approve_payment_submission(
+        self, society_id: int, submission_id: int, reviewer_user_id: int
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        with self._database_connection_manager.database_transaction_scope() as cur:
+            ok, msg, data = self._approve_single_submission_with_cursor(
+                cur, society_id, submission_id, reviewer_user_id
+            )
+            if not ok:
+                return False, msg, None
+            return True, f"Payment approved and receipt {data['receipt_number']} generated.", data
+
+    def bulk_approve_payment_submissions(
+        self,
+        society_id: int,
+        reviewer_user_id: int,
+        submission_ids: Optional[List[int]] = None,
+        approve_all_pending: bool = False,
+    ) -> Tuple[bool, str, Dict[str, Any]]:
+        with self._database_connection_manager.database_transaction_scope() as cur:
+            target_ids: List[int] = [int(sid) for sid in (submission_ids or [])]
+            if approve_all_pending or not target_ids:
+                pending_rows = self._billing_repository.list_society_payment_submissions(
+                    cur, society_id, status_filter="PENDING"
+                )
+                target_ids = [int(r["submission_id"]) for r in pending_rows]
+
+            if not target_ids:
+                return False, "No pending payment submissions found to approve.", {
+                    "approved_count": 0,
+                    "receipts": [],
+                }
+
+            approved_receipts: List[Dict[str, Any]] = []
+            skipped: List[str] = []
+            for sid in target_ids:
+                ok, msg, data = self._approve_single_submission_with_cursor(
+                    cur, society_id, sid, reviewer_user_id
+                )
+                if ok and data:
+                    approved_receipts.append(data)
+                else:
+                    skipped.append(msg)
+
+            return (
+                len(approved_receipts) > 0,
+                f"Approved {len(approved_receipts)} payment submission(s) and generated receipts.",
+                {
+                    "approved_count": len(approved_receipts),
+                    "receipts": approved_receipts,
+                    "skipped": skipped,
+                },
+            )
+
+    def reject_payment_submission(
+        self,
+        society_id: int,
+        submission_id: int,
+        reviewer_user_id: int,
+        rejection_reason: str,
+    ) -> Tuple[bool, str]:
+        reason = (rejection_reason or "").strip() or "Payment proof could not be verified."
+        with self._database_connection_manager.database_transaction_scope() as cur:
+            updated = self._billing_repository.mark_submission_rejected(
+                cur, society_id, submission_id, reviewer_user_id, reason
+            )
+            if not updated:
+                return False, "Submission not found or no longer pending."
+            return True, "Payment submission rejected."
 

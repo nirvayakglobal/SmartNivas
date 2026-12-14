@@ -35,6 +35,7 @@ import {
 
 import HomeDashboardSection from "./sections/HomeDashboardSection";
 import MaintenancePaymentsSection from "./sections/MaintenancePaymentsSection";
+import CommitteeMaintenanceApprovalsSection from "./sections/CommitteeMaintenanceApprovalsSection";
 import HelpdeskComplaintsSection from "./sections/HelpdeskComplaintsSection";
 import DailyStaffHelpersSection from "./sections/DailyStaffHelpersSection";
 import AmenityBookingSection from "./sections/AmenityBookingSection";
@@ -83,6 +84,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const [committeeOverview, setCommitteeOverview] = useState(null);
   const [committeeVisitors, setCommitteeVisitors] = useState([]);
   const [committeeNotices, setCommitteeNotices] = useState([]);
+  const [committeePaymentSubmissions, setCommitteePaymentSubmissions] = useState([]);
   const [committeeLoading, setCommitteeLoading] = useState(false);
   const [newNoticeTitle, setNewNoticeTitle] = useState("");
   const [newNoticeBody, setNewNoticeBody] = useState("");
@@ -237,6 +239,20 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
       const normalized = Array.isArray(invoices) ? invoices : [];
       setBillsData(normalized);
       await setTenantItem(societyId, targetFlatId, "cached_bills", normalized);
+
+      if (Array.isArray(ledgerPayload?.payments)) {
+        const mappedPayments = ledgerPayload.payments.map((p) => ({
+          receipt_id: p.receipt_number || p.payment_id,
+          invoice_id: p.invoice_id,
+          billing_month: p.billing_period_label || p.invoice_number || "Maintenance Bill",
+          amount: Number(p.amount_paid_inr || 0),
+          payment_mode: p.payment_mode || "UPI",
+          reference_no: p.transaction_reference || p.receipt_number,
+          paid_at: p.payment_date || "",
+        }));
+        setPaymentHistory(mappedPayments);
+        await setTenantItem(societyId, targetFlatId, "cached_payments", mappedPayments);
+      }
     } catch (err) {
       const cached = await getTenantItem(societyId, targetFlatId, "cached_bills", []);
       setBillsData(Array.isArray(cached) ? cached : []);
@@ -638,6 +654,13 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         })
       );
     }
+    if (canAccessMobileFeature("maintenance_approvals")) {
+      requestTasks.push(
+        mobileApiRequest("/api/member/committee/payment-submissions?status=PENDING").then((r) => {
+          if (r.ok && r.data?.data) setCommitteePaymentSubmissions(r.data.data);
+        })
+      );
+    }
     await Promise.all(requestTasks);
     setCommitteeLoading(false);
   };
@@ -916,6 +939,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             loading={quickTabLoading}
             autoOpenPaymentSignal={autoOpenPaymentSignal}
             onPaymentConfirmed={handlePaymentConfirmed}
+            onPaymentProofSubmitted={() => fetchBills(flatId)}
             showToast={showToast}
           />
         )}
@@ -1088,6 +1112,17 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                   </View>
                 </View>
               </View>
+            )}
+            {canAccessMobileFeature("maintenance_approvals") && (
+              <CommitteeMaintenanceApprovalsSection
+                submissions={committeePaymentSubmissions}
+                loading={committeeLoading}
+                onRefresh={() => {
+                  loadCommitteeTabData();
+                  fetchBills(flatId);
+                }}
+                showToast={showToast}
+              />
             )}
             {canAccessMobileFeature("society_notices") && (
               <View style={styles.noticesCard}>

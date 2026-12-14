@@ -29,6 +29,7 @@ from backend_api.services.committee_rbac_service import CommitteeRbacService
 from backend_api.services.society_administration_service import (
     SocietyAdministrationService,
 )
+from backend_api.services.society_billing_service import SocietyBillingService
 
 
 def create_resident_member_blueprint(
@@ -40,6 +41,7 @@ def create_resident_member_blueprint(
     topo_repo = topology_repository or SocietyTopologyAndUserRepository()
     rbac_service = CommitteeRbacService()
     admin_service = SocietyAdministrationService(topology_repository=topo_repo)
+    billing_service = SocietyBillingService()
 
     @member_blueprint.route("/pending-visitors", methods=["GET"])
     @require_jwt_authentication
@@ -255,5 +257,76 @@ def create_resident_member_blueprint(
             ),
             201,
         )
+
+    @member_blueprint.route("/committee/payment-submissions", methods=["GET"])
+    @require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"],
+        required_mobile_permission="maintenance_approvals",
+    )
+    def handle_get_committee_payment_submissions():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        status_filter = request.args.get("status", "PENDING")
+        rows = billing_service.list_payment_submissions(
+            society_id=authenticated_user.society_id,  # type: ignore
+            status_filter=status_filter,
+        )
+        return jsonify({"success": True, "data": rows}), 200
+
+    @member_blueprint.route("/committee/payment-submissions/<int:submission_id>/approve", methods=["POST"])
+    @require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"],
+        required_mobile_permission="maintenance_approvals",
+    )
+    def handle_committee_approve_payment_submission(submission_id: int):
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        success, message, data = billing_service.approve_payment_submission(
+            society_id=authenticated_user.society_id,  # type: ignore
+            submission_id=submission_id,
+            reviewer_user_id=authenticated_user.user_id,
+        )
+        return jsonify({"success": success, "message": message, "data": data}), (200 if success else 400)
+
+    @member_blueprint.route("/committee/payment-submissions/bulk-approve", methods=["POST"])
+    @require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"],
+        required_mobile_permission="maintenance_approvals",
+    )
+    def handle_committee_bulk_approve_payment_submissions():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        payload = request.get_json(silent=True) or {}
+        submission_ids = payload.get("submission_ids") or []
+        approve_all = bool(payload.get("approve_all_pending", False))
+        success, message, data = billing_service.bulk_approve_payment_submissions(
+            society_id=authenticated_user.society_id,  # type: ignore
+            reviewer_user_id=authenticated_user.user_id,
+            submission_ids=submission_ids,
+            approve_all_pending=approve_all,
+        )
+        return jsonify({"success": success, "message": message, "data": data}), (200 if success else 400)
+
+    @member_blueprint.route("/committee/payment-submissions/<int:submission_id>/reject", methods=["POST"])
+    @require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"],
+        required_mobile_permission="maintenance_approvals",
+    )
+    def handle_committee_reject_payment_submission(submission_id: int):
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        payload = request.get_json(silent=True) or {}
+        reason = str(payload.get("rejection_reason") or "").strip()
+        success, message = billing_service.reject_payment_submission(
+            society_id=authenticated_user.society_id,  # type: ignore
+            submission_id=submission_id,
+            reviewer_user_id=authenticated_user.user_id,
+            rejection_reason=reason,
+        )
+        return jsonify({"success": success, "message": message}), (200 if success else 400)
 
     return member_blueprint

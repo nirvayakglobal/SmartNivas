@@ -5,7 +5,8 @@ password verification/hashing, and atomic zero-knowledge Society Admin bootstrap
 Follows SOLID principles (DIP constructor injection), ACID principles, and SKILL.md standards.
 """
 
-from typing import Any, Dict, Optional, Tuple
+import re
+from typing import Any, Dict, List, Optional, Tuple
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from backend_api.repositories.society_topology_and_user_repository import (
@@ -343,6 +344,84 @@ class AuthenticationAndBootstrapService:
 
         return True, "Authentication successful.", response_payload
 
+    @staticmethod
+    def _parse_contact_flats(
+        default_wing_name: Optional[str],
+        raw_flat_string: Optional[str],
+    ) -> List[Tuple[str, str]]:
+        cleaned_default_wing: str = (
+            default_wing_name.strip().upper()
+            if default_wing_name and default_wing_name.strip()
+            else "A"
+        )
+        if not raw_flat_string or not raw_flat_string.strip():
+            return []
+
+        parsed_pairs: List[Tuple[str, str]] = []
+        raw_entries: List[str] = [
+            entry.strip().upper()
+            for entry in re.split(r"[,;\n]+", raw_flat_string)
+            if entry.strip()
+        ]
+        for flat_entry in raw_entries:
+            if "-" in flat_entry:
+                wing_part, flat_part = flat_entry.split("-", 1)
+                resolved_wing: str = wing_part.strip() or cleaned_default_wing
+                resolved_flat: str = flat_part.strip()
+            else:
+                resolved_wing = cleaned_default_wing
+                resolved_flat = flat_entry
+            if resolved_flat:
+                pair_item: Tuple[str, str] = (resolved_wing, resolved_flat)
+                if pair_item not in parsed_pairs:
+                    parsed_pairs.append(pair_item)
+        return parsed_pairs
+
+    @staticmethod
+    def _infer_floor_number(flat_number: str) -> int:
+        digit_match = re.match(r"^(\d+)", str(flat_number or "").strip())
+        if not digit_match:
+            return 1
+        numeric_value: int = int(digit_match.group(1))
+        if numeric_value >= 100:
+            return max(1, numeric_value // 100)
+        return 1
+
+    def get_bootstrap_activation_context(
+        self,
+        bootstrap_activation_token: str,
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        cleaned_token: str = str(bootstrap_activation_token or "").strip()
+        if not cleaned_token:
+            return False, "Activation token is required.", None
+
+        with self._database_connection_manager.database_read_scope() as database_cursor:
+            pending_user_record: Optional[Dict[str, Any]] = (
+                self._society_topology_repository.find_user_by_bootstrap_token_readonly(
+                    database_cursor=database_cursor,
+                    bootstrap_activation_token=cleaned_token,
+                )
+            )
+            if not pending_user_record:
+                return False, "Invalid or already used activation link.", None
+
+            society_details: Optional[Dict[str, Any]] = None
+            if pending_user_record.get("society_id"):
+                society_details = self._society_topology_repository.find_society_by_id(
+                    database_cursor=database_cursor,
+                    society_id=pending_user_record["society_id"],
+                )
+
+            return (
+                True,
+                "Activation context retrieved.",
+                {
+                    "full_name": pending_user_record.get("full_name"),
+                    "phone_number": pending_user_record.get("phone_number"),
+                    "society": society_details,
+                },
+            )
+
     def activate_society_admin_via_bootstrap_token(
         self,
         bootstrap_activation_token: str,
@@ -351,7 +430,8 @@ class AuthenticationAndBootstrapService:
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         Activates a bootstrap-pending Society Admin account atomically inside ACID transaction.
-        Enforces password strength and verifies token validity.
+        Enforces password strength, verifies token validity, syncs/creates the admin's
+        onboarding flat(s) in wings/flats, links flat_id, and returns full portal JWT context.
         """
         if len(new_plaintext_password.strip()) < 8:
             return False, "Password must be at least 8 characters in length.", None
@@ -360,6 +440,7 @@ class AuthenticationAndBootstrapService:
             new_plaintext_password,
             method="scrypt",
         )
+        synced_flats: List[Dict[str, Any]] = []
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
             pending_user_record: Optional[Dict[str, Any]] = (
@@ -397,46 +478,132 @@ class AuthenticationAndBootstrapService:
                     None,
                 )
 
-            # Retrieve active user record post-update
+            society_details: Optional[Dict[str, Any]] = None
+            target_society_id: Optional[int] = pending_user_record.get("society_id")
+            if target_society_id:
+                society_details = self._society_topology_repository.find_society_by_id(
+                    database_cursor=database_cursor,
+                    society_id=target_society_id,
+                )
+
+                # Sync or create the contact person's flat(s) captured during onboarding
+                if society_details:
+                    contact_flat_pairs = self._parse_contact_flats(
+                        default_wing_name=society_details.get("rwa_contact_wing_name"),
+                        raw_flat_string=society_details.get("rwa_contact_flat_number"),
+                    )
+                    for wing_name, flat_number in contact_flat_pairs:
+                        existing_wing = self._society_topology_repository.find_wing_by_name(
+                            database_cursor=database_cursor,
+                            society_id=target_society_id,
+                            wing_name=wing_name,
+                        )
+                        if existing_wing:
+                            resolved_wing_id: int = int(existing_wing["wing_id"])
+                        else:
+                            resolved_wing_id = self._society_topology_repository.insert_wing(
+                                database_cursor=database_cursor,
+                                society_id=target_society_id,
+                                wing_name=wing_name,
+                            )
+
+                        existing_flat = (
+                            self._society_topology_repository.find_flat_by_wing_and_number(
+                                database_cursor=database_cursor,
+                                wing_id=resolved_wing_id,
+                                flat_number=flat_number,
+                            )
+                        )
+                        if not existing_flat and not flat_number.startswith(f"{wing_name}-"):
+                            prefixed_flat_number: str = f"{wing_name}-{flat_number}"
+                            existing_flat = (
+                                self._society_topology_repository.find_flat_by_wing_and_number(
+                                    database_cursor=database_cursor,
+                                    wing_id=resolved_wing_id,
+                                    flat_number=prefixed_flat_number,
+                                )
+                            )
+                        if existing_flat:
+                            resolved_flat_id: int = int(existing_flat["flat_id"])
+                            matched_flat_number: str = str(existing_flat["flat_number"])
+                            if existing_flat.get("occupancy_status") == "VACANT":
+                                self._society_topology_repository.update_flat_details(
+                                    database_cursor=database_cursor,
+                                    society_id=target_society_id,
+                                    flat_id=resolved_flat_id,
+                                    flat_number=matched_flat_number,
+                                    floor_number=existing_flat.get("floor_number"),
+                                    occupancy_status="OWNER_OCCUPIED",
+                                )
+                        else:
+                            inferred_floor: int = self._infer_floor_number(flat_number)
+                            matched_flat_number = flat_number
+                            resolved_flat_id = self._society_topology_repository.insert_flat(
+                                database_cursor=database_cursor,
+                                society_id=target_society_id,
+                                wing_id=resolved_wing_id,
+                                flat_number=flat_number,
+                                floor_number=inferred_floor,
+                                occupancy_status="OWNER_OCCUPIED",
+                            )
+
+                        synced_flats.append(
+                            {
+                                "wing_id": resolved_wing_id,
+                                "wing_name": wing_name,
+                                "flat_id": resolved_flat_id,
+                                "flat_number": matched_flat_number,
+                            }
+                        )
+
+                    if synced_flats:
+                        primary_flat_id: int = int(synced_flats[0]["flat_id"])
+                        self._society_topology_repository.update_user_flat_id(
+                            database_cursor=database_cursor,
+                            user_id=target_user_id,
+                            flat_id=primary_flat_id,
+                        )
+
+                        existing_resident_record = (
+                            self._society_topology_repository.find_user_by_society_phone_and_role(
+                                database_cursor=database_cursor,
+                                society_id=target_society_id,
+                                phone_number=pending_user_record["phone_number"],
+                                user_role="RESIDENT",
+                            )
+                        )
+                        if not existing_resident_record:
+                            resolved_name: str = (
+                                updated_full_name
+                                or pending_user_record.get("full_name")
+                                or "Society Admin"
+                            )
+                            self._society_topology_repository.insert_resident_user(
+                                database_cursor=database_cursor,
+                                society_id=target_society_id,
+                                flat_id=primary_flat_id,
+                                full_name=resolved_name,
+                                phone_number=pending_user_record["phone_number"],
+                                password_hash=new_password_hash,
+                                resident_type="OWNER",
+                                approval_status="APPROVED",
+                            )
+
+            # Retrieve active user record post-update (including linked flat_id)
             activated_user_record: Optional[Dict[str, Any]] = (
                 self._society_topology_repository.find_user_by_id(
                     database_cursor=database_cursor,
                     user_id=target_user_id,
                 )
             )
+            if not activated_user_record:
+                return False, "Failed to retrieve activated user record.", None
 
-            society_details: Optional[Dict[str, Any]] = None
-            if activated_user_record and activated_user_record["society_id"]:
-                society_details = self._society_topology_repository.find_society_by_id(
-                    database_cursor=database_cursor,
-                    society_id=activated_user_record["society_id"],
-                )
-
-        if not activated_user_record:
-            return False, "Failed to retrieve activated user record.", None
-
-        # Generate fresh JWT token for immediate access
-        jwt_access_token: str = generate_jwt_access_token(
-            user_id=activated_user_record["user_id"],
-            society_id=activated_user_record["society_id"],
-            flat_id=activated_user_record["flat_id"],
-            user_role=activated_user_record["user_role"],
-            phone_number=activated_user_record["phone_number"],
-            full_name=activated_user_record["full_name"],
-        )
-
-        response_payload: Dict[str, Any] = {
-            "access_token": jwt_access_token,
-            "token_type": "Bearer",
-            "user": {
-                "user_id": activated_user_record["user_id"],
-                "full_name": activated_user_record["full_name"],
-                "phone_number": activated_user_record["phone_number"],
-                "user_role": activated_user_record["user_role"],
-                "society_id": activated_user_record["society_id"],
-                "flat_id": activated_user_record["flat_id"],
-            },
-            "society": society_details,
-        }
+            response_payload: Dict[str, Any] = self._build_authenticated_response(
+                database_cursor=database_cursor,
+                authenticated_user_record=activated_user_record,
+                society_details=society_details,
+            )
+            response_payload["synced_flats"] = synced_flats
 
         return True, "Society Admin account activated successfully.", response_payload

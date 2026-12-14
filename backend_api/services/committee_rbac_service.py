@@ -101,6 +101,11 @@ MOBILE_PERMISSION_CATALOG: List[Dict[str, str]] = [
         "label": "Helpdesk Summary",
         "description": "View society-wide helpdesk tickets on the mobile app",
     },
+    {
+        "key": "maintenance_approvals",
+        "label": "Maintenance Payment Approvals",
+        "description": "Review, approve, or reject resident maintenance payment proofs from the mobile app",
+    },
 ]
 
 STANDARD_PORTFOLIO_SUGGESTIONS: List[str] = [
@@ -162,19 +167,7 @@ class CommitteeRbacService:
         """
         Resolves the effective committee & permission profile for a user using an existing cursor.
         """
-        if user_role == "SOCIETY_ADMIN":
-            return {
-                "is_committee_member": True,
-                "is_admin_role": True,
-                "portfolio_title": "Society Admin",
-                "role_id": None,
-                "role_name": "Admin",
-                "role_code": "ADMIN",
-                "web_permissions": list(ALL_WEB_PERMISSION_KEYS),
-                "mobile_permissions": list(ALL_MOBILE_PERMISSION_KEYS),
-            }
-
-        if user_role == "RESIDENT" and society_id is not None:
+        if user_role in ("SOCIETY_ADMIN", "RESIDENT") and society_id is not None:
             assignment_record = (
                 self._committee_rbac_repository.get_user_committee_access_profile(
                     database_cursor=database_cursor,
@@ -206,6 +199,26 @@ class CommitteeRbacService:
                     "web_permissions": web_permissions,
                     "mobile_permissions": mobile_permissions,
                 }
+
+            if user_role == "SOCIETY_ADMIN":
+                has_assignment_history: bool = (
+                    self._committee_rbac_repository.has_any_committee_assignment_record(
+                        database_cursor=database_cursor,
+                        society_id=society_id,
+                        user_id=user_id,
+                    )
+                )
+                if not has_assignment_history:
+                    return {
+                        "is_committee_member": True,
+                        "is_admin_role": True,
+                        "portfolio_title": "Society Admin",
+                        "role_id": None,
+                        "role_name": "Admin",
+                        "role_code": "ADMIN",
+                        "web_permissions": list(ALL_WEB_PERMISSION_KEYS),
+                        "mobile_permissions": list(ALL_MOBILE_PERMISSION_KEYS),
+                    }
 
         return {
             "is_committee_member": False,
@@ -454,6 +467,7 @@ class CommitteeRbacService:
 
             serialized_member: Dict[str, Any] = {
                 "user_id": member_row["user_id"],
+                "user_role": member_row.get("user_role") or "RESIDENT",
                 "full_name": member_row["full_name"],
                 "phone_number": member_row["phone_number"],
                 "flat_id": member_row["flat_id"],
@@ -528,6 +542,30 @@ class CommitteeRbacService:
             if not role_record:
                 return False, "Selected role does not exist for this society."
 
+            current_assignment = (
+                self._committee_rbac_repository.get_user_committee_access_profile(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    user_id=target_user_id,
+                )
+            )
+            if (
+                current_assignment
+                and bool(current_assignment.get("is_admin_role", False))
+                and not bool(role_record.get("is_admin_role", False))
+            ):
+                active_admin_count: int = (
+                    self._committee_rbac_repository.count_active_admin_assignments(
+                        database_cursor=database_cursor,
+                        society_id=society_id,
+                    )
+                )
+                if active_admin_count <= 1:
+                    return (
+                        False,
+                        "Assign another member as Admin before changing the last Admin's role.",
+                    )
+
             self._committee_rbac_repository.upsert_committee_assignment(
                 database_cursor=database_cursor,
                 society_id=society_id,
@@ -548,6 +586,28 @@ class CommitteeRbacService:
         target_user_id: int,
     ) -> Tuple[bool, str]:
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            current_assignment = (
+                self._committee_rbac_repository.get_user_committee_access_profile(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    user_id=target_user_id,
+                )
+            )
+            if current_assignment and bool(
+                current_assignment.get("is_admin_role", False)
+            ):
+                active_admin_count: int = (
+                    self._committee_rbac_repository.count_active_admin_assignments(
+                        database_cursor=database_cursor,
+                        society_id=society_id,
+                    )
+                )
+                if active_admin_count <= 1:
+                    return (
+                        False,
+                        "Assign another member as Admin before removing the last Admin.",
+                    )
+
             affected_rows = (
                 self._committee_rbac_repository.deactivate_committee_assignment(
                     database_cursor=database_cursor,

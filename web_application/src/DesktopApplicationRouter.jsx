@@ -65,7 +65,10 @@ function resolveFirstPermittedSocietyPath() {
     const rawUserString = localStorage.getItem("smart_nivas_user_profile");
     if (!rawUserString) return "/Society/Admin/login";
     const parsedUser = JSON.parse(rawUserString);
-    if (parsedUser.user_role === "SOCIETY_ADMIN" || parsedUser.is_admin_role) {
+    if (
+      Boolean(parsedUser.is_admin_role) ||
+      (parsedUser.user_role === "SOCIETY_ADMIN" && parsedUser.web_permissions === undefined)
+    ) {
       return "/Society/Admin/dashboard";
     }
     const permittedKeys = parsedUser.web_permissions || [];
@@ -87,7 +90,10 @@ function PermittedSocietyRoute({ permissionKey, element }) {
       return <Navigate to="/Society/Admin/login" replace />;
     }
     const parsedUser = JSON.parse(rawUserString);
-    if (parsedUser.user_role === "SOCIETY_ADMIN" || parsedUser.is_admin_role) {
+    if (
+      Boolean(parsedUser.is_admin_role) ||
+      (parsedUser.user_role === "SOCIETY_ADMIN" && parsedUser.web_permissions === undefined)
+    ) {
       return element;
     }
     const permittedKeys = parsedUser.web_permissions || [];

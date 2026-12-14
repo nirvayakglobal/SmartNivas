@@ -12,25 +12,23 @@ from backend_api.database.mysql_connection_pool_manager import (
 
 def reset_database_to_clean_slate():
     print("Beginning database truncation for Smart Nivas...")
-    with global_database_connection_manager.database_transaction_scope() as database_cursor:
-        database_cursor.execute("SET FOREIGN_KEY_CHECKS = 0;")
+    preserved_tables = {"subscription_plans", "users"}
 
-        tables_to_truncate = [
-            "visit_logs",
-            "pre_approvals",
-            "push_subscriptions",
-            "device_fcm_tokens",
-            "notices",
-            "society_visitors",
-            "gates",
-            "flats",
-            "wings",
-            "b2b_invoices",
-            "crm_leads",
-            "societies",
+    with global_database_connection_manager.database_transaction_scope() as database_cursor:
+        database_cursor.execute(
+            "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' "
+            "ORDER BY TABLE_NAME"
+        )
+        all_table_names = [
+            table_row["TABLE_NAME"] for table_row in database_cursor.fetchall()
         ]
 
-        for table_name in tables_to_truncate:
+        database_cursor.execute("SET FOREIGN_KEY_CHECKS = 0;")
+
+        for table_name in all_table_names:
+            if table_name in preserved_tables:
+                continue
             database_cursor.execute(f"TRUNCATE TABLE `{table_name}`;")
             print(f" -> Truncated `{table_name}`")
 

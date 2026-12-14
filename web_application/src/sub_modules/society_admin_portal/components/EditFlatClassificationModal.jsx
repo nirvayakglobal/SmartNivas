@@ -27,11 +27,6 @@ export function EditFlatClassificationModal({
   const combinedCategories = Array.from(
     new Set([
       "REGULAR",
-      "PENTHOUSE",
-      "2BHK",
-      "3BHK",
-      "4BHK",
-      "SHOP",
       ...(availableCategories || []),
       flat.flat_type,
     ].filter(Boolean))

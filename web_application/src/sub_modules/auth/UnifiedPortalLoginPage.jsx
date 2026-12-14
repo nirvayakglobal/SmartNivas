@@ -56,9 +56,9 @@ export function UnifiedPortalLoginPage({
         const userRole = authenticatedUser?.user_role;
         const webPermissions = authenticatedUser?.web_permissions || [];
         const hasAdminPortalAccess =
-          userRole === "SOCIETY_ADMIN" ||
-          (Boolean(authenticatedUser?.is_committee_member) &&
-            (Boolean(authenticatedUser?.is_admin_role) || webPermissions.length > 0));
+          Boolean(authenticatedUser?.is_admin_role) ||
+          webPermissions.length > 0 ||
+          (userRole === "SOCIETY_ADMIN" && authenticatedUser?.web_permissions === undefined);
 
         if (
           targetRedirect &&
@@ -86,7 +86,10 @@ export function UnifiedPortalLoginPage({
 
         if (userRole === "SUPER_ADMIN") {
           navigationController("/CRM/leads");
-        } else if (userRole === "SOCIETY_ADMIN" || authenticatedUser?.is_admin_role) {
+        } else if (
+          Boolean(authenticatedUser?.is_admin_role) ||
+          (userRole === "SOCIETY_ADMIN" && authenticatedUser?.web_permissions === undefined)
+        ) {
           navigationController(targetRedirect || "/Society/Admin/dashboard");
         } else {
           const permissionRouteMap = {

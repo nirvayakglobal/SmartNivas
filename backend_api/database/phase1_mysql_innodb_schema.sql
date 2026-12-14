@@ -56,12 +56,16 @@ CREATE TABLE societies (
     society_unique_code VARCHAR(20) UNIQUE NOT NULL,
     registration_number VARCHAR(80) NULL,
     billing_address TEXT NULL,
+    area_name VARCHAR(120) NULL,
+    pin_code VARCHAR(12) NULL,
     city_name VARCHAR(80) NOT NULL,
     state_name VARCHAR(80) DEFAULT 'Gujarat',
     gstin_number VARCHAR(20) NULL,
     rwa_contact_person_name VARCHAR(120) NOT NULL,
     rwa_contact_phone_number VARCHAR(20) NOT NULL,
     rwa_contact_email_address VARCHAR(120) NULL,
+    rwa_contact_wing_name VARCHAR(50) NULL,
+    rwa_contact_flat_number VARCHAR(120) NULL,
     subscribed_plan_id INT NOT NULL,
     max_gates_allowed INT NOT NULL DEFAULT 2,
     photo_retention_days INT NOT NULL DEFAULT 45,
@@ -89,6 +93,27 @@ CREATE TABLE b2b_invoices (
     billing_period_end DATE NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_invoice_society FOREIGN KEY (society_id) REFERENCES societies(society_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS society_onboarding_documents (
+    document_id INT AUTO_INCREMENT PRIMARY KEY,
+    society_id INT NOT NULL,
+    document_type ENUM(
+        'SIGNED_CONTRACT',
+        'REGISTRATION_CERTIFICATE',
+        'PAN_CARD',
+        'GST_CERTIFICATE',
+        'AUTHORIZATION_LETTER',
+        'OTHER'
+    ) NOT NULL DEFAULT 'SIGNED_CONTRACT',
+    document_title VARCHAR(150) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_path_or_url LONGTEXT NOT NULL,
+    file_size_bytes INT NULL,
+    uploaded_by_user_id INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_society_onboarding_docs (society_id),
+    CONSTRAINT fk_onboarding_doc_society FOREIGN KEY (society_id) REFERENCES societies(society_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- =================================================================================

@@ -23,6 +23,10 @@ import {
   Building2,
   Edit3,
   ArrowRight,
+  CheckSquare,
+  XCircle,
+  Eye,
+  ShieldCheck,
 } from "lucide-react";
 
 import { BulkInvoiceGeneratorModal } from "./components/BulkInvoiceGeneratorModal";
@@ -41,6 +45,17 @@ export function FinancialAndBillingManagementPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("ALL"); // ALL | DEFAULTERS | CLEARED
   const [filterType, setFilterType] = useState("ALL"); // ALL | REGULAR | PENTHOUSE | TENANTS
+  const [activeSectionTab, setActiveSectionTab] = useState("LEDGER"); // LEDGER | APPROVALS
+
+  // Resident payment proof submissions & bulk approval state
+  const [paymentSubmissions, setPaymentSubmissions] = useState([]);
+  const [submissionStatusFilter, setSubmissionStatusFilter] = useState("PENDING");
+  const [selectedSubmissionIds, setSelectedSubmissionIds] = useState([]);
+  const [isApprovingBulk, setIsApprovingBulk] = useState(false);
+  const [approvalFeedback, setApprovalFeedback] = useState(null);
+  const [previewScreenshotUrl, setPreviewScreenshotUrl] = useState(null);
+  const [submissionToReject, setSubmissionToReject] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState("");
 
   // Modal / Drawer states
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
@@ -63,16 +78,18 @@ export function FinancialAndBillingManagementPage() {
       const token = localStorage.getItem("smart_nivas_auth_token");
       const headers = { Authorization: `Bearer ${token}` };
 
-      const [resSummary, resLedger, resConfig] = await Promise.all([
+      const [resSummary, resLedger, resConfig, resSubmissions] = await Promise.all([
         fetch("/api/admin/billing/dashboard-summary", { headers }),
         fetch("/api/admin/billing/ledger", { headers }),
         fetch("/api/admin/billing/configuration", { headers }),
+        fetch("/api/admin/billing/payment-submissions?status=ALL", { headers }),
       ]);
 
-      const [dataSummary, dataLedger, dataConfig] = await Promise.all([
+      const [dataSummary, dataLedger, dataConfig, dataSubmissions] = await Promise.all([
         resSummary.json(),
         resLedger.json(),
         resConfig.json(),
+        resSubmissions.json(),
       ]);
 
       if (dataSummary.success) setDashboardSummary(dataSummary.data);
@@ -80,6 +97,10 @@ export function FinancialAndBillingManagementPage() {
       if (dataConfig.success) {
         setBillingConfig(dataConfig.data.configuration);
         setBillingHeads(dataConfig.data.billing_heads);
+      }
+      if (dataSubmissions.success) {
+        setPaymentSubmissions(dataSubmissions.data || []);
+        setSelectedSubmissionIds([]);
       }
     } catch (err) {
       console.error("Error loading financial data", err);
@@ -126,9 +147,11 @@ export function FinancialAndBillingManagementPage() {
     }
 
     // Type filter
-    if (filterType === "PENTHOUSE" && flat.flat_type !== "PENTHOUSE") return false;
-    if (filterType === "REGULAR" && flat.flat_type !== "REGULAR") return false;
-    if (filterType === "TENANTS" && flat.occupancy_status !== "TENANT_OCCUPIED") return false;
+    if (filterType === "TENANTS") {
+      if (flat.occupancy_status !== "TENANT_OCCUPIED") return false;
+    } else if (filterType !== "ALL" && (flat.flat_type || "REGULAR") !== filterType) {
+      return false;
+    }
 
     return true;
   });
@@ -166,6 +189,98 @@ export function FinancialAndBillingManagementPage() {
   // Rates overview pill text
   const isTiered = billingConfig?.calculation_mode === "TIERED_FLAT_TYPE";
   const isQuarterly = billingConfig?.billing_cycle === "QUARTERLY";
+  const isYearly = billingConfig?.billing_cycle === "YEARLY";
+  const pendingSubmissionsCount = paymentSubmissions.filter(
+    (s) => s.approval_status === "PENDING"
+  ).length;
+  const filteredSubmissions = paymentSubmissions.filter((s) =>
+    submissionStatusFilter === "ALL" ? true : s.approval_status === submissionStatusFilter
+  );
+  const pendingInView = filteredSubmissions.filter((s) => s.approval_status === "PENDING");
+
+  const toggleSubmissionSelection = (submissionId) => {
+    setSelectedSubmissionIds((prev) =>
+      prev.includes(submissionId)
+        ? prev.filter((id) => id !== submissionId)
+        : [...prev, submissionId]
+    );
+  };
+
+  const toggleSelectAllPending = () => {
+    if (selectedSubmissionIds.length === pendingInView.length && pendingInView.length > 0) {
+      setSelectedSubmissionIds([]);
+    } else {
+      setSelectedSubmissionIds(pendingInView.map((s) => s.submission_id));
+    }
+  };
+
+  const handleApproveSingleSubmission = async (submissionId) => {
+    setIsApprovingBulk(true);
+    setApprovalFeedback(null);
+    try {
+      const token = localStorage.getItem("smart_nivas_auth_token");
+      const res = await fetch(`/api/admin/billing/payment-submissions/${submissionId}/approve`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      });
+      const data = await res.json();
+      setApprovalFeedback({ ok: data.success, message: data.message });
+      if (data.success) await fetchAllBillingData();
+    } catch (err) {
+      setApprovalFeedback({ ok: false, message: "Failed to approve payment submission." });
+    } finally {
+      setIsApprovingBulk(false);
+    }
+  };
+
+  const handleBulkApproveSubmissions = async (approveAll = false) => {
+    setIsApprovingBulk(true);
+    setApprovalFeedback(null);
+    try {
+      const token = localStorage.getItem("smart_nivas_auth_token");
+      const res = await fetch("/api/admin/billing/payment-submissions/bulk-approve", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          submission_ids: approveAll ? [] : selectedSubmissionIds,
+          approve_all_pending: approveAll,
+        }),
+      });
+      const data = await res.json();
+      setApprovalFeedback({ ok: data.success, message: data.message });
+      if (data.success) await fetchAllBillingData();
+    } catch (err) {
+      setApprovalFeedback({ ok: false, message: "Bulk approval failed." });
+    } finally {
+      setIsApprovingBulk(false);
+    }
+  };
+
+  const handleRejectSubmission = async () => {
+    if (!submissionToReject) return;
+    setIsApprovingBulk(true);
+    setApprovalFeedback(null);
+    try {
+      const token = localStorage.getItem("smart_nivas_auth_token");
+      const res = await fetch(
+        `/api/admin/billing/payment-submissions/${submissionToReject.submission_id}/reject`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ rejection_reason: rejectionReason }),
+        }
+      );
+      const data = await res.json();
+      setApprovalFeedback({ ok: data.success, message: data.message });
+      setSubmissionToReject(null);
+      setRejectionReason("");
+      if (data.success) await fetchAllBillingData();
+    } catch (err) {
+      setApprovalFeedback({ ok: false, message: "Failed to reject submission." });
+    } finally {
+      setIsApprovingBulk(false);
+    }
+  };
 
   return (
     <div className="space-y-4 pb-10 font-sans">
@@ -296,7 +411,7 @@ export function FinancialAndBillingManagementPage() {
                 {flatsLedger.length}
               </div>
               <div className="text-xs text-indigo-600 font-medium truncate">
-                {isQuarterly ? "Quarterly Cycle" : "Monthly Cycle"}
+                {isYearly ? "Yearly Cycle" : isQuarterly ? "Quarterly Cycle" : "Monthly Cycle"}
               </div>
             </div>
           </div>
@@ -331,17 +446,43 @@ export function FinancialAndBillingManagementPage() {
                 : `Uniform ₹${billingConfig?.fixed_monthly_rate_inr}/flat`}
             </div>
 
-            <p className="text-xs text-[#64748B] leading-relaxed">
-              Regular Flats:{" "}
-              <span className="font-semibold text-[#0F172A]">
-                ₹{isQuarterly ? "7,200 (Owner) / ₹9,000 (Tenant)" : "2,400 (Owner) / ₹3,000 (Tenant)"}
-              </span>
-              <br />
-              Penthouses:{" "}
-              <span className="font-semibold text-[#0F172A]">
-                ₹{isQuarterly ? "8,700 (Owner) / ₹10,500 (Tenant)" : "2,900 (Owner) / ₹3,500 (Tenant)"}
-              </span>
-            </p>
+            <div className="text-xs text-[#64748B] leading-relaxed space-y-0.5">
+              {Object.entries(
+                billingConfig?.parsed_flat_type_rates || {
+                  REGULAR: {
+                    owner_monthly: 2400,
+                    tenant_monthly: 3000,
+                    owner_quarterly: 7200,
+                    tenant_quarterly: 9000,
+                    owner_yearly: 28800,
+                    tenant_yearly: 36000,
+                  },
+                }
+              ).map(([categoryName, categoryRates]) => {
+                const activeCycle = billingConfig?.billing_cycle || "MONTHLY";
+                const ownerAmount =
+                  activeCycle === "YEARLY"
+                    ? categoryRates.owner_yearly ?? (categoryRates.owner_monthly || 2400) * 12
+                    : activeCycle === "QUARTERLY"
+                    ? categoryRates.owner_quarterly ?? (categoryRates.owner_monthly || 2400) * 3
+                    : categoryRates.owner_monthly ?? 2400;
+                const tenantAmount =
+                  activeCycle === "YEARLY"
+                    ? categoryRates.tenant_yearly ?? (categoryRates.tenant_monthly || 3000) * 12
+                    : activeCycle === "QUARTERLY"
+                    ? categoryRates.tenant_quarterly ?? (categoryRates.tenant_monthly || 3000) * 3
+                    : categoryRates.tenant_monthly ?? 3000;
+                return (
+                  <div key={categoryName}>
+                    {categoryName}:{" "}
+                    <span className="font-semibold text-[#0F172A]">
+                      ₹{Number(ownerAmount).toLocaleString("en-IN")} (Owner) / ₹
+                      {Number(tenantAmount).toLocaleString("en-IN")} (Tenant)
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="pt-3 border-t border-[#E2E8F0] space-y-1.5 text-xs">
@@ -452,6 +593,24 @@ export function FinancialAndBillingManagementPage() {
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
+            onClick={() => setActiveSectionTab(activeSectionTab === "APPROVALS" ? "LEDGER" : "APPROVALS")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+              activeSectionTab === "APPROVALS"
+                ? "bg-amber-50 border-amber-300 text-amber-800"
+                : "text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border-[#E2E8F0]"
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4 text-amber-600" />
+            <span>Payment Approvals</span>
+            {pendingSubmissionsCount > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-600 text-white">
+                {pendingSubmissionsCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setIsConfigModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer"
           >
@@ -482,7 +641,198 @@ export function FinancialAndBillingManagementPage() {
         </div>
       </div>
 
-      {/* Flat-by-Flat Accounts Receivable Ledger */}
+      {activeSectionTab === "APPROVALS" ? (
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h3 className="text-sm font-bold text-[#0F172A] font-heading">
+                Resident Payment Proof Approvals
+              </h3>
+              <span className="text-xs bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-full font-semibold border border-amber-200">
+                {pendingSubmissionsCount} Pending
+              </span>
+              {["PENDING", "APPROVED", "REJECTED", "ALL"].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setSubmissionStatusFilter(st)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                    submissionStatusFilter === st
+                      ? "bg-blue-600 text-white"
+                      : "bg-white text-[#64748B] border border-[#E2E8F0] hover:text-[#0F172A]"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {selectedSubmissionIds.length > 0 && (
+                <button
+                  type="button"
+                  disabled={isApprovingBulk}
+                  onClick={() => handleBulkApproveSubmissions(false)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckSquare className="w-3.5 h-3.5" />
+                  <span>Approve Selected ({selectedSubmissionIds.length})</span>
+                </button>
+              )}
+              {pendingSubmissionsCount > 0 && (
+                <button
+                  type="button"
+                  disabled={isApprovingBulk}
+                  onClick={() => handleBulkApproveSubmissions(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Approve All Pending ({pendingSubmissionsCount})</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {approvalFeedback && (
+            <div
+              className={`mx-5 mt-3 px-4 py-2.5 rounded-xl text-xs font-semibold border ${
+                approvalFeedback.ok
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-rose-50 border-rose-200 text-rose-800"
+              }`}
+            >
+              {approvalFeedback.message}
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                  <th className="py-3 px-4 w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all pending submissions"
+                      checked={
+                        pendingInView.length > 0 &&
+                        selectedSubmissionIds.length === pendingInView.length
+                      }
+                      onChange={toggleSelectAllPending}
+                      className="rounded border-slate-300 text-blue-600 cursor-pointer"
+                    />
+                  </th>
+                  <th className="py-3 px-4">Flat / Resident</th>
+                  <th className="py-3 px-4">Invoice / Period</th>
+                  <th className="py-3 px-4">Amount &amp; Mode</th>
+                  <th className="py-3 px-4">UTR / Ref &amp; Proof</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {filteredSubmissions.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 text-center text-xs text-slate-400">
+                      No {submissionStatusFilter.toLowerCase()} payment submissions found.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredSubmissions.map((sub) => {
+                    const isPending = sub.approval_status === "PENDING";
+                    return (
+                      <tr key={sub.submission_id} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-4">
+                          {isPending && (
+                            <input
+                              type="checkbox"
+                              checked={selectedSubmissionIds.includes(sub.submission_id)}
+                              onChange={() => toggleSubmissionSelection(sub.submission_id)}
+                              className="rounded border-slate-300 text-blue-600 cursor-pointer"
+                            />
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-[#0F172A] font-mono text-xs">
+                            {sub.wing_name}-{sub.flat_number}
+                          </div>
+                          <div className="text-xs text-[#64748B]">{sub.resident_name || "Resident"}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-semibold text-xs text-[#0F172A]">{sub.invoice_number}</div>
+                          <div className="text-[11px] text-[#64748B]">{sub.billing_period_label}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-[#0F172A]">
+                            ₹{Number(sub.amount_paid_inr || 0).toLocaleString("en-IN")}
+                          </div>
+                          <div className="text-[11px] text-[#64748B]">
+                            {sub.payment_mode} · {sub.payment_date}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-mono text-xs text-[#334155]">
+                            {sub.transaction_reference || "—"}
+                          </div>
+                          {sub.screenshot_url && (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewScreenshotUrl(sub.screenshot_url)}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline mt-0.5 cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" />
+                              View Screenshot
+                            </button>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                              sub.approval_status === "APPROVED"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : sub.approval_status === "REJECTED"
+                                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                : "bg-amber-50 text-amber-700 border border-amber-200"
+                            }`}
+                          >
+                            {sub.approval_status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          {isPending ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isApprovingBulk}
+                                onClick={() => handleApproveSingleSubmission(sub.submission_id)}
+                                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isApprovingBulk}
+                                onClick={() => setSubmissionToReject(sub)}
+                                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">
+                              {sub.reviewed_by_name ? `By ${sub.reviewed_by_name}` : "Reviewed"}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+      /* Flat-by-Flat Accounts Receivable Ledger */
       <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
         {/* Single-Line Table Controls */}
         <div className="px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -516,8 +866,13 @@ export function FinancialAndBillingManagementPage() {
               className="bg-white border border-[#E2E8F0] rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#334155] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 cursor-pointer shrink-0"
             >
               <option value="ALL">All Types</option>
-              <option value="REGULAR">Regular</option>
-              <option value="PENTHOUSE">Penthouse</option>
+              {Object.keys(
+                billingConfig?.parsed_flat_type_rates || { REGULAR: {} }
+              ).map((categoryKey) => (
+                <option key={categoryKey} value={categoryKey}>
+                  {categoryKey === "REGULAR" ? "Regular" : categoryKey}
+                </option>
+              ))}
               <option value="TENANTS">Tenants</option>
             </select>
 
@@ -697,6 +1052,7 @@ export function FinancialAndBillingManagementPage() {
           </table>
         </div>
       </div>
+      )}
 
       {/* =========================================================================
           SECTION 3: FLAT STATEMENT & LEDGER TIMELINE MODAL (Frosted Glass Dialog)
@@ -881,6 +1237,73 @@ export function FinancialAndBillingManagementPage() {
         availableCategories={Object.keys(billingConfig?.parsed_flat_type_rates || {})}
         onSaved={handleFlatClassificationUpdated}
       />
+
+      {/* 7. Payment Screenshot Preview Modal */}
+      {previewScreenshotUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewScreenshotUrl(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-lg w-full p-4 shadow-modal space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-bold text-[#0F172A]">Payment Proof Screenshot</h4>
+              <button
+                type="button"
+                onClick={() => setPreviewScreenshotUrl(null)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+            <img
+              src={previewScreenshotUrl}
+              alt="Payment proof"
+              className="w-full max-h-[70vh] object-contain rounded-xl border border-slate-200"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 8. Reject Payment Proof Modal */}
+      {submissionToReject && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-modal space-y-4">
+            <h4 className="text-sm font-bold text-[#0F172A]">
+              Reject Payment Proof ({submissionToReject.wing_name}-{submissionToReject.flat_number})
+            </h4>
+            <textarea
+              rows={3}
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              placeholder="Enter reason (e.g., UTR not matched in bank statement)"
+              className="w-full border border-[#E2E8F0] rounded-xl p-3 text-xs text-[#0F172A] focus:outline-none focus:border-blue-600"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmissionToReject(null);
+                  setRejectionReason("");
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isApprovingBulk}
+                onClick={handleRejectSubmission}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer"
+              >
+                Confirm Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

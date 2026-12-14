@@ -244,7 +244,7 @@ export function BulkInvoiceGeneratorModal({
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Invoice Frequency / Cycle
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -280,6 +280,25 @@ export function BulkInvoiceGeneratorModal({
                     <div>Monthly (1 Month)</div>
                     <span className="text-[10px] text-slate-400 font-normal">
                       Regular: ₹2,400 (Owner) / ₹3,000 (Tenant)
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCycleType("YEARLY");
+                      setBillingPeriodMonth(`${currentYear}-YR`);
+                      setBillingPeriodLabel(`Annual Maintenance ${currentYear}-${String(currentYear + 1).slice(-2)}`);
+                    }}
+                    className={`py-2 px-3 text-xs font-bold rounded-xl border-2 transition text-left cursor-pointer ${
+                      cycleType === "YEARLY"
+                        ? "border-blue-600 bg-blue-50 text-blue-900 shadow-xs"
+                        : "border-slate-200 hover:border-slate-300 text-slate-600"
+                    }`}
+                  >
+                    <div>Yearly (12 Months)</div>
+                    <span className="text-[10px] text-slate-400 font-normal">
+                      12× Monthly / Annual Rate
                     </span>
                   </button>
                 </div>
