@@ -51,5 +51,10 @@
   "dailyStaffBadge": "દૈનિક સ્ટાફ",
   "selectFlatModalTitle": "ફ્લેટ પસંદ કરો",
   "selectFlatForStaff": "ફ્લેટ પસંદ કરો:",
-  "searchFlatPlaceholder": "ફ્લેટ નંબર અથવા રહેવાસી શોધો..."
+  "searchFlatPlaceholder": "ફ્લેટ નંબર અથવા રહેવાસી શોધો...",
+  "geofenceInside": "સોસાયટી વિસ્તારની અંદર",
+  "geofenceOutside": "સોસાયટી સીમાની બહાર! કૃપા કરીને ગેટ પર પાછા ફરો.",
+  "geofencePermissionNeeded": "સોસાયટી જીઓફેન્સ માટે લોકેશન પરવાનગી જરૂરી છે",
+  "geofenceEnableBtn": "GPS ચાલુ કરો",
+  "geofenceChecking": "સોસાયટી સીમાની તપાસ થઈ રહી છે..."
 }

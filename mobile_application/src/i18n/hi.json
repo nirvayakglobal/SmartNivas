@@ -51,5 +51,10 @@
   "dailyStaffBadge": "दैनिक स्टाफ",
   "selectFlatModalTitle": "फ्लैट चुनें",
   "selectFlatForStaff": "फ्लैट चुनें:",
-  "searchFlatPlaceholder": "फ्लैट नंबर या निवासी खोजें..."
+  "searchFlatPlaceholder": "फ्लैट नंबर या निवासी खोजें...",
+  "geofenceInside": "सोसाइटी क्षेत्र के अंदर",
+  "geofenceOutside": "सोसाइटी सीमा से बाहर! कृपया गेट पर लौटें।",
+  "geofencePermissionNeeded": "सोसाइटी जियोफेंस के लिए लोकेशन अनुमति आवश्यक है",
+  "geofenceEnableBtn": "GPS चालू करें",
+  "geofenceChecking": "सोसाइटी सीमा की जांच हो रही है..."
 }

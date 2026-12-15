@@ -20,7 +20,9 @@
       },
       "permissions": [
         "android.permission.CAMERA",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
       ]
     },
     "web": {
@@ -31,6 +33,12 @@
         "expo-camera",
         {
           "cameraPermission": "Allow Smart Nivas Gate to access your camera to scan visitor QR passes and take photos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Smart Nivas Gate to verify you are within the society perimeter during your shift."
         }
       ],
       "expo-notifications",

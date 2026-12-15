@@ -51,5 +51,10 @@
   "dailyStaffBadge": "DAILY STAFF",
   "selectFlatModalTitle": "Select Destination Flat",
   "selectFlatForStaff": "Select Flat for",
-  "searchFlatPlaceholder": "Search flat number or resident..."
+  "searchFlatPlaceholder": "Search flat number or resident...",
+  "geofenceInside": "Inside Society Zone",
+  "geofenceOutside": "Outside Society Perimeter! Please return to gate.",
+  "geofencePermissionNeeded": "Location permission needed for society geofence",
+  "geofenceEnableBtn": "Enable GPS",
+  "geofenceChecking": "Checking society perimeter..."
 }

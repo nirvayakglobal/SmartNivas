@@ -22,6 +22,9 @@ from backend_api.middlewares.jwt_authentication_middleware import (
 from backend_api.services.society_administration_service import (
     SocietyAdministrationService,
 )
+from backend_api.services.guard_geofence_service import (
+    GuardGeofenceService,
+)
 from backend_api.repositories.society_topology_and_user_repository import (
     SocietyTopologyAndUserRepository,
 )
@@ -29,6 +32,7 @@ from backend_api.repositories.society_topology_and_user_repository import (
 
 def create_society_admin_portal_blueprint(
     admin_service: Optional[SocietyAdministrationService] = None,
+    geofence_service: Optional[GuardGeofenceService] = None,
 ) -> Blueprint:
     """
     Factory creating the Flask Blueprint for Society Admin Portal.
@@ -40,6 +44,9 @@ def create_society_admin_portal_blueprint(
         admin_service = SocietyAdministrationService(
             topology_repository=topology_repository
         )
+    guard_geofence_service: GuardGeofenceService = (
+        geofence_service or GuardGeofenceService()
+    )
 
     # -------------------------------------------------------------------------
     # TOPOLOGY (WINGS & FLATS) - READ ONLY FOR SOCIETY ADMIN
@@ -467,6 +474,81 @@ def create_society_admin_portal_blueprint(
             return jsonify({"success": False, "message": response_message}), 400
 
         return jsonify({"success": True, "message": response_message}), 200
+
+    @society_admin_blueprint.route("/geofence", methods=["GET"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="gates")
+    def handle_get_society_geofence():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        is_successful, response_message, dashboard_data = (
+            guard_geofence_service.get_guard_geofence_dashboard_data(
+                society_id=authenticated_user.society_id  # type: ignore
+            )
+        )
+        if not is_successful:
+            return jsonify({"success": False, "message": response_message}), 404
+        return jsonify({"success": True, "data": dashboard_data}), 200
+
+    @society_admin_blueprint.route("/geofence", methods=["PUT"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="gates")
+    def handle_update_society_geofence():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if not request_payload:
+            return jsonify({"success": False, "message": "Invalid JSON body."}), 400
+
+        raw_latitude = request_payload.get("geofence_center_latitude")
+        raw_longitude = request_payload.get("geofence_center_longitude")
+        raw_radius = request_payload.get("geofence_radius_meters", 100)
+        tracking_enabled = bool(request_payload.get("geofence_tracking_enabled", False))
+
+        try:
+            center_latitude = (
+                float(raw_latitude)
+                if raw_latitude is not None and str(raw_latitude).strip() != ""
+                else None
+            )
+            center_longitude = (
+                float(raw_longitude)
+                if raw_longitude is not None and str(raw_longitude).strip() != ""
+                else None
+            )
+            radius_meters = int(raw_radius)
+        except (TypeError, ValueError):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "Invalid numeric geofence coordinates or radius.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message, updated_config = (
+            guard_geofence_service.save_geofence_configuration(
+                society_id=authenticated_user.society_id,  # type: ignore
+                center_latitude=center_latitude,
+                center_longitude=center_longitude,
+                radius_meters=radius_meters,
+                tracking_enabled=tracking_enabled,
+            )
+        )
+        if not is_successful:
+            return jsonify({"success": False, "message": response_message}), 400
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": updated_config,
+                }
+            ),
+            200,
+        )
 
     # -------------------------------------------------------------------------
     # VISITOR AUDIT REGISTER

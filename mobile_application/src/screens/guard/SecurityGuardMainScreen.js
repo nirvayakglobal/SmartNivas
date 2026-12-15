@@ -22,6 +22,10 @@ import * as Notifications from "expo-notifications";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { mobileApiRequest } from "../../services/apiClient";
+import {
+  fetchGuardGeofenceConfig,
+  startGuardGeofenceWatcher,
+} from "../../services/guardGeofenceService";
 import { GUARD_LANGUAGES, getGuardTranslation } from "../../i18n";
 import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
@@ -63,6 +67,16 @@ export default function SecurityGuardMainScreen({ onLogout }) {
   // Polling tracker for last pending visit
   const [lastLoggedVisit, setLastLoggedVisit] = useState(null);
 
+  // Geofence tracking state
+  const [geofenceConfig, setGeofenceConfig] = useState(null);
+  const [geofenceState, setGeofenceState] = useState({
+    status: "IDLE", // IDLE | CHECKING | INSIDE | OUTSIDE | PERMISSION_DENIED
+    isInside: true,
+    distanceMeters: null,
+    radiusMeters: 100,
+  });
+  const [geofenceRetryCount, setGeofenceRetryCount] = useState(0);
+
   useEffect(() => {
     const hardwareBackSubscription = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -95,6 +109,66 @@ export default function SecurityGuardMainScreen({ onLogout }) {
     fetchActiveVisitors();
     fetchDailyStaff();
   }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    let activeLocationSubscription = null;
+
+    const initializeGeofence = async () => {
+      const config = await fetchGuardGeofenceConfig();
+      if (!isMounted) {
+        return;
+      }
+      setGeofenceConfig(config);
+
+      if (
+        !config ||
+        !config.geofence_tracking_enabled ||
+        config.geofence_center_latitude == null ||
+        config.geofence_center_longitude == null
+      ) {
+        setGeofenceState({
+          status: "IDLE",
+          isInside: true,
+          distanceMeters: null,
+          radiusMeters: Number(config?.geofence_radius_meters || 100),
+        });
+        return;
+      }
+
+      setGeofenceState((previousState) => ({
+        ...previousState,
+        status: "CHECKING",
+        radiusMeters: Number(config.geofence_radius_meters || 100),
+      }));
+
+      activeLocationSubscription = await startGuardGeofenceWatcher({
+        geofenceConfig: config,
+        onStatusChange: (nextStatus) => {
+          if (isMounted) {
+            setGeofenceState(nextStatus);
+          }
+        },
+        onPermissionDenied: () => {
+          if (isMounted) {
+            setGeofenceState((previousState) => ({
+              ...previousState,
+              status: "PERMISSION_DENIED",
+            }));
+          }
+        },
+      });
+    };
+
+    initializeGeofence();
+
+    return () => {
+      isMounted = false;
+      if (activeLocationSubscription && typeof activeLocationSubscription.remove === "function") {
+        activeLocationSubscription.remove();
+      }
+    };
+  }, [geofenceRetryCount]);
 
   const handleChangeLanguage = (code) => {
     setGuardLang(code);
@@ -549,6 +623,81 @@ export default function SecurityGuardMainScreen({ onLogout }) {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Geofence Perimeter Status Strip */}
+      {geofenceConfig?.geofence_tracking_enabled && geofenceState.status !== "IDLE" && (
+        <View
+          style={[
+            styles.geofenceStrip,
+            geofenceState.status === "OUTSIDE"
+              ? styles.geofenceStripOutside
+              : geofenceState.status === "PERMISSION_DENIED"
+              ? styles.geofenceStripWarning
+              : geofenceState.status === "INSIDE"
+              ? styles.geofenceStripInside
+              : styles.geofenceStripChecking,
+          ]}
+        >
+          <Ionicons
+            name={
+              geofenceState.status === "OUTSIDE"
+                ? "warning"
+                : geofenceState.status === "PERMISSION_DENIED"
+                ? "navigate-circle-outline"
+                : geofenceState.status === "INSIDE"
+                ? "shield-checkmark"
+                : "locate"
+            }
+            size={15}
+            color={
+              geofenceState.status === "OUTSIDE"
+                ? "#ffffff"
+                : geofenceState.status === "PERMISSION_DENIED"
+                ? "#92400e"
+                : geofenceState.status === "INSIDE"
+                ? "#065f46"
+                : COLORS.inkSecondary
+            }
+          />
+          <Text
+            style={[
+              styles.geofenceStripText,
+              geofenceState.status === "OUTSIDE"
+                ? styles.geofenceStripTextOutside
+                : geofenceState.status === "PERMISSION_DENIED"
+                ? styles.geofenceStripTextWarning
+                : geofenceState.status === "INSIDE"
+                ? styles.geofenceStripTextInside
+                : styles.geofenceStripTextChecking,
+            ]}
+            numberOfLines={2}
+          >
+            {geofenceState.status === "OUTSIDE"
+              ? `${t("geofenceOutside")}${
+                  geofenceState.distanceMeters != null
+                    ? ` (${geofenceState.distanceMeters}m / ${geofenceState.radiusMeters}m)`
+                    : ""
+                }`
+              : geofenceState.status === "PERMISSION_DENIED"
+              ? t("geofencePermissionNeeded")
+              : geofenceState.status === "INSIDE"
+              ? `${t("geofenceInside")}${
+                  geofenceState.distanceMeters != null
+                    ? ` (${geofenceState.distanceMeters}m / ${geofenceState.radiusMeters}m)`
+                    : ""
+                }`
+              : t("geofenceChecking")}
+          </Text>
+          {geofenceState.status === "PERMISSION_DENIED" && (
+            <TouchableOpacity
+              onPress={() => setGeofenceRetryCount((prev) => prev + 1)}
+              style={styles.geofenceRetryBtn}
+            >
+              <Text style={styles.geofenceRetryBtnText}>{t("geofenceEnableBtn")}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
 
       {/* Tabs */}
       <View style={styles.tabsRow}>
@@ -1222,6 +1371,42 @@ const styles = StyleSheet.create({
   topBarHeading: { color: COLORS.inkPrimary, fontSize: 16, fontWeight: "700" },
   topBarStatus: { color: COLORS.primary, fontSize: 10, fontWeight: "700", letterSpacing: 0.5 },
   logoutButton: { padding: 6 },
+  geofenceStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+  },
+  geofenceStripInside: {
+    backgroundColor: "#ecfdf5",
+    borderBottomColor: "#a7f3d0",
+  },
+  geofenceStripOutside: {
+    backgroundColor: "#dc2626",
+    borderBottomColor: "#b91c1c",
+  },
+  geofenceStripWarning: {
+    backgroundColor: "#fef3c7",
+    borderBottomColor: "#fde68a",
+  },
+  geofenceStripChecking: {
+    backgroundColor: COLORS.surfaceMuted,
+    borderBottomColor: COLORS.borderSubtle,
+  },
+  geofenceStripText: { fontSize: 12, fontWeight: "700", flex: 1 },
+  geofenceStripTextInside: { color: "#065f46" },
+  geofenceStripTextOutside: { color: "#ffffff" },
+  geofenceStripTextWarning: { color: "#92400e" },
+  geofenceStripTextChecking: { color: COLORS.inkSecondary },
+  geofenceRetryBtn: {
+    backgroundColor: "#92400e",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
+  geofenceRetryBtnText: { color: "#ffffff", fontSize: 11, fontWeight: "700" },
   tabsRow: {
     flexDirection: "row",
     padding: 8,
