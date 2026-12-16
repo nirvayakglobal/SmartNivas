@@ -127,15 +127,23 @@ class DeviceFcmTokenRepository:
         """
         Returns all active FCM tokens registered for guards in a society.
         """
+        return self.get_active_tokens_for_society_role(society_id, "GUARD")
+
+    def get_active_tokens_for_society_role(
+        self, society_id: int, user_role: str
+    ) -> List[str]:
+        """
+        Returns all active FCM tokens registered for a specific role in a society.
+        """
         with database_read_scope() as database_cursor:
             query_sql: str = """
                 SELECT DISTINCT device_token
                 FROM device_fcm_tokens
                 WHERE society_id = %s
-                  AND user_role = 'GUARD'
+                  AND user_role = %s
                   AND is_active = TRUE
             """
-            database_cursor.execute(query_sql, (society_id,))
+            database_cursor.execute(query_sql, (society_id, user_role))
             token_rows = database_cursor.fetchall()
             return [token_row["device_token"] for token_row in token_rows]
 

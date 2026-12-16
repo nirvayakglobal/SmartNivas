@@ -20,6 +20,10 @@ import {
   Copy,
   RefreshCw,
   KeyRound,
+  MapPin,
+  Navigation,
+  AlertTriangle,
+  ExternalLink,
 } from "lucide-react";
 
 export function GateAndSecurityGuardSetupPage() {
@@ -62,6 +66,21 @@ export function GateAndSecurityGuardSetupPage() {
   const [guardSearchQuery, setGuardSearchQuery] = useState("");
   const guardRosterSectionRef = useRef(null);
 
+  // Society Geofence & Live Guard Tracking State
+  const [geofenceDashboard, setGeofenceDashboard] = useState({
+    config: null,
+    guards: [],
+    events: [],
+  });
+  const [geofenceLatitudeInput, setGeofenceLatitudeInput] = useState("");
+  const [geofenceLongitudeInput, setGeofenceLongitudeInput] = useState("");
+  const [geofenceRadiusInput, setGeofenceRadiusInput] = useState("100");
+  const [geofenceTrackingEnabled, setGeofenceTrackingEnabled] = useState(false);
+  const [isLoadingGeofence, setIsLoadingGeofence] = useState(false);
+  const [isSavingGeofence, setIsSavingGeofence] = useState(false);
+  const [geofenceFeedbackMessage, setGeofenceFeedbackMessage] = useState("");
+  const [geofenceErrorMessage, setGeofenceErrorMessage] = useState("");
+
   const fetchGatesAndGuards = async () => {
     setIsLoadingGatesAndGuards(true);
     try {
@@ -80,8 +99,114 @@ export function GateAndSecurityGuardSetupPage() {
     }
   };
 
+  const fetchGeofenceDashboard = async () => {
+    setIsLoadingGeofence(true);
+    try {
+      const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
+      const httpApiResponse = await fetch("/api/admin/geofence", {
+        headers: { Authorization: `Bearer ${storedAuthToken}` },
+      });
+      const responseJsonData = await httpApiResponse.json();
+      if (responseJsonData.success && responseJsonData.data) {
+        const dashboardPayload = responseJsonData.data;
+        setGeofenceDashboard(dashboardPayload);
+        const loadedConfig = dashboardPayload.config;
+        if (loadedConfig) {
+          setGeofenceLatitudeInput(
+            loadedConfig.geofence_center_latitude != null
+              ? String(loadedConfig.geofence_center_latitude)
+              : ""
+          );
+          setGeofenceLongitudeInput(
+            loadedConfig.geofence_center_longitude != null
+              ? String(loadedConfig.geofence_center_longitude)
+              : ""
+          );
+          setGeofenceRadiusInput(
+            String(loadedConfig.geofence_radius_meters || 100)
+          );
+          setGeofenceTrackingEnabled(
+            Boolean(loadedConfig.geofence_tracking_enabled)
+          );
+        }
+      }
+    } catch (networkError) {
+      console.error("Failed to load geofence dashboard:", networkError);
+    } finally {
+      setIsLoadingGeofence(false);
+    }
+  };
+
+  const handleUseCurrentGpsForGeofence = () => {
+    setGeofenceErrorMessage("");
+    setGeofenceFeedbackMessage("");
+    if (!navigator.geolocation) {
+      setGeofenceErrorMessage("Browser geolocation is not supported.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (positionResult) => {
+        setGeofenceLatitudeInput(
+          positionResult.coords.latitude.toFixed(6)
+        );
+        setGeofenceLongitudeInput(
+          positionResult.coords.longitude.toFixed(6)
+        );
+        setGeofenceFeedbackMessage(
+          "Captured current GPS coordinates. Click Save Geofence to apply."
+        );
+      },
+      () => {
+        setGeofenceErrorMessage(
+          "Unable to read current GPS location. Please allow location access or enter coordinates manually."
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleSaveGeofenceConfig = async (formSubmitEvent) => {
+    formSubmitEvent.preventDefault();
+    setIsSavingGeofence(true);
+    setGeofenceFeedbackMessage("");
+    setGeofenceErrorMessage("");
+
+    try {
+      const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
+      const httpApiResponse = await fetch("/api/admin/geofence", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${storedAuthToken}`,
+        },
+        body: JSON.stringify({
+          geofence_center_latitude: geofenceLatitudeInput.trim() || null,
+          geofence_center_longitude: geofenceLongitudeInput.trim() || null,
+          geofence_radius_meters: Number(geofenceRadiusInput || 100),
+          geofence_tracking_enabled: geofenceTrackingEnabled,
+        }),
+      });
+      const responseJsonData = await httpApiResponse.json();
+      if (httpApiResponse.ok && responseJsonData.success) {
+        setGeofenceFeedbackMessage(
+          responseJsonData.message || "Society geofence saved."
+        );
+        fetchGeofenceDashboard();
+      } else {
+        setGeofenceErrorMessage(
+          responseJsonData.message || "Failed to save geofence configuration."
+        );
+      }
+    } catch (networkError) {
+      setGeofenceErrorMessage("Network error saving geofence configuration.");
+    } finally {
+      setIsSavingGeofence(false);
+    }
+  };
+
   useEffect(() => {
     fetchGatesAndGuards();
+    fetchGeofenceDashboard();
   }, []);
 
   const handleCreateGateSubmit = async (formSubmitEvent) => {
@@ -888,6 +1013,288 @@ export function GateAndSecurityGuardSetupPage() {
             </table>
           </div>
         )}
+      </div>
+
+      {/* Society Geofence & Guard Location Tracking */}
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#F7F9FB]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+              <MapPin className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-[#0F172A] font-heading">
+                Guard Geofencing &amp; Perimeter Tracking
+              </h2>
+              <p className="text-xs text-[#64748B]">
+                Define the society center &amp; allowed radius to monitor whether guards remain inside the campus
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={fetchGeofenceDashboard}
+            disabled={isLoadingGeofence}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#334155] hover:bg-slate-50 transition-colors self-start sm:self-auto"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoadingGeofence ? "animate-spin" : ""}`} />
+            Refresh Live Status
+          </button>
+        </div>
+
+        <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left: Geofence Configuration Form */}
+          <form onSubmit={handleSaveGeofenceConfig} className="lg:col-span-5 space-y-4">
+            {geofenceFeedbackMessage && (
+              <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 shrink-0" />
+                <span>{geofenceFeedbackMessage}</span>
+              </div>
+            )}
+            {geofenceErrorMessage && (
+              <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{geofenceErrorMessage}</span>
+              </div>
+            )}
+
+            <label className="flex items-center justify-between p-3 rounded-xl border border-[#E2E8F0] bg-[#F7F9FB] cursor-pointer">
+              <div>
+                <div className="text-xs font-bold text-[#0F172A]">
+                  Enable Guard Geofence Tracking
+                </div>
+                <div className="text-[11px] text-[#64748B]">
+                  Guard app sends periodic GPS pings and alerts if outside radius
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={geofenceTrackingEnabled}
+                onChange={(changeEvent) =>
+                  setGeofenceTrackingEnabled(changeEvent.target.checked)
+                }
+                className="w-4 h-4 accent-blue-600 rounded"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#334155] mb-1">
+                  Center Latitude
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 23.022505"
+                  value={geofenceLatitudeInput}
+                  onChange={(changeEvent) =>
+                    setGeofenceLatitudeInput(changeEvent.target.value)
+                  }
+                  className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-mono text-[#0F172A] focus:outline-none focus:border-blue-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#334155] mb-1">
+                  Center Longitude
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 72.571362"
+                  value={geofenceLongitudeInput}
+                  onChange={(changeEvent) =>
+                    setGeofenceLongitudeInput(changeEvent.target.value)
+                  }
+                  className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-mono text-[#0F172A] focus:outline-none focus:border-blue-600"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#334155] mb-1">
+                Allowed Radius (meters, 20 – 5000)
+              </label>
+              <input
+                type="number"
+                min={20}
+                max={5000}
+                value={geofenceRadiusInput}
+                onChange={(changeEvent) =>
+                  setGeofenceRadiusInput(changeEvent.target.value)
+                }
+                className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-mono text-[#0F172A] focus:outline-none focus:border-blue-600"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleUseCurrentGpsForGeofence}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#334155] hover:bg-slate-50 transition-colors"
+              >
+                <Navigation className="w-3.5 h-3.5 text-blue-600" />
+                Use Current GPS
+              </button>
+              {geofenceLatitudeInput && geofenceLongitudeInput && (
+                <a
+                  href={`https://www.google.com/maps?q=${encodeURIComponent(
+                    `${geofenceLatitudeInput},${geofenceLongitudeInput}`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-blue-600 hover:bg-blue-50 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Preview Map
+                </a>
+              )}
+              <button
+                type="submit"
+                disabled={isSavingGeofence}
+                className="ml-auto px-4 py-2 rounded-lg text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors disabled:opacity-60"
+              >
+                {isSavingGeofence ? "Saving..." : "Save Geofence"}
+              </button>
+            </div>
+          </form>
+
+          {/* Right: Live Guard Location Status & Recent Breach Events */}
+          <div className="lg:col-span-7 space-y-4">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] mb-2">
+                Live Guard Perimeter Status ({geofenceDashboard.guards?.length || 0})
+              </h3>
+              {(!geofenceDashboard.guards || geofenceDashboard.guards.length === 0) ? (
+                <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F7F9FB] text-xs text-[#64748B]">
+                  No active guards found for this society.
+                </div>
+              ) : (
+                <div className="border border-[#E2E8F0] rounded-xl overflow-hidden">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#F7F9FB] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase">
+                        <th className="py-2 px-3">Guard</th>
+                        <th className="py-2 px-3">Status</th>
+                        <th className="py-2 px-3">Distance</th>
+                        <th className="py-2 px-3">Last Ping</th>
+                        <th className="py-2 px-3 text-right">Map</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0] text-xs">
+                      {geofenceDashboard.guards.map((guardStatusItem) => {
+                        const isOutside = guardStatusItem.geofence_status === "OUTSIDE";
+                        const isInside = guardStatusItem.geofence_status === "INSIDE";
+                        return (
+                          <tr key={guardStatusItem.guard_user_id} className="hover:bg-slate-50/70">
+                            <td className="py-2.5 px-3">
+                              <div className="font-semibold text-[#0F172A]">
+                                {guardStatusItem.guard_full_name}
+                              </div>
+                              <div className="text-[11px] text-[#64748B] font-mono">
+                                {guardStatusItem.guard_phone_number}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                  isOutside
+                                    ? "bg-red-100 text-red-700 border border-red-200"
+                                    : isInside
+                                    ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                                    : "bg-slate-100 text-slate-600 border border-slate-200"
+                                }`}
+                              >
+                                {isOutside && <AlertTriangle className="w-3 h-3" />}
+                                {guardStatusItem.geofence_status}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-[#334155]">
+                              {guardStatusItem.distance_from_center_meters != null
+                                ? `${Math.round(guardStatusItem.distance_from_center_meters)} m`
+                                : "—"}
+                            </td>
+                            <td className="py-2.5 px-3 text-[11px] text-[#64748B]">
+                              {guardStatusItem.last_ping_at
+                                ? new Date(guardStatusItem.last_ping_at).toLocaleString("en-IN", {
+                                    day: "numeric",
+                                    month: "short",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })
+                                : "No ping yet"}
+                            </td>
+                            <td className="py-2.5 px-3 text-right">
+                              {guardStatusItem.latitude != null &&
+                              guardStatusItem.longitude != null ? (
+                                <a
+                                  href={`https://www.google.com/maps?q=${guardStatusItem.latitude},${guardStatusItem.longitude}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  View
+                                </a>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {geofenceDashboard.events && geofenceDashboard.events.length > 0 && (
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] mb-2">
+                  Recent Boundary Alerts
+                </h3>
+                <div className="max-h-40 overflow-y-auto border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+                  {geofenceDashboard.events.slice(0, 10).map((geofenceEventItem) => (
+                    <div
+                      key={geofenceEventItem.event_id}
+                      className="px-3 py-2 flex items-center justify-between text-xs bg-white"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            geofenceEventItem.event_type === "EXITED_GEOFENCE"
+                              ? "bg-red-100 text-red-700"
+                              : "bg-emerald-100 text-emerald-700"
+                          }`}
+                        >
+                          {geofenceEventItem.event_type === "EXITED_GEOFENCE"
+                            ? "EXITED"
+                            : "RETURNED"}
+                        </span>
+                        <span className="font-semibold text-[#0F172A]">
+                          {geofenceEventItem.guard_full_name}
+                        </span>
+                        {geofenceEventItem.distance_from_center_meters != null && (
+                          <span className="text-[#64748B] font-mono">
+                            ({Math.round(geofenceEventItem.distance_from_center_meters)}m)
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-[#64748B]">
+                        {geofenceEventItem.recorded_at
+                          ? new Date(geofenceEventItem.recorded_at).toLocaleString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : ""}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Edit Guard Modal */}
