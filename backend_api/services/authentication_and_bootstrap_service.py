@@ -74,6 +74,15 @@ class AuthenticationAndBootstrapService:
             phone_number=authenticated_user_record["phone_number"],
             full_name=authenticated_user_record["full_name"],
         )
+        user_flats: List[Dict[str, Any]] = []
+        if authenticated_user_record.get("society_id") is not None:
+            user_flats = self._society_topology_repository.get_user_flats_with_wings(
+                database_cursor=database_cursor,
+                user_id=authenticated_user_record["user_id"],
+                society_id=authenticated_user_record["society_id"],
+                primary_flat_id=authenticated_user_record.get("flat_id"),
+            )
+
         return {
             "access_token": jwt_access_token,
             "token_type": "Bearer",
@@ -84,6 +93,9 @@ class AuthenticationAndBootstrapService:
                 "user_role": authenticated_user_record["user_role"],
                 "society_id": authenticated_user_record["society_id"],
                 "flat_id": authenticated_user_record["flat_id"],
+                "wing_name": user_flats[0].get("wing_name") if user_flats else None,
+                "flat_number": user_flats[0].get("flat_number") if user_flats else None,
+                "flats": user_flats,
                 "is_committee_member": committee_access_profile["is_committee_member"],
                 "is_admin_role": committee_access_profile["is_admin_role"],
                 "portfolio_title": committee_access_profile["portfolio_title"],

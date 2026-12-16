@@ -6,9 +6,14 @@
 
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { mobileApiRequest } from "./apiClient";
+
+const isExpoGoRuntime =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+  Constants.appOwnership === "expo";
 
 export const VISITOR_ALERTS_ANDROID_CHANNEL_ID = "visitor_alerts";
 const STORED_FCM_TOKEN_STORAGE_KEY = "smartnivas_fcm_device_token";
@@ -22,7 +27,7 @@ Notifications.setNotificationHandler({
 });
 
 async function ensureAndroidVisitorAlertsChannel() {
-  if (Platform.OS !== "android") {
+  if (Platform.OS !== "android" || isExpoGoRuntime) {
     return;
   }
 
@@ -91,7 +96,7 @@ export async function requestNotificationPermissionsOnStartup() {
 }
 
 export async function registerDeviceForFcmPushNotifications() {
-  if (Platform.OS === "web" || !Device.isDevice) {
+  if (Platform.OS === "web" || isExpoGoRuntime || !Device.isDevice) {
     return null;
   }
 
@@ -112,17 +117,22 @@ export async function registerDeviceForFcmPushNotifications() {
 }
 
 export function subscribeToFcmTokenRefresh() {
-  if (Platform.OS === "web") {
+  if (Platform.OS === "web" || isExpoGoRuntime) {
     return { remove: () => {} };
   }
 
-  return Notifications.addPushTokenListener(async (updatedTokenEvent) => {
-    try {
-      await persistAndUploadDeviceToken(updatedTokenEvent?.data);
-    } catch (refreshError) {
-      console.warn("Failed to sync refreshed FCM token:", refreshError);
-    }
-  });
+  try {
+    return Notifications.addPushTokenListener(async (updatedTokenEvent) => {
+      try {
+        await persistAndUploadDeviceToken(updatedTokenEvent?.data);
+      } catch (refreshError) {
+        console.warn("Failed to sync refreshed FCM token:", refreshError);
+      }
+    });
+  } catch (listenerError) {
+    console.warn("FCM token refresh listener skipped:", listenerError);
+    return { remove: () => {} };
+  }
 }
 
 export async function unregisterDeviceFromFcmPushNotifications() {
