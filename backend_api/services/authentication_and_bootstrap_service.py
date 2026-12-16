@@ -96,11 +96,75 @@ class AuthenticationAndBootstrapService:
             "society": society_details,
         }
 
+    def _build_available_societies_list(
+        self,
+        database_cursor: Any,
+        candidate_user_records: List[Dict[str, Any]],
+    ) -> List[Dict[str, Any]]:
+        """
+        Builds deduplicated society selection metadata for users linked to
+        multiple active, approved societies.
+        """
+        phone_number: str = str(
+            candidate_user_records[0].get("phone_number") or ""
+        ).strip()
+        memberships_by_society_id: Dict[int, Dict[str, Any]] = {}
+        if phone_number:
+            for membership_row in (
+                self._society_topology_repository.find_member_memberships_by_phone(
+                    database_cursor=database_cursor,
+                    phone_number=phone_number,
+                )
+            ):
+                if (
+                    membership_row.get("society_id") is not None
+                    and membership_row.get("approval_status") == "APPROVED"
+                ):
+                    memberships_by_society_id.setdefault(
+                        int(membership_row["society_id"]),
+                        membership_row,
+                    )
+
+        available_societies: List[Dict[str, Any]] = []
+        seen_society_ids = set()
+        for user_row in candidate_user_records:
+            raw_society_id = user_row.get("society_id")
+            if raw_society_id is None:
+                continue
+            sid = int(raw_society_id)
+            if sid in seen_society_ids:
+                continue
+
+            society_details = self._society_topology_repository.find_society_by_id(
+                database_cursor=database_cursor,
+                society_id=sid,
+            )
+            if not society_details or society_details.get("license_status") == "SUSPENDED":
+                continue
+
+            seen_society_ids.add(sid)
+            membership_meta = memberships_by_society_id.get(sid, {})
+            available_societies.append(
+                {
+                    "user_id": user_row["user_id"],
+                    "society_id": sid,
+                    "society_unique_code": society_details.get("society_unique_code"),
+                    "society_legal_name": society_details.get("society_legal_name"),
+                    "city_name": society_details.get("city_name"),
+                    "wing_name": membership_meta.get("wing_name"),
+                    "flat_number": membership_meta.get("flat_number"),
+                    "user_role": user_row.get("user_role"),
+                    "resident_type": user_row.get("resident_type"),
+                }
+            )
+        return available_societies
+
     def authenticate_user_credentials(
         self,
         phone_number: str,
         plaintext_password: str,
         society_unique_code: Optional[str] = None,
+        require_society_selection: bool = False,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         Validates login credentials.
@@ -136,16 +200,46 @@ class AuthenticationAndBootstrapService:
             if not matching_user_records:
                 return False, "Invalid phone number or password.", None
 
-            # Find matching active user record with correct password
-            authenticated_user_record: Optional[Dict[str, Any]] = None
-            for candidate_user_record in matching_user_records:
-                stored_password_hash: str = candidate_user_record["password_hash"]
-                if check_password_hash(stored_password_hash, plaintext_password):
-                    authenticated_user_record = candidate_user_record
-                    break
+            # Find matching user records with correct password
+            password_matched_records: List[Dict[str, Any]] = [
+                candidate_user_record
+                for candidate_user_record in matching_user_records
+                if check_password_hash(
+                    candidate_user_record["password_hash"], plaintext_password
+                )
+            ]
 
-            if not authenticated_user_record:
+            if not password_matched_records:
                 return False, "Invalid phone number or password.", None
+
+            if require_society_selection and target_society_id is None:
+                eligible_multi_society_records = [
+                    candidate_row
+                    for candidate_row in password_matched_records
+                    if candidate_row.get("is_active")
+                    and candidate_row.get("approval_status") == "APPROVED"
+                    and not candidate_row.get("is_bootstrap_pending")
+                    and candidate_row.get("society_id") is not None
+                ]
+                available_societies = (
+                    self._build_available_societies_list(
+                        database_cursor=database_cursor,
+                        candidate_user_records=eligible_multi_society_records,
+                    )
+                    if eligible_multi_society_records
+                    else []
+                )
+                if len(available_societies) > 1:
+                    return (
+                        True,
+                        "Multiple societies found. Please select a society to continue.",
+                        {
+                            "requires_society_selection": True,
+                            "available_societies": available_societies,
+                        },
+                    )
+
+            authenticated_user_record: Dict[str, Any] = password_matched_records[0]
 
             # Verify account status
             if not authenticated_user_record["is_active"]:
@@ -249,6 +343,7 @@ class AuthenticationAndBootstrapService:
         phone_number: str,
         otp_code: str,
         society_id: Optional[int] = None,
+        require_society_selection: bool = False,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         Authenticates an approved RESIDENT member using mobile number + 6-digit OTP.
@@ -300,15 +395,28 @@ class AuthenticationAndBootstrapService:
                     if resident_row.get("society_id") is not None
                     and int(resident_row["society_id"]) == int(society_id)
                 ]
-            approved_resident = next(
-                (
-                    resident_row
-                    for resident_row in resident_candidates
-                    if resident_row.get("is_active")
-                    and resident_row.get("approval_status") == "APPROVED"
-                ),
-                None,
-            )
+            approved_candidates = [
+                resident_row
+                for resident_row in resident_candidates
+                if resident_row.get("is_active")
+                and resident_row.get("approval_status") == "APPROVED"
+            ]
+            if require_society_selection and society_id is None and approved_candidates:
+                available_societies = self._build_available_societies_list(
+                    database_cursor=database_cursor,
+                    candidate_user_records=approved_candidates,
+                )
+                if len(available_societies) > 1:
+                    return (
+                        True,
+                        "Multiple societies found. Please select a society to continue.",
+                        {
+                            "requires_society_selection": True,
+                            "available_societies": available_societies,
+                        },
+                    )
+
+            approved_resident = approved_candidates[0] if approved_candidates else None
             if not approved_resident:
                 if resident_candidates:
                     latest_status = resident_candidates[0].get("approval_status", "PENDING")

@@ -73,6 +73,9 @@ def create_authentication_blueprint(
         phone_number: Optional[str] = request_payload.get("phone_number")
         plaintext_password: Optional[str] = request_payload.get("password")
         society_unique_code: Optional[str] = request_payload.get("society_code")
+        require_society_selection: bool = bool(
+            request_payload.get("require_society_selection", False)
+        )
 
         if not phone_number or not plaintext_password:
             return (
@@ -93,6 +96,7 @@ def create_authentication_blueprint(
                 society_unique_code=(
                     str(society_unique_code) if society_unique_code else None
                 ),
+                require_society_selection=require_society_selection,
             )
         )
 
@@ -685,6 +689,9 @@ def create_authentication_blueprint(
                 phone_number=str(request_payload["phone_number"]),
                 otp_code=str(request_payload["otp_code"]),
                 society_id=parsed_society_id,
+                require_society_selection=bool(
+                    request_payload.get("require_society_selection", False)
+                ),
             )
         )
         if not is_successful:

@@ -36,11 +36,23 @@ export default function MobileLoginPage({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
+  const [selectedSocietyContext, setSelectedSocietyContext] = useState(
+    routeSelectedSociety
+  );
+  const [availableSocieties, setAvailableSocieties] = useState([]);
+
   useEffect(() => {
     if (routeInitialPhone) {
       setPhoneNumber(routeInitialPhone);
     }
   }, [routeInitialPhone]);
+
+  useEffect(() => {
+    if (routeSelectedSociety) {
+      setSelectedSocietyContext(routeSelectedSociety);
+      setAvailableSocieties([]);
+    }
+  }, [routeSelectedSociety]);
 
   // Member OTP login state
   const [loginOtpCode, setLoginOtpCode] = useState("");
@@ -118,21 +130,23 @@ export default function MobileLoginPage({
     await completeAuthenticatedSession(apiResponse);
   };
 
-  const handleMemberPasswordLogin = async () => {
+  const handleMemberPasswordLogin = async (overrideSociety = null) => {
     if (!phoneNumber.trim() || !password.trim()) {
       setErrorMessage("Please enter mobile number and password / PIN.");
       return;
     }
 
+    const activeSocietyContext = overrideSociety || selectedSocietyContext;
     setErrorMessage("");
     setLoading(true);
 
     const requestBody = {
       phone_number: phoneNumber.trim(),
       password: password.trim(),
+      require_society_selection: !activeSocietyContext?.society_unique_code,
     };
-    if (routeSelectedSociety?.society_unique_code) {
-      requestBody.society_code = routeSelectedSociety.society_unique_code;
+    if (activeSocietyContext?.society_unique_code) {
+      requestBody.society_code = activeSocietyContext.society_unique_code;
     }
 
     const apiResponse = await mobileApiRequest("/api/auth/login", {
@@ -146,6 +160,11 @@ export default function MobileLoginPage({
       setErrorMessage(
         apiResponse.data?.message || "Invalid mobile number or password."
       );
+      return;
+    }
+
+    if (apiResponse.data.data?.requires_society_selection) {
+      setAvailableSocieties(apiResponse.data.data.available_societies || []);
       return;
     }
 
@@ -188,7 +207,7 @@ export default function MobileLoginPage({
     }
   };
 
-  const handleMemberOtpLogin = async () => {
+  const handleMemberOtpLogin = async (overrideSociety = null) => {
     const trimmedPhone = phoneNumber.trim();
     const trimmedOtp = loginOtpCode.trim();
     if (!trimmedPhone || trimmedOtp.length !== 6) {
@@ -196,15 +215,17 @@ export default function MobileLoginPage({
       return;
     }
 
+    const activeSocietyContext = overrideSociety || selectedSocietyContext;
     setErrorMessage("");
     setLoading(true);
 
     const otpLoginPayload = {
       phone_number: trimmedPhone,
       otp_code: trimmedOtp,
+      require_society_selection: !activeSocietyContext?.society_id,
     };
-    if (routeSelectedSociety?.society_id) {
-      otpLoginPayload.society_id = routeSelectedSociety.society_id;
+    if (activeSocietyContext?.society_id) {
+      otpLoginPayload.society_id = activeSocietyContext.society_id;
     }
 
     const apiResponse = await mobileApiRequest("/api/auth/member/login-otp", {
@@ -219,11 +240,27 @@ export default function MobileLoginPage({
       return;
     }
 
+    if (apiResponse.data.data?.requires_society_selection) {
+      setAvailableSocieties(apiResponse.data.data.available_societies || []);
+      return;
+    }
+
     await completeAuthenticatedSession(apiResponse);
+  };
+
+  const handleSelectLoginSociety = async (chosenSociety) => {
+    setSelectedSocietyContext(chosenSociety);
+    setAvailableSocieties([]);
+    if (memberLoginMethod === "OTP") {
+      await handleMemberOtpLogin(chosenSociety);
+    } else {
+      await handleMemberPasswordLogin(chosenSociety);
+    }
   };
 
   const handleSwitchMemberLoginMethod = (nextMethod) => {
     setMemberLoginMethod(nextMethod);
+    setAvailableSocieties([]);
     setErrorMessage("");
     setInfoMessage("");
     setDebugOtpHint("");
@@ -360,9 +397,69 @@ export default function MobileLoginPage({
                   )}
                 </TouchableOpacity>
               </>
+            ) : availableSocieties.length > 0 ? (
+              /* MULTI-SOCIETY SELECTION STEP */
+              <View style={styles.societySelectionContainer}>
+                <Text style={styles.societyPickerTitle}>Select Your Society</Text>
+                <Text style={styles.societyPickerSubtitle}>
+                  Your mobile number is linked to multiple societies. Choose which society to sign into:
+                </Text>
+
+                {availableSocieties.map((societyItem) => (
+                  <TouchableOpacity
+                    key={String(societyItem.society_id)}
+                    style={styles.societyOptionCard}
+                    onPress={() => handleSelectLoginSociety(societyItem)}
+                    disabled={loading}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.societyOptionIcon}>
+                      <Ionicons name="business" size={20} color={COLORS.primary} />
+                    </View>
+                    <View style={styles.societyOptionInfo}>
+                      <Text style={styles.societyOptionName}>
+                        {societyItem.society_legal_name}
+                      </Text>
+                      <Text style={styles.societyOptionMeta}>
+                        {societyItem.city_name || ""}
+                        {societyItem.wing_name && societyItem.flat_number
+                          ? ` • ${societyItem.wing_name}-${societyItem.flat_number}`
+                          : ""}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={18}
+                      color={COLORS.inkMuted}
+                    />
+                  </TouchableOpacity>
+                ))}
+
+                <TouchableOpacity
+                  style={styles.societyPickerBackButton}
+                  onPress={() => setAvailableSocieties([])}
+                  disabled={loading}
+                >
+                  <Ionicons name="arrow-back" size={15} color={COLORS.inkMuted} />
+                  <Text style={styles.switchPortalText}>Back to Sign In</Text>
+                </TouchableOpacity>
+              </View>
             ) : (
               /* MEMBER PORTAL: PASSWORD OR OTP LOGIN */
               <>
+                {selectedSocietyContext?.society_legal_name ? (
+                  <View style={styles.selectedSocietyChip}>
+                    <Ionicons name="business" size={14} color={COLORS.primary} />
+                    <Text style={styles.selectedSocietyChipText} numberOfLines={1}>
+                      {selectedSocietyContext.society_legal_name}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => setSelectedSocietyContext(null)}
+                    >
+                      <Text style={styles.linkText}>Change</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
                 <View style={styles.methodToggleRow}>
                   <TouchableOpacity
                     style={[
@@ -486,7 +583,7 @@ export default function MobileLoginPage({
 
                     <TouchableOpacity
                       style={styles.signInButton}
-                      onPress={handleMemberPasswordLogin}
+                      onPress={() => handleMemberPasswordLogin()}
                       disabled={loading}
                       activeOpacity={0.8}
                     >
@@ -527,8 +624,8 @@ export default function MobileLoginPage({
 
                     <TouchableOpacity
                       style={styles.signInButton}
-                      onPress={
-                        loginOtpSent ? handleMemberOtpLogin : handleSendMemberLoginOtp
+                      onPress={() =>
+                        loginOtpSent ? handleMemberOtpLogin() : handleSendMemberLoginOtp()
                       }
                       disabled={loading}
                       activeOpacity={0.8}
@@ -860,5 +957,78 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: COLORS.inkMuted,
+  },
+  selectedSocietyChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: COLORS.surfaceBase,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 14,
+  },
+  selectedSocietyChipText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: "600",
+    color: COLORS.inkPrimary,
+  },
+  societySelectionContainer: {
+    marginTop: 4,
+  },
+  societyPickerTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: COLORS.inkPrimary,
+    marginBottom: 4,
+  },
+  societyPickerSubtitle: {
+    fontSize: 12,
+    color: COLORS.inkSecondary,
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  societyOptionCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: COLORS.surfaceBase,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 10,
+  },
+  societyOptionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: COLORS.primaryTint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  societyOptionInfo: {
+    flex: 1,
+  },
+  societyOptionName: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: COLORS.inkPrimary,
+  },
+  societyOptionMeta: {
+    fontSize: 12,
+    color: COLORS.inkMuted,
+    marginTop: 2,
+  },
+  societyPickerBackButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 8,
+    paddingVertical: 10,
   },
 });
