@@ -147,7 +147,7 @@ class MobileOnboardingService:
             return False, "Please enter a valid 10-digit mobile number.", None
 
         normalized_purpose: str = str(purpose or "MEMBER_REGISTRATION").strip().upper()
-        if normalized_purpose not in ("MEMBER_REGISTRATION", "MEMBER_LOGIN"):
+        if normalized_purpose not in ("MEMBER_REGISTRATION", "MEMBER_LOGIN", "PASSWORD_RESET"):
             return False, "Invalid OTP purpose specified.", None
 
         generated_otp_code: str = str(secrets.randbelow(900000) + 100000)
@@ -156,7 +156,7 @@ class MobileOnboardingService:
 
         approved_resident_user_id: Optional[int] = None
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
-            if normalized_purpose == "MEMBER_LOGIN":
+            if normalized_purpose in ("MEMBER_LOGIN", "PASSWORD_RESET"):
                 resident_candidates = (
                     self._society_topology_repository.find_resident_users_by_phone(
                         database_cursor=database_cursor,

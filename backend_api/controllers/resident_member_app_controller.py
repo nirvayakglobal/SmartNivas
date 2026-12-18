@@ -30,6 +30,7 @@ from backend_api.services.society_administration_service import (
     SocietyAdministrationService,
 )
 from backend_api.services.society_billing_service import SocietyBillingService
+from backend_api.services.flat_family_member_service import FlatFamilyMemberService
 
 
 def create_resident_member_blueprint(
@@ -42,6 +43,7 @@ def create_resident_member_blueprint(
     rbac_service = CommitteeRbacService()
     admin_service = SocietyAdministrationService(topology_repository=topo_repo)
     billing_service = SocietyBillingService()
+    family_member_service = FlatFamilyMemberService(society_topology_repository=topo_repo)
 
     @member_blueprint.route("/pending-visitors", methods=["GET"])
     @require_jwt_authentication
@@ -328,5 +330,133 @@ def create_resident_member_blueprint(
             rejection_reason=reason,
         )
         return jsonify({"success": success, "message": message}), (200 if success else 400)
+
+    @member_blueprint.route("/family-members", methods=["GET"])
+    @require_jwt_authentication
+    def handle_list_flat_family_members():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        if not authenticated_user.society_id or not authenticated_user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+
+        is_successful, response_message, response_data = (
+            family_member_service.list_flat_members(
+                actor_user_id=authenticated_user.user_id,
+                society_id=authenticated_user.society_id,
+                flat_id=authenticated_user.flat_id,
+            )
+        )
+        return (
+            jsonify(
+                {
+                    "success": is_successful,
+                    "message": response_message,
+                    "data": response_data,
+                }
+            ),
+            (200 if is_successful else 403),
+        )
+
+    @member_blueprint.route("/family-members", methods=["POST"])
+    @require_jwt_authentication
+    def handle_add_flat_family_member():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        if not authenticated_user.society_id or not authenticated_user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+
+        request_payload: Dict[str, Any] = request.get_json(silent=True) or {}
+        full_name: str = str(request_payload.get("full_name") or "").strip()
+        if not full_name:
+            return jsonify({"success": False, "message": "Member full name is required."}), 400
+
+        is_successful, response_message, response_data = (
+            family_member_service.add_flat_family_member(
+                actor_user_id=authenticated_user.user_id,
+                society_id=authenticated_user.society_id,
+                flat_id=authenticated_user.flat_id,
+                full_name=full_name,
+                phone_number=request_payload.get("phone_number"),
+                relationship_type=str(request_payload.get("relationship_type") or "OTHER"),
+                stays_regularly=bool(request_payload.get("stays_regularly", True)),
+                receive_security_alerts=bool(
+                    request_payload.get("receive_security_alerts", True)
+                ),
+            )
+        )
+        return (
+            jsonify(
+                {
+                    "success": is_successful,
+                    "message": response_message,
+                    "data": response_data,
+                }
+            ),
+            (201 if is_successful else 400),
+        )
+
+    @member_blueprint.route("/family-members/<int:member_user_id>", methods=["PUT"])
+    @require_jwt_authentication
+    def handle_update_flat_family_member(member_user_id: int):
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        if not authenticated_user.society_id or not authenticated_user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+
+        request_payload: Dict[str, Any] = request.get_json(silent=True) or {}
+        full_name: str = str(request_payload.get("full_name") or "").strip()
+        if not full_name:
+            return jsonify({"success": False, "message": "Member full name is required."}), 400
+
+        is_successful, response_message, response_data = (
+            family_member_service.update_flat_family_member(
+                actor_user_id=authenticated_user.user_id,
+                society_id=authenticated_user.society_id,
+                flat_id=authenticated_user.flat_id,
+                member_user_id=member_user_id,
+                full_name=full_name,
+                phone_number=request_payload.get("phone_number"),
+                relationship_type=str(request_payload.get("relationship_type") or "OTHER"),
+                stays_regularly=bool(request_payload.get("stays_regularly", True)),
+                receive_security_alerts=bool(
+                    request_payload.get("receive_security_alerts", True)
+                ),
+            )
+        )
+        return (
+            jsonify(
+                {
+                    "success": is_successful,
+                    "message": response_message,
+                    "data": response_data,
+                }
+            ),
+            (200 if is_successful else 400),
+        )
+
+    @member_blueprint.route("/family-members/<int:member_user_id>", methods=["DELETE"])
+    @require_jwt_authentication
+    def handle_remove_flat_family_member(member_user_id: int):
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        if not authenticated_user.society_id or not authenticated_user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+
+        is_successful, response_message = (
+            family_member_service.remove_flat_family_member(
+                actor_user_id=authenticated_user.user_id,
+                society_id=authenticated_user.society_id,
+                flat_id=authenticated_user.flat_id,
+                member_user_id=member_user_id,
+            )
+        )
+        return (
+            jsonify({"success": is_successful, "message": response_message}),
+            (200 if is_successful else 400),
+        )
 
     return member_blueprint

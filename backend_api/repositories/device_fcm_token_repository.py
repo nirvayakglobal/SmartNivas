@@ -94,15 +94,20 @@ class DeviceFcmTokenRepository:
 
     def get_active_tokens_for_flat(self, flat_id: int) -> List[str]:
         """
-        Returns all active FCM tokens belonging to approved resident devices in a flat.
+        Returns all active FCM tokens belonging to approved resident devices in a flat
+        whose security gate alert preference is enabled.
         """
         with database_read_scope() as database_cursor:
             query_sql: str = """
-                SELECT DISTINCT device_token
-                FROM device_fcm_tokens
-                WHERE flat_id = %s
-                  AND user_role = 'RESIDENT'
-                  AND is_active = TRUE
+                SELECT DISTINCT dft.device_token
+                FROM device_fcm_tokens dft
+                JOIN users u ON dft.user_id = u.user_id
+                WHERE dft.flat_id = %s
+                  AND dft.user_role = 'RESIDENT'
+                  AND dft.is_active = TRUE
+                  AND u.is_active = TRUE
+                  AND u.approval_status = 'APPROVED'
+                  AND u.receive_security_alerts = TRUE
             """
             database_cursor.execute(query_sql, (flat_id,))
             token_rows = database_cursor.fetchall()

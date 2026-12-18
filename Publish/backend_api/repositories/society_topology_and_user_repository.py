@@ -40,8 +40,9 @@ class SocietyTopologyAndUserRepository:
         if society_id is not None:
             select_users_query: str = (
                 "SELECT user_id, society_id, flat_id, full_name, phone_number, "
-                "password_hash, user_role, resident_type, approval_status, "
-                "bootstrap_activation_token, is_bootstrap_pending, is_active "
+                "password_hash, is_password_set, user_role, resident_type, "
+                "relationship_type, stays_regularly, receive_security_alerts, "
+                "approval_status, bootstrap_activation_token, is_bootstrap_pending, is_active "
                 "FROM users "
                 "WHERE (phone_number = %s OR phone_number = %s) AND (society_id = %s OR society_id IS NULL)"
             )
@@ -52,8 +53,9 @@ class SocietyTopologyAndUserRepository:
         else:
             select_users_query: str = (
                 "SELECT user_id, society_id, flat_id, full_name, phone_number, "
-                "password_hash, user_role, resident_type, approval_status, "
-                "bootstrap_activation_token, is_bootstrap_pending, is_active "
+                "password_hash, is_password_set, user_role, resident_type, "
+                "relationship_type, stays_regularly, receive_security_alerts, "
+                "approval_status, bootstrap_activation_token, is_bootstrap_pending, is_active "
                 "FROM users "
                 "WHERE (phone_number = %s OR phone_number = %s)"
             )
@@ -74,8 +76,9 @@ class SocietyTopologyAndUserRepository:
         """
         select_user_query: str = (
             "SELECT user_id, society_id, flat_id, full_name, phone_number, "
-            "password_hash, user_role, resident_type, approval_status, "
-            "bootstrap_activation_token, is_bootstrap_pending, is_active, created_at "
+            "password_hash, is_password_set, user_role, resident_type, "
+            "relationship_type, stays_regularly, receive_security_alerts, "
+            "approval_status, bootstrap_activation_token, is_bootstrap_pending, is_active, created_at "
             "FROM users WHERE user_id = %s"
         )
         database_cursor.execute(select_user_query, (user_id,))
@@ -289,13 +292,50 @@ class SocietyTopologyAndUserRepository:
         """
         select_residents_query: str = (
             "SELECT user_id, society_id, flat_id, full_name, phone_number, "
-            "user_role, resident_type, approval_status, is_bootstrap_pending, is_active "
+            "is_password_set, user_role, resident_type, relationship_type, "
+            "stays_regularly, receive_security_alerts, approval_status, "
+            "is_bootstrap_pending, is_active "
             "FROM users "
             "WHERE phone_number = %s AND user_role IN ('RESIDENT', 'SOCIETY_ADMIN') "
             "ORDER BY CASE user_role WHEN 'RESIDENT' THEN 1 ELSE 2 END, user_id DESC"
         )
         database_cursor.execute(select_residents_query, (phone_number,))
         return database_cursor.fetchall()
+
+    def update_resident_password_by_phone(
+        self,
+        database_cursor: DictCursor,
+        phone_number: str,
+        password_hash: str,
+    ) -> int:
+        """
+        Updates password_hash and marks is_password_set = TRUE for active RESIDENT/SOCIETY_ADMIN
+        accounts matching the verified phone number.
+        """
+        update_query: str = (
+            "UPDATE users "
+            "SET password_hash = %s, is_password_set = TRUE "
+            "WHERE phone_number = %s "
+            "  AND user_role IN ('RESIDENT', 'SOCIETY_ADMIN') "
+            "  AND is_active = TRUE"
+        )
+        database_cursor.execute(update_query, (password_hash, phone_number))
+        return database_cursor.rowcount
+
+    def update_user_password_by_id(
+        self,
+        database_cursor: DictCursor,
+        user_id: int,
+        password_hash: str,
+    ) -> bool:
+        """Updates password_hash and marks is_password_set = TRUE for a specific user."""
+        update_query: str = (
+            "UPDATE users "
+            "SET password_hash = %s, is_password_set = TRUE "
+            "WHERE user_id = %s AND is_active = TRUE"
+        )
+        database_cursor.execute(update_query, (password_hash, user_id))
+        return database_cursor.rowcount > 0
 
     def find_member_memberships_by_phone(
         self,
@@ -550,7 +590,9 @@ class SocietyTopologyAndUserRepository:
     ) -> List[Dict[str, Any]]:
         select_residents_query: str = (
             "SELECT u.user_id, u.society_id, u.flat_id, u.full_name, u.phone_number, "
-            "u.user_role, u.resident_type, u.relationship_type, u.approval_status, u.is_active, u.created_at, "
+            "u.user_role, u.resident_type, u.relationship_type, "
+            "u.stays_regularly, u.receive_security_alerts, u.is_password_set, "
+            "u.added_by_user_id, u.approval_status, u.is_active, u.created_at, "
             "f.flat_number, w.wing_name "
             "FROM users u "
             "LEFT JOIN flats f ON u.flat_id = f.flat_id "
@@ -568,7 +610,9 @@ class SocietyTopologyAndUserRepository:
     ) -> List[Dict[str, Any]]:
         select_members_query: str = (
             "SELECT u.user_id, u.society_id, u.flat_id, u.full_name, u.phone_number, "
-            "u.user_role, u.resident_type, u.relationship_type, u.approval_status "
+            "u.user_role, u.resident_type, u.relationship_type, "
+            "u.stays_regularly, u.receive_security_alerts, u.is_password_set, "
+            "u.approval_status "
             "FROM users u "
             "WHERE u.society_id = %s AND u.user_role = 'RESIDENT' AND u.is_active = TRUE "
             "ORDER BY u.flat_id ASC, "
@@ -642,6 +686,132 @@ class SocietyTopologyAndUserRepository:
                 society_id,
             ),
         )
+
+    def get_family_members_for_flat(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        flat_id: int,
+    ) -> List[Dict[str, Any]]:
+        """
+        Returns all active RESIDENT users assigned to a specific flat.
+        Never returns password_hash or bootstrap_activation_token.
+        """
+        select_query: str = (
+            "SELECT user_id, society_id, flat_id, full_name, phone_number, "
+            "user_role, resident_type, relationship_type, "
+            "stays_regularly, receive_security_alerts, is_password_set, "
+            "approval_status, added_by_user_id, created_at "
+            "FROM users "
+            "WHERE society_id = %s AND flat_id = %s AND user_role = 'RESIDENT' AND is_active = TRUE "
+            "ORDER BY CASE resident_type "
+            "    WHEN 'OWNER' THEN 1 "
+            "    WHEN 'TENANT' THEN 2 "
+            "    WHEN 'OWNER_FAMILY' THEN 3 "
+            "    WHEN 'TENANT_FAMILY' THEN 4 "
+            "    ELSE 5 "
+            "END, user_id ASC"
+        )
+        database_cursor.execute(select_query, (society_id, flat_id))
+        return database_cursor.fetchall()
+
+    def insert_family_member_user(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        flat_id: int,
+        full_name: str,
+        phone_number: Optional[str],
+        password_hash: str,
+        is_password_set: bool,
+        resident_type: str,
+        relationship_type: str,
+        stays_regularly: bool,
+        receive_security_alerts: bool,
+        added_by_user_id: int,
+    ) -> int:
+        """Inserts an auto-approved family member into a flat."""
+        insert_query: str = (
+            "INSERT INTO users ("
+            "society_id, flat_id, full_name, phone_number, password_hash, is_password_set, "
+            "user_role, resident_type, relationship_type, stays_regularly, receive_security_alerts, "
+            "approval_status, added_by_user_id, is_active"
+            ") VALUES (%s, %s, %s, %s, %s, %s, 'RESIDENT', %s, %s, %s, %s, 'APPROVED', %s, TRUE)"
+        )
+        database_cursor.execute(
+            insert_query,
+            (
+                society_id,
+                flat_id,
+                full_name,
+                phone_number,
+                password_hash,
+                is_password_set,
+                resident_type,
+                relationship_type,
+                stays_regularly,
+                receive_security_alerts,
+                added_by_user_id,
+            ),
+        )
+        return database_cursor.lastrowid
+
+    def update_family_member_user(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        flat_id: int,
+        member_user_id: int,
+        full_name: str,
+        phone_number: Optional[str],
+        relationship_type: str,
+        stays_regularly: bool,
+        receive_security_alerts: bool,
+    ) -> bool:
+        """Updates a family member's profile and security alert preferences."""
+        update_query: str = (
+            "UPDATE users SET "
+            "full_name = %s, "
+            "phone_number = %s, "
+            "relationship_type = %s, "
+            "stays_regularly = %s, "
+            "receive_security_alerts = %s "
+            "WHERE user_id = %s AND society_id = %s AND flat_id = %s "
+            "  AND user_role = 'RESIDENT' AND is_active = TRUE"
+        )
+        database_cursor.execute(
+            update_query,
+            (
+                full_name,
+                phone_number,
+                relationship_type,
+                stays_regularly,
+                receive_security_alerts,
+                member_user_id,
+                society_id,
+                flat_id,
+            ),
+        )
+        return database_cursor.rowcount > 0
+
+    def deactivate_family_member_user(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+        flat_id: int,
+        member_user_id: int,
+    ) -> bool:
+        """Soft-deletes a family member from the flat and disables alerts."""
+        deactivate_query: str = (
+            "UPDATE users "
+            "SET is_active = FALSE, receive_security_alerts = FALSE "
+            "WHERE user_id = %s AND society_id = %s AND flat_id = %s "
+            "  AND user_role = 'RESIDENT' AND resident_type IN ('OWNER_FAMILY', 'TENANT_FAMILY', 'FAMILY_MEMBER')"
+        )
+        database_cursor.execute(
+            deactivate_query, (member_user_id, society_id, flat_id)
+        )
+        return database_cursor.rowcount > 0
 
     def update_resident_approval_status(
         self,

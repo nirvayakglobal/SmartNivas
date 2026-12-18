@@ -64,6 +64,14 @@ export default function MobileLoginPage({
   const [guardPasscode, setGuardPasscode] = useState("");
   const [showGuardPasscode, setShowGuardPasscode] = useState(false);
 
+  // Member Forgot / Change Password state
+  const [isPasswordResetMode, setIsPasswordResetMode] = useState(false);
+  const [resetOtpCode, setResetOtpCode] = useState("");
+  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [resetNewPassword, setResetNewPassword] = useState("");
+  const [resetConfirmPassword, setResetConfirmPassword] = useState("");
+  const [showResetPassword, setShowResetPassword] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -128,6 +136,99 @@ export default function MobileLoginPage({
     }
 
     await completeAuthenticatedSession(apiResponse);
+  };
+
+  const handleSendPasswordResetOtp = async () => {
+    const trimmedPhone = phoneNumber.trim();
+    if (!trimmedPhone || trimmedPhone.length < 10) {
+      setErrorMessage("Please enter your registered 10-digit mobile number.");
+      return;
+    }
+
+    setErrorMessage("");
+    setInfoMessage("");
+    setLoading(true);
+
+    const apiResponse = await mobileApiRequest("/api/auth/otp/send", {
+      method: "POST",
+      body: JSON.stringify({
+        phone_number: trimmedPhone,
+        purpose: "PASSWORD_RESET",
+      }),
+    });
+
+    setLoading(false);
+
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      setErrorMessage(
+        apiResponse.data?.message || "Failed to send password reset OTP."
+      );
+      return;
+    }
+
+    setResetOtpSent(true);
+    setInfoMessage(
+      apiResponse.data.message ||
+        "A 6-digit password reset OTP has been sent to your mobile number."
+    );
+    if (apiResponse.data.data?.debug_otp) {
+      setDebugOtpHint(String(apiResponse.data.data.debug_otp));
+    }
+  };
+
+  const handleSubmitPasswordReset = async () => {
+    const trimmedPhone = phoneNumber.trim();
+    const trimmedOtp = resetOtpCode.trim();
+    const trimmedNewPassword = resetNewPassword.trim();
+    const trimmedConfirmPassword = resetConfirmPassword.trim();
+
+    if (!trimmedPhone || trimmedOtp.length !== 6) {
+      setErrorMessage("Please enter your mobile number and 6-digit OTP.");
+      return;
+    }
+    if (trimmedNewPassword.length < 6) {
+      setErrorMessage("New password must be at least 6 characters long.");
+      return;
+    }
+    if (trimmedNewPassword !== trimmedConfirmPassword) {
+      setErrorMessage("New password and confirm password do not match.");
+      return;
+    }
+
+    setErrorMessage("");
+    setInfoMessage("");
+    setLoading(true);
+
+    const apiResponse = await mobileApiRequest("/api/auth/member/reset-password", {
+      method: "POST",
+      body: JSON.stringify({
+        phone_number: trimmedPhone,
+        otp_code: trimmedOtp,
+        new_password: trimmedNewPassword,
+      }),
+    });
+
+    setLoading(false);
+
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      setErrorMessage(
+        apiResponse.data?.message || "Failed to reset password."
+      );
+      return;
+    }
+
+    setIsPasswordResetMode(false);
+    setResetOtpSent(false);
+    setResetOtpCode("");
+    setResetNewPassword("");
+    setResetConfirmPassword("");
+    setDebugOtpHint("");
+    setMemberLoginMethod("PASSWORD");
+    setPassword("");
+    setInfoMessage(
+      apiResponse.data?.message ||
+        "Password updated successfully. Please sign in with your new password."
+    );
   };
 
   const handleMemberPasswordLogin = async (overrideSociety = null) => {
@@ -444,6 +545,173 @@ export default function MobileLoginPage({
                   <Text style={styles.switchPortalText}>Back to Sign In</Text>
                 </TouchableOpacity>
               </View>
+            ) : isPasswordResetMode ? (
+              /* MEMBER PORTAL: FORGOT / CHANGE PASSWORD VIA OTP */
+              <>
+                <View style={styles.societySelectionContainer}>
+                  <Text style={styles.societyPickerTitle}>Reset / Change Password</Text>
+                  <Text style={styles.societyPickerSubtitle}>
+                    Verify your registered mobile number with OTP to set a new password.
+                  </Text>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Mobile Number</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="call-outline"
+                      size={18}
+                      color="#94a3b8"
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="10-digit mobile number"
+                      placeholderTextColor="#94a3b8"
+                      keyboardType="phone-pad"
+                      editable={!resetOtpSent}
+                      value={phoneNumber}
+                      onChangeText={setPhoneNumber}
+                    />
+                    {resetOtpSent ? (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setResetOtpSent(false);
+                          setResetOtpCode("");
+                          setDebugOtpHint("");
+                          setInfoMessage("");
+                        }}
+                      >
+                        <Text style={styles.linkText}>Edit</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+
+                {resetOtpSent ? (
+                  <>
+                    <View style={styles.inputGroup}>
+                      <Text style={styles.inputLabel}>6-Digit OTP</Text>
+                      <View style={styles.inputWrapper}>
+                        <Ionicons
+                          name="shield-checkmark-outline"
+                          size={18}
+                          color="#94a3b8"
+                          style={styles.inputIcon}
+                        />
+                        <TextInput
+                          style={styles.textInput}
+                          placeholder="Enter 6-digit OTP"
+                          placeholderTextColor="#94a3b8"
+                          keyboardType="number-pad"
+                          maxLength={6}
+                          value={resetOtpCode}
+                          onChangeText={setResetOtpCode}
+                        />
+                      </View>
+                    </View>
+
+                    <View style={styles.inputGroup}>
+                      <Text style={styles.inputLabel}>New Password</Text>
+                      <View style={styles.inputWrapper}>
+                        <Ionicons
+                          name="lock-closed-outline"
+                          size={18}
+                          color="#94a3b8"
+                          style={styles.inputIcon}
+                        />
+                        <TextInput
+                          style={styles.textInput}
+                          placeholder="Minimum 6 characters"
+                          placeholderTextColor="#94a3b8"
+                          secureTextEntry={!showResetPassword}
+                          value={resetNewPassword}
+                          onChangeText={setResetNewPassword}
+                        />
+                        <TouchableOpacity
+                          onPress={() => setShowResetPassword(!showResetPassword)}
+                          style={{ padding: 6 }}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons
+                            name={showResetPassword ? "eye-off-outline" : "eye-outline"}
+                            size={20}
+                            color="#64748b"
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+
+                    <View style={styles.inputGroup}>
+                      <Text style={styles.inputLabel}>Confirm New Password</Text>
+                      <View style={styles.inputWrapper}>
+                        <Ionicons
+                          name="lock-closed-outline"
+                          size={18}
+                          color="#94a3b8"
+                          style={styles.inputIcon}
+                        />
+                        <TextInput
+                          style={styles.textInput}
+                          placeholder="Re-enter new password"
+                          placeholderTextColor="#94a3b8"
+                          secureTextEntry={!showResetPassword}
+                          value={resetConfirmPassword}
+                          onChangeText={setResetConfirmPassword}
+                        />
+                      </View>
+                    </View>
+                  </>
+                ) : null}
+
+                <TouchableOpacity
+                  style={styles.signInButton}
+                  onPress={
+                    resetOtpSent
+                      ? handleSubmitPasswordReset
+                      : handleSendPasswordResetOtp
+                  }
+                  disabled={loading}
+                  activeOpacity={0.8}
+                >
+                  {loading ? (
+                    <ActivityIndicator color="#ffffff" />
+                  ) : (
+                    <View style={styles.buttonInner}>
+                      <Text style={styles.signInButtonText}>
+                        {resetOtpSent ? "Update Password" : "Send Reset OTP"}
+                      </Text>
+                      <Ionicons name="arrow-forward" size={18} color="#ffffff" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+
+                {resetOtpSent ? (
+                  <TouchableOpacity
+                    style={styles.resendOtpButton}
+                    onPress={handleSendPasswordResetOtp}
+                    disabled={loading}
+                  >
+                    <Text style={styles.linkText}>Resend OTP</Text>
+                  </TouchableOpacity>
+                ) : null}
+
+                <TouchableOpacity
+                  style={styles.societyPickerBackButton}
+                  onPress={() => {
+                    setIsPasswordResetMode(false);
+                    setResetOtpSent(false);
+                    setResetOtpCode("");
+                    setDebugOtpHint("");
+                    setErrorMessage("");
+                    setInfoMessage("");
+                  }}
+                  disabled={loading}
+                >
+                  <Ionicons name="arrow-back" size={15} color={COLORS.inkMuted} />
+                  <Text style={styles.switchPortalText}>Back to Sign In</Text>
+                </TouchableOpacity>
+              </>
             ) : (
               /* MEMBER PORTAL: PASSWORD OR OTP LOGIN */
               <>
@@ -579,6 +847,23 @@ export default function MobileLoginPage({
                           />
                         </TouchableOpacity>
                       </View>
+                    </View>
+
+                    <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 14, marginTop: -4 }}>
+                      <TouchableOpacity
+                        onPress={() => {
+                          setIsPasswordResetMode(true);
+                          setResetOtpSent(false);
+                          setResetOtpCode("");
+                          setResetNewPassword("");
+                          setResetConfirmPassword("");
+                          setDebugOtpHint("");
+                          setErrorMessage("");
+                          setInfoMessage("");
+                        }}
+                      >
+                        <Text style={styles.linkText}>Forgot / Change Password?</Text>
+                      </TouchableOpacity>
                     </View>
 
                     <TouchableOpacity

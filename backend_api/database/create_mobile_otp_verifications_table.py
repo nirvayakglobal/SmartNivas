@@ -35,7 +35,7 @@ def create_mobile_otp_verifications_table() -> None:
         otp_id INT AUTO_INCREMENT PRIMARY KEY,
         phone_number VARCHAR(20) NOT NULL,
         otp_code_hash VARCHAR(255) NOT NULL,
-        purpose ENUM('MEMBER_REGISTRATION', 'MEMBER_LOGIN') NOT NULL DEFAULT 'MEMBER_REGISTRATION',
+        purpose ENUM('MEMBER_REGISTRATION', 'MEMBER_LOGIN', 'PASSWORD_RESET') NOT NULL DEFAULT 'MEMBER_REGISTRATION',
         attempt_count INT NOT NULL DEFAULT 0,
         is_verified BOOLEAN NOT NULL DEFAULT FALSE,
         is_consumed BOOLEAN NOT NULL DEFAULT FALSE,
@@ -50,7 +50,7 @@ def create_mobile_otp_verifications_table() -> None:
     database_cursor.execute(
         """
         ALTER TABLE mobile_otp_verifications
-        MODIFY COLUMN purpose ENUM('MEMBER_REGISTRATION', 'MEMBER_LOGIN')
+        MODIFY COLUMN purpose ENUM('MEMBER_REGISTRATION', 'MEMBER_LOGIN', 'PASSWORD_RESET')
         NOT NULL DEFAULT 'MEMBER_REGISTRATION'
         """
     )

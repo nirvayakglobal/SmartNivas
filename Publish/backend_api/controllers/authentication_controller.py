@@ -717,4 +717,109 @@ def create_authentication_blueprint(
             200,
         )
 
+    @authentication_blueprint.route("/member/reset-password", methods=["POST"])
+    def handle_member_reset_password():
+        """
+        Endpoint: POST /api/auth/member/reset-password
+        Body: { "phone_number": "...", "otp_code": "...", "new_password": "..." }
+        """
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if (
+            not request_payload
+            or not request_payload.get("phone_number")
+            or not request_payload.get("otp_code")
+            or not request_payload.get("new_password")
+        ):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_RESET_PASSWORD_FIELDS",
+                        "message": "Phone number, 6-digit OTP, and new password are required.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message = (
+            authentication_service.reset_member_password_with_otp(
+                phone_number=str(request_payload["phone_number"]),
+                otp_code=str(request_payload["otp_code"]),
+                new_plaintext_password=str(request_payload["new_password"]),
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "PASSWORD_RESET_FAILED",
+                        "message": response_message,
+                    }
+                ),
+                400,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                }
+            ),
+            200,
+        )
+
+    @authentication_blueprint.route("/change-password", methods=["POST"])
+    @require_jwt_authentication
+    def handle_authenticated_change_password():
+        """
+        Endpoint: POST /api/auth/change-password
+        Body: { "current_password": "..." (optional on first-time setup), "new_password": "..." }
+        """
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if not request_payload or not request_payload.get("new_password"):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_NEW_PASSWORD",
+                        "message": "New password is required.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message = (
+            authentication_service.change_authenticated_user_password(
+                user_id=authenticated_user.user_id,
+                current_password=request_payload.get("current_password"),
+                new_plaintext_password=str(request_payload["new_password"]),
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "PASSWORD_CHANGE_FAILED",
+                        "message": response_message,
+                    }
+                ),
+                400,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                }
+            ),
+            200,
+        )
+
     return authentication_blueprint

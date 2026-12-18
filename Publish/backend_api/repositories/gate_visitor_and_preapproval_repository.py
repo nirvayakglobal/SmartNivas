@@ -36,7 +36,22 @@ class GateVisitorAndPreapprovalRepository:
                        u.resident_type
                 FROM flats f
                 JOIN wings w ON f.wing_id = w.wing_id
-                LEFT JOIN users u ON f.flat_id = u.flat_id AND u.user_role = 'RESIDENT'
+                LEFT JOIN users u ON u.user_id = (
+                    SELECT primary_user.user_id
+                    FROM users primary_user
+                    WHERE primary_user.flat_id = f.flat_id
+                      AND primary_user.user_role = 'RESIDENT'
+                      AND primary_user.is_active = TRUE
+                      AND primary_user.approval_status = 'APPROVED'
+                    ORDER BY CASE primary_user.resident_type
+                        WHEN 'OWNER' THEN 1
+                        WHEN 'TENANT' THEN 2
+                        WHEN 'OWNER_FAMILY' THEN 3
+                        WHEN 'TENANT_FAMILY' THEN 4
+                        ELSE 5
+                    END, primary_user.user_id ASC
+                    LIMIT 1
+                )
                 WHERE f.society_id = %s
                 ORDER BY w.wing_name ASC, CAST(f.flat_number AS UNSIGNED) ASC
             """
@@ -129,11 +144,27 @@ class GateVisitorAndPreapprovalRepository:
         with database_read_scope() as cursor:
             sql = """
                 SELECT vl.*, f.flat_number, w.wing_name,
-                       u.full_name AS resident_name, u.phone_number AS resident_phone
+                       u.full_name AS resident_name, u.phone_number AS resident_phone,
+                       decider.full_name AS decided_by_name,
+                       decider.relationship_type AS decided_by_relation,
+                       decider.resident_type AS decided_by_resident_type
                 FROM visit_logs vl
                 JOIN flats f ON vl.flat_id = f.flat_id
                 JOIN wings w ON f.wing_id = w.wing_id
-                LEFT JOIN users u ON f.flat_id = u.flat_id AND u.user_role = 'RESIDENT'
+                LEFT JOIN users u ON u.user_id = (
+                    SELECT primary_user.user_id
+                    FROM users primary_user
+                    WHERE primary_user.flat_id = f.flat_id
+                      AND primary_user.user_role = 'RESIDENT'
+                      AND primary_user.is_active = TRUE
+                    ORDER BY CASE primary_user.resident_type
+                        WHEN 'OWNER' THEN 1
+                        WHEN 'TENANT' THEN 2
+                        ELSE 3
+                    END, primary_user.user_id ASC
+                    LIMIT 1
+                )
+                LEFT JOIN users decider ON vl.decided_by_resident_user_id = decider.user_id
                 WHERE vl.visit_log_id = %s
             """
             cursor.execute(sql, (visit_log_id,))
@@ -277,12 +308,10 @@ class GateVisitorAndPreapprovalRepository:
     def get_pending_approvals_for_flat(self, flat_id: int) -> List[Dict[str, Any]]:
         with database_read_scope() as cursor:
             sql = """
-                SELECT vl.*, f.flat_number, w.wing_name,
-                       u.full_name AS resident_name
+                SELECT vl.*, f.flat_number, w.wing_name
                 FROM visit_logs vl
                 JOIN flats f ON vl.flat_id = f.flat_id
                 JOIN wings w ON f.wing_id = w.wing_id
-                LEFT JOIN users u ON f.flat_id = u.flat_id AND u.user_role = 'RESIDENT'
                 WHERE vl.flat_id = %s AND vl.approval_status = 'PENDING'
                 ORDER BY vl.created_at DESC
             """
@@ -293,11 +322,26 @@ class GateVisitorAndPreapprovalRepository:
         with database_read_scope() as cursor:
             sql = """
                 SELECT vl.*, f.flat_number, w.wing_name,
-                       u.full_name AS resident_name, u.phone_number AS resident_phone
+                       u.full_name AS resident_name, u.phone_number AS resident_phone,
+                       decider.full_name AS decided_by_name,
+                       decider.relationship_type AS decided_by_relation
                 FROM visit_logs vl
                 JOIN flats f ON vl.flat_id = f.flat_id
                 JOIN wings w ON f.wing_id = w.wing_id
-                LEFT JOIN users u ON f.flat_id = u.flat_id AND u.user_role = 'RESIDENT'
+                LEFT JOIN users u ON u.user_id = (
+                    SELECT primary_user.user_id
+                    FROM users primary_user
+                    WHERE primary_user.flat_id = f.flat_id
+                      AND primary_user.user_role = 'RESIDENT'
+                      AND primary_user.is_active = TRUE
+                    ORDER BY CASE primary_user.resident_type
+                        WHEN 'OWNER' THEN 1
+                        WHEN 'TENANT' THEN 2
+                        ELSE 3
+                    END, primary_user.user_id ASC
+                    LIMIT 1
+                )
+                LEFT JOIN users decider ON vl.decided_by_resident_user_id = decider.user_id
                 WHERE vl.society_id = %s
                   AND vl.entry_timestamp IS NOT NULL
                   AND vl.exit_timestamp IS NULL
@@ -339,8 +383,12 @@ class GateVisitorAndPreapprovalRepository:
     def get_flat_visit_history(self, flat_id: int, limit: int = 50) -> List[Dict[str, Any]]:
         with database_read_scope() as cursor:
             sql = """
-                SELECT vl.*
+                SELECT vl.*,
+                       decider.full_name AS decided_by_name,
+                       decider.relationship_type AS decided_by_relation,
+                       decider.resident_type AS decided_by_resident_type
                 FROM visit_logs vl
+                LEFT JOIN users decider ON vl.decided_by_resident_user_id = decider.user_id
                 WHERE vl.flat_id = %s
                 ORDER BY vl.created_at DESC
                 LIMIT %s

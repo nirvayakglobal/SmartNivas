@@ -91,6 +91,12 @@ class AuthenticationAndBootstrapService:
                 "full_name": authenticated_user_record["full_name"],
                 "phone_number": authenticated_user_record["phone_number"],
                 "user_role": authenticated_user_record["user_role"],
+                "resident_type": authenticated_user_record.get("resident_type"),
+                "relationship_type": authenticated_user_record.get("relationship_type"),
+                "stays_regularly": bool(authenticated_user_record.get("stays_regularly", True)),
+                "receive_security_alerts": bool(authenticated_user_record.get("receive_security_alerts", True)),
+                "is_password_set": bool(authenticated_user_record.get("is_password_set", True)),
+                "requires_password_setup": not bool(authenticated_user_record.get("is_password_set", True)),
                 "society_id": authenticated_user_record["society_id"],
                 "flat_id": authenticated_user_record["flat_id"],
                 "wing_name": user_flats[0].get("wing_name") if user_flats else None,
@@ -293,6 +299,134 @@ class AuthenticationAndBootstrapService:
 
         return True, "Authentication successful.", response_payload
 
+    def reset_member_password_with_otp(
+        self,
+        phone_number: str,
+        otp_code: str,
+        new_plaintext_password: str,
+    ) -> Tuple[bool, str]:
+        """
+        Resets or sets a resident member's password after verifying a 6-digit PASSWORD_RESET OTP.
+        """
+        from datetime import datetime
+        import re
+
+        digits_only: str = re.sub(r"\D+", "", str(phone_number or "").strip())
+        normalized_phone: str = (
+            digits_only[2:] if len(digits_only) == 12 and digits_only.startswith("91") else digits_only
+        )
+        cleaned_otp: str = str(otp_code or "").strip()
+        cleaned_password: str = str(new_plaintext_password or "").strip()
+
+        if len(normalized_phone) < 10 or len(cleaned_otp) != 6:
+            return False, "Valid mobile number and 6-digit OTP are required."
+        if len(cleaned_password) < 6:
+            return False, "Password must be at least 6 characters long."
+
+        new_password_hash: str = generate_password_hash(
+            cleaned_password, method="pbkdf2:sha256"
+        )
+
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            otp_record: Optional[Dict[str, Any]] = (
+                self._mobile_otp_repository.find_latest_pending_otp_for_update(
+                    database_cursor=database_cursor,
+                    phone_number=normalized_phone,
+                    purpose="PASSWORD_RESET",
+                )
+            )
+            if not otp_record:
+                return False, "No active password reset OTP found. Please request a new OTP."
+            if otp_record["expires_at"] < datetime.now():
+                return False, "OTP has expired. Please request a new OTP."
+            if int(otp_record["attempt_count"]) >= 5:
+                return False, "Maximum OTP attempts exceeded. Please request a new OTP."
+
+            if not check_password_hash(otp_record["otp_code_hash"], cleaned_otp):
+                self._mobile_otp_repository.increment_otp_attempt_count(
+                    database_cursor=database_cursor,
+                    otp_id=otp_record["otp_id"],
+                )
+                return False, "Incorrect OTP. Please try again."
+
+            resident_candidates = (
+                self._society_topology_repository.find_resident_users_by_phone(
+                    database_cursor=database_cursor,
+                    phone_number=normalized_phone,
+                )
+            )
+            approved_candidates = [
+                resident_row
+                for resident_row in resident_candidates
+                if resident_row.get("is_active")
+                and resident_row.get("approval_status") == "APPROVED"
+            ]
+            if not approved_candidates:
+                return False, "No approved member account found for this mobile number."
+
+            updated_count: int = (
+                self._society_topology_repository.update_resident_password_by_phone(
+                    database_cursor=database_cursor,
+                    phone_number=normalized_phone,
+                    password_hash=new_password_hash,
+                )
+            )
+            if updated_count <= 0:
+                return False, "Unable to update password for this account."
+
+            self._mobile_otp_repository.consume_verification_token(
+                database_cursor=database_cursor,
+                otp_id=otp_record["otp_id"],
+            )
+
+        return True, "Password updated successfully. You can now sign in with your new password."
+
+    def change_authenticated_user_password(
+        self,
+        user_id: int,
+        current_password: Optional[str],
+        new_plaintext_password: str,
+    ) -> Tuple[bool, str]:
+        """
+        Changes password for an authenticated user.
+        If is_password_set is FALSE (first-time setup), current_password is not required.
+        """
+        cleaned_new_password: str = str(new_plaintext_password or "").strip()
+        if len(cleaned_new_password) < 6:
+            return False, "New password must be at least 6 characters long."
+
+        new_password_hash: str = generate_password_hash(
+            cleaned_new_password, method="pbkdf2:sha256"
+        )
+
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            user_record: Optional[Dict[str, Any]] = (
+                self._society_topology_repository.find_user_by_id(
+                    database_cursor=database_cursor,
+                    user_id=user_id,
+                )
+            )
+            if not user_record or not user_record.get("is_active"):
+                return False, "User account not found or inactive."
+
+            is_password_already_set: bool = bool(user_record.get("is_password_set", True))
+            if is_password_already_set:
+                cleaned_current: str = str(current_password or "").strip()
+                if not cleaned_current:
+                    return False, "Current password is required."
+                if not check_password_hash(user_record["password_hash"], cleaned_current):
+                    return False, "Current password is incorrect."
+
+            updated: bool = self._society_topology_repository.update_user_password_by_id(
+                database_cursor=database_cursor,
+                user_id=user_id,
+                password_hash=new_password_hash,
+            )
+            if not updated:
+                return False, "Failed to update password."
+
+        return True, "Password saved successfully."
+
     def authenticate_guard_by_passcode(
         self,
         society_unique_code: str,
@@ -463,6 +597,134 @@ class AuthenticationAndBootstrapService:
             )
 
         return True, "Authentication successful.", response_payload
+
+    def reset_member_password_with_otp(
+        self,
+        phone_number: str,
+        otp_code: str,
+        new_plaintext_password: str,
+    ) -> Tuple[bool, str]:
+        """
+        Resets or sets a resident member's password after verifying a 6-digit PASSWORD_RESET OTP.
+        """
+        from datetime import datetime
+        import re
+
+        digits_only: str = re.sub(r"\D+", "", str(phone_number or "").strip())
+        normalized_phone: str = (
+            digits_only[2:] if len(digits_only) == 12 and digits_only.startswith("91") else digits_only
+        )
+        cleaned_otp: str = str(otp_code or "").strip()
+        cleaned_password: str = str(new_plaintext_password or "").strip()
+
+        if len(normalized_phone) < 10 or len(cleaned_otp) != 6:
+            return False, "Valid mobile number and 6-digit OTP are required."
+        if len(cleaned_password) < 6:
+            return False, "Password must be at least 6 characters long."
+
+        new_password_hash: str = generate_password_hash(
+            cleaned_password, method="pbkdf2:sha256"
+        )
+
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            otp_record: Optional[Dict[str, Any]] = (
+                self._mobile_otp_repository.find_latest_pending_otp_for_update(
+                    database_cursor=database_cursor,
+                    phone_number=normalized_phone,
+                    purpose="PASSWORD_RESET",
+                )
+            )
+            if not otp_record:
+                return False, "No active password reset OTP found. Please request a new OTP."
+            if otp_record["expires_at"] < datetime.now():
+                return False, "OTP has expired. Please request a new OTP."
+            if int(otp_record["attempt_count"]) >= 5:
+                return False, "Maximum OTP attempts exceeded. Please request a new OTP."
+
+            if not check_password_hash(otp_record["otp_code_hash"], cleaned_otp):
+                self._mobile_otp_repository.increment_otp_attempt_count(
+                    database_cursor=database_cursor,
+                    otp_id=otp_record["otp_id"],
+                )
+                return False, "Incorrect OTP. Please try again."
+
+            resident_candidates = (
+                self._society_topology_repository.find_resident_users_by_phone(
+                    database_cursor=database_cursor,
+                    phone_number=normalized_phone,
+                )
+            )
+            approved_candidates = [
+                resident_row
+                for resident_row in resident_candidates
+                if resident_row.get("is_active")
+                and resident_row.get("approval_status") == "APPROVED"
+            ]
+            if not approved_candidates:
+                return False, "No approved member account found for this mobile number."
+
+            updated_count: int = (
+                self._society_topology_repository.update_resident_password_by_phone(
+                    database_cursor=database_cursor,
+                    phone_number=normalized_phone,
+                    password_hash=new_password_hash,
+                )
+            )
+            if updated_count <= 0:
+                return False, "Unable to update password for this account."
+
+            self._mobile_otp_repository.consume_verification_token(
+                database_cursor=database_cursor,
+                otp_id=otp_record["otp_id"],
+            )
+
+        return True, "Password updated successfully. You can now sign in with your new password."
+
+    def change_authenticated_user_password(
+        self,
+        user_id: int,
+        current_password: Optional[str],
+        new_plaintext_password: str,
+    ) -> Tuple[bool, str]:
+        """
+        Changes password for an authenticated user.
+        If is_password_set is FALSE (first-time setup), current_password is not required.
+        """
+        cleaned_new_password: str = str(new_plaintext_password or "").strip()
+        if len(cleaned_new_password) < 6:
+            return False, "New password must be at least 6 characters long."
+
+        new_password_hash: str = generate_password_hash(
+            cleaned_new_password, method="pbkdf2:sha256"
+        )
+
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            user_record: Optional[Dict[str, Any]] = (
+                self._society_topology_repository.find_user_by_id(
+                    database_cursor=database_cursor,
+                    user_id=user_id,
+                )
+            )
+            if not user_record or not user_record.get("is_active"):
+                return False, "User account not found or inactive."
+
+            is_password_already_set: bool = bool(user_record.get("is_password_set", True))
+            if is_password_already_set:
+                cleaned_current: str = str(current_password or "").strip()
+                if not cleaned_current:
+                    return False, "Current password is required."
+                if not check_password_hash(user_record["password_hash"], cleaned_current):
+                    return False, "Current password is incorrect."
+
+            updated: bool = self._society_topology_repository.update_user_password_by_id(
+                database_cursor=database_cursor,
+                user_id=user_id,
+                password_hash=new_password_hash,
+            )
+            if not updated:
+                return False, "Failed to update password."
+
+        return True, "Password saved successfully."
 
     @staticmethod
     def _parse_contact_flats(

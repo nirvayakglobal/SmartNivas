@@ -20,6 +20,7 @@ const QUICK_ACTIONS = [
   { key: "helpdesk", label: "Raise Complaint", icon: "construct-outline", color: "#DC2626", bg: "#FEF2F2", border: "#FECACA" },
   { key: "amenities", label: "Book Amenity", icon: "calendar-outline", color: "#7C3AED", bg: "#F3E8FF", border: "#E9D5FF" },
   { key: "staff", label: "Daily Staff", icon: "people-outline", color: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
+  { key: "family", label: "Family Members", icon: "people-circle-outline", color: "#0D9488", bg: "#F0FDFA", border: "#99F6E4" },
   { key: "notices", label: "Notice Board", icon: "megaphone-outline", color: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
   { key: "vehicles", label: "Vehicles", icon: "car-outline", color: "#0284C7", bg: "#E0F2FE", border: "#BAE6FD" },
   { key: "polls", label: "Society Polls", icon: "bar-chart-outline", color: "#4F46E5", bg: "#EEF2FF", border: "#C7D2FE" },
@@ -296,6 +297,7 @@ export default function HomeDashboardSection({
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
+                    {visit.decided_by_name ? ` · By ${visit.decided_by_name}` : ""}
                   </Text>
                 </View>
               </View>

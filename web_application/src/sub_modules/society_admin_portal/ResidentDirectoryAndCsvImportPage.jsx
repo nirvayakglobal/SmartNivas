@@ -1580,9 +1580,29 @@ B,201,Priya Sharma,9825333333,TENANT`;
                                       {badgeLabel}
                                     </span>
                                     {memberRecord.relationship_type && (
-                                      <span className="text-[10px] text-slate-500 font-medium">
-                                        ({memberRecord.relationship_type})
+                                      <span className="text-[10px] text-slate-600 font-semibold bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded">
+                                        {String(memberRecord.relationship_type).replace(/_/g, " ")}
                                       </span>
+                                    )}
+                                    {memberRecord.stays_regularly === false || memberRecord.stays_regularly === 0 ? (
+                                      <span className="text-[10px] text-amber-700 font-semibold bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded">
+                                        Visits Often
+                                      </span>
+                                    ) : (
+                                      <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
+                                        Regular
+                                      </span>
+                                    )}
+                                    {memberRecord.phone_number && (
+                                      memberRecord.receive_security_alerts === false || memberRecord.receive_security_alerts === 0 ? (
+                                        <span className="text-[10px] text-slate-500 font-semibold bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded">
+                                          Alerts OFF
+                                        </span>
+                                      ) : (
+                                        <span className="text-[10px] text-blue-700 font-semibold bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded">
+                                          Gate Alerts ON
+                                        </span>
+                                      )
                                     )}
                                   </div>
 
@@ -1609,7 +1629,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                                       </button>
                                     </div>
                                   ) : (
-                                    <span className="text-[11px] text-slate-400 italic">No phone</span>
+                                    <span className="text-[11px] text-slate-400 italic">No mobile number</span>
                                   )}
                                 </div>
 

@@ -12,6 +12,7 @@ import {
   Alert,
   AppState,
   BackHandler,
+  Modal,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -41,6 +42,7 @@ import DailyStaffHelpersSection from "./sections/DailyStaffHelpersSection";
 import AmenityBookingSection from "./sections/AmenityBookingSection";
 import VehicleParkingSection from "./sections/VehicleParkingSection";
 import NoticesPollsDocsSection from "./sections/NoticesPollsDocsSection";
+import FamilyMembersSection from "./sections/FamilyMembersSection";
 
 export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const safeAreaInsets = useSafeAreaInsets();
@@ -112,6 +114,63 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const [qrImageLoaded, setQrImageLoaded] = useState(false);
   const [sharingPass, setSharingPass] = useState(false);
   const qrPassCardRef = useRef(null);
+
+  // First-time password setup & change password modal state
+  const [isPasswordAlreadySet, setIsPasswordAlreadySet] = useState(
+    !currentUser?.requires_password_setup
+  );
+  const [passwordModalOpen, setPasswordModalOpen] = useState(
+    Boolean(currentUser?.requires_password_setup)
+  );
+  const [currentPasswordInput, setCurrentPasswordInput] = useState("");
+  const [newPasswordInput, setNewPasswordInput] = useState("");
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
+
+  const handleSaveAccountPassword = async () => {
+    const trimmedNew = newPasswordInput.trim();
+    const trimmedConfirm = confirmPasswordInput.trim();
+    if (isPasswordAlreadySet && !currentPasswordInput.trim()) {
+      Alert.alert("Required", "Please enter your current password.");
+      return;
+    }
+    if (trimmedNew.length < 6) {
+      Alert.alert("Invalid Password", "New password must be at least 6 characters.");
+      return;
+    }
+    if (trimmedNew !== trimmedConfirm) {
+      Alert.alert("Mismatch", "New password and confirm password do not match.");
+      return;
+    }
+
+    setSavingPassword(true);
+    const apiResponse = await mobileApiRequest("/api/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({
+        current_password: isPasswordAlreadySet ? currentPasswordInput.trim() : null,
+        new_password: trimmedNew,
+      }),
+    });
+    setSavingPassword(false);
+
+    if (!apiResponse.ok || !apiResponse.data?.success) {
+      Alert.alert(
+        "Failed",
+        apiResponse.data?.message || "Could not update password."
+      );
+      return;
+    }
+
+    setIsPasswordAlreadySet(true);
+    setPasswordModalOpen(false);
+    setCurrentPasswordInput("");
+    setNewPasswordInput("");
+    setConfirmPasswordInput("");
+    showToast({
+      type: "success",
+      message: "Password saved! You can use it for future logins.",
+    });
+  };
 
   // Hardware back button returns to home
   useEffect(() => {
@@ -795,6 +854,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     bills: "Maintenance & Billing",
     helpdesk: "Helpdesk & Complaints",
     staff: "Daily Staff & Helpers",
+    family: "Family & Flat Members",
     amenities: "Amenity Booking",
     vehicles: "Vehicles & Parking",
     community: "Notices, Polls & Docs",
@@ -969,6 +1029,19 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
           />
         )}
 
+        {activeTab === "family" && (
+          <FamilyMembersSection
+            activeFlat={activeFlat}
+            showToast={showToast}
+            onOpenChangePassword={() => {
+              setCurrentPasswordInput("");
+              setNewPasswordInput("");
+              setConfirmPasswordInput("");
+              setPasswordModalOpen(true);
+            }}
+          />
+        )}
+
         {activeTab === "amenities" && (
           <AmenityBookingSection
             bookings={amenityBookings}
@@ -1068,6 +1141,16 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
               <View key={item.visit_log_id} style={styles.historyFullCard}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.historyName}>{item.visitor_full_name}</Text>
+                  <Text style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                    {item.visitor_category}
+                    {item.decided_by_name
+                      ? ` · By ${item.decided_by_name}${
+                          item.decided_by_relation
+                            ? ` (${item.decided_by_relation.replace(/_/g, " ")})`
+                            : ""
+                        }`
+                      : ""}
+                  </Text>
                   <Text style={styles.historyTime}>
                     {item.visitor_category} · {new Date(item.created_at).toLocaleDateString()}
                   </Text>
@@ -1229,6 +1312,126 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
           </TouchableOpacity>
         )}
       </View>
+
+      {/* First-Time Password Creation / Change Password Modal */}
+      <Modal
+        visible={passwordModalOpen}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setPasswordModalOpen(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(15, 23, 42, 0.5)",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: 16,
+              padding: 20,
+              borderWidth: 1,
+              borderColor: COLORS.borderSubtle,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 8,
+              }}
+            >
+              <Text style={{ fontSize: 17, fontWeight: "700", color: COLORS.inkPrimary }}>
+                {isPasswordAlreadySet ? "Change Password" : "Create Your Password"}
+              </Text>
+              <TouchableOpacity onPress={() => setPasswordModalOpen(false)}>
+                <Ionicons name="close" size={22} color={COLORS.inkMuted} />
+              </TouchableOpacity>
+            </View>
+            <Text style={{ fontSize: 13, color: COLORS.inkMuted, marginBottom: 14 }}>
+              {isPasswordAlreadySet
+                ? "Enter your current password and choose a new password."
+                : "Set a password so you can also sign in with Mobile + Password anytime."}
+            </Text>
+
+            {isPasswordAlreadySet ? (
+              <>
+                <Text style={styles.inputLabel}>Current Password</Text>
+                <TextInput
+                  style={styles.formInput}
+                  placeholder="Current password"
+                  placeholderTextColor="#94a3b8"
+                  secureTextEntry
+                  value={currentPasswordInput}
+                  onChangeText={setCurrentPasswordInput}
+                />
+              </>
+            ) : null}
+
+            <Text style={styles.inputLabel}>New Password</Text>
+            <TextInput
+              style={styles.formInput}
+              placeholder="Minimum 6 characters"
+              placeholderTextColor="#94a3b8"
+              secureTextEntry
+              value={newPasswordInput}
+              onChangeText={setNewPasswordInput}
+            />
+
+            <Text style={styles.inputLabel}>Confirm Password</Text>
+            <TextInput
+              style={styles.formInput}
+              placeholder="Re-enter new password"
+              placeholderTextColor="#94a3b8"
+              secureTextEntry
+              value={confirmPasswordInput}
+              onChangeText={setConfirmPasswordInput}
+            />
+
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: COLORS.borderStrong,
+                  alignItems: "center",
+                }}
+                onPress={() => setPasswordModalOpen(false)}
+                disabled={savingPassword}
+              >
+                <Text style={{ fontWeight: "700", color: COLORS.inkSecondary }}>
+                  {isPasswordAlreadySet ? "Cancel" : "Skip for Now"}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 10,
+                  backgroundColor: COLORS.primary,
+                  alignItems: "center",
+                }}
+                onPress={handleSaveAccountPassword}
+                disabled={savingPassword}
+              >
+                {savingPassword ? (
+                  <ActivityIndicator color="#ffffff" />
+                ) : (
+                  <Text style={{ fontWeight: "700", color: "#ffffff" }}>
+                    Save Password
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
