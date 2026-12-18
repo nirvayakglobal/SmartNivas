@@ -15,6 +15,34 @@ class SocietyDailyStaffRepository:
         self.connection_manager = (
             connection_manager or global_database_connection_manager
         )
+        self._pass_code_column_checked = False
+
+    def _ensure_pass_code_column(self) -> None:
+        if self._pass_code_column_checked:
+            return
+        try:
+            with self.connection_manager.database_transaction_scope() as cursor:
+                cursor.execute(
+                    """
+                    SELECT COUNT(*) AS cnt
+                    FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE()
+                      AND TABLE_NAME = 'society_daily_staff'
+                      AND COLUMN_NAME = 'pass_code'
+                    """
+                )
+                row = cursor.fetchone()
+                if row and int(row.get("cnt", 0)) == 0:
+                    cursor.execute(
+                        "ALTER TABLE society_daily_staff ADD COLUMN pass_code VARCHAR(10) NULL AFTER status"
+                    )
+                    cursor.execute(
+                        "CREATE INDEX idx_staff_soc_passcode ON society_daily_staff (society_id, pass_code)"
+                    )
+        except Exception:
+            pass
+        finally:
+            self._pass_code_column_checked = True
 
     # ----------------------------------------------------
     # Society Staff Configuration
@@ -112,6 +140,7 @@ class SocietyDailyStaffRepository:
         status: Optional[str] = None,
         search_query: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
+        self._ensure_pass_code_column()
         conditions = ["society_id = %s"]
         params: List[Any] = [str(society_id)]
 
@@ -124,9 +153,9 @@ class SocietyDailyStaffRepository:
             params.append(status)
 
         if search_query:
-            conditions.append("(full_name LIKE %s OR phone_number LIKE %s)")
+            conditions.append("(full_name LIKE %s OR phone_number LIKE %s OR pass_code LIKE %s)")
             wildcard = f"%{search_query.strip()}%"
-            params.extend([wildcard, wildcard])
+            params.extend([wildcard, wildcard, wildcard])
 
         where_clause = " WHERE " + " AND ".join(conditions)
         query = f"""
@@ -135,7 +164,7 @@ class SocietyDailyStaffRepository:
                 gender, photo_url, id_proof_type, id_proof_number,
                 id_proof_document_url, is_id_proof_verified,
                 police_verification_status, police_verification_doc_url,
-                police_verification_date, status, emergency_contact_name,
+                police_verification_date, status, pass_code, emergency_contact_name,
                 emergency_contact_phone, created_at, updated_at
             FROM society_daily_staff
             {where_clause}
@@ -202,6 +231,7 @@ class SocietyDailyStaffRepository:
                     "police_verification_doc_url": row["police_verification_doc_url"],
                     "police_verification_date": str(row["police_verification_date"]) if row["police_verification_date"] else None,
                     "status": row["status"],
+                    "pass_code": row.get("pass_code"),
                     "emergency_contact_name": row["emergency_contact_name"],
                     "emergency_contact_phone": row["emergency_contact_phone"],
                     "created_at": str(row["created_at"]),
@@ -215,13 +245,14 @@ class SocietyDailyStaffRepository:
             return result
 
     def get_staff_by_id(self, society_id: str, staff_id: str) -> Optional[Dict[str, Any]]:
+        self._ensure_pass_code_column()
         query = """
             SELECT 
                 staff_id, society_id, full_name, phone_number, role_category,
                 gender, photo_url, id_proof_type, id_proof_number,
                 id_proof_document_url, is_id_proof_verified,
                 police_verification_status, police_verification_doc_url,
-                police_verification_date, status, emergency_contact_name,
+                police_verification_date, status, pass_code, emergency_contact_name,
                 emergency_contact_phone, created_at, updated_at
             FROM society_daily_staff
             WHERE society_id = %s AND staff_id = %s
@@ -266,6 +297,7 @@ class SocietyDailyStaffRepository:
                 "police_verification_doc_url": row["police_verification_doc_url"],
                 "police_verification_date": str(row["police_verification_date"]) if row["police_verification_date"] else None,
                 "status": row["status"],
+                "pass_code": row.get("pass_code"),
                 "emergency_contact_name": row["emergency_contact_name"],
                 "emergency_contact_phone": row["emergency_contact_phone"],
                 "created_at": str(row["created_at"]),
@@ -288,6 +320,7 @@ class SocietyDailyStaffRepository:
             }
 
     def create_staff(self, staff_data: Dict[str, Any]) -> str:
+        self._ensure_pass_code_column()
         staff_id = staff_data.get("staff_id") or str(uuid.uuid4())
         query = """
             INSERT INTO society_daily_staff (
@@ -295,9 +328,9 @@ class SocietyDailyStaffRepository:
                 gender, photo_url, id_proof_type, id_proof_number,
                 id_proof_document_url, is_id_proof_verified,
                 police_verification_status, police_verification_doc_url,
-                police_verification_date, status, emergency_contact_name,
+                police_verification_date, status, pass_code, emergency_contact_name,
                 emergency_contact_phone
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
         with self.connection_manager.database_transaction_scope() as cursor:
             cursor.execute(
@@ -318,6 +351,7 @@ class SocietyDailyStaffRepository:
                     staff_data.get("police_verification_doc_url"),
                     staff_data.get("police_verification_date"),
                     staff_data.get("status", "Pending_KYC"),
+                    staff_data.get("pass_code"),
                     staff_data.get("emergency_contact_name"),
                     staff_data.get("emergency_contact_phone"),
                 ),
@@ -345,13 +379,89 @@ class SocietyDailyStaffRepository:
                 )
         return staff_id
 
+    def get_staff_by_pass_code(self, society_id: str, pass_code: str) -> Optional[Dict[str, Any]]:
+        self._ensure_pass_code_column()
+        with self.connection_manager.database_transaction_scope() as cursor:
+            cursor.execute(
+                "SELECT staff_id FROM society_daily_staff WHERE society_id = %s AND pass_code = %s LIMIT 1",
+                (str(society_id), str(pass_code).strip()),
+            )
+            row = cursor.fetchone()
+            if not row:
+                return None
+            return self.get_staff_by_id(society_id, row["staff_id"])
+
+    def pass_code_exists(self, society_id: str, pass_code: str) -> bool:
+        self._ensure_pass_code_column()
+        with self.connection_manager.database_transaction_scope() as cursor:
+            cursor.execute(
+                "SELECT 1 FROM society_daily_staff WHERE society_id = %s AND pass_code = %s LIMIT 1",
+                (str(society_id), str(pass_code).strip()),
+            )
+            return cursor.fetchone() is not None
+
+    def assign_flat_to_staff(
+        self,
+        society_id: str,
+        staff_id: str,
+        flat_id: Optional[Any],
+        flat_number: str,
+        resident_name: Optional[str] = None,
+        resident_phone: Optional[str] = None,
+    ) -> None:
+        with self.connection_manager.database_transaction_scope() as cursor:
+            cursor.execute(
+                """
+                SELECT assignment_id FROM society_staff_flat_assignments
+                WHERE society_id = %s AND staff_id = %s AND flat_number = %s AND is_active = TRUE
+                LIMIT 1
+                """,
+                (str(society_id), str(staff_id), str(flat_number)),
+            )
+            if cursor.fetchone():
+                return
+            assign_id = str(uuid.uuid4())
+            cursor.execute(
+                """
+                INSERT INTO society_staff_flat_assignments
+                (assignment_id, society_id, staff_id, flat_id, flat_number, resident_name, resident_phone, start_date, is_active)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, CURRENT_DATE(), TRUE)
+                """,
+                (
+                    assign_id,
+                    str(society_id),
+                    str(staff_id),
+                    str(flat_id) if flat_id is not None else None,
+                    str(flat_number),
+                    resident_name,
+                    resident_phone,
+                ),
+            )
+
+    def unassign_flat_from_staff(
+        self,
+        society_id: str,
+        staff_id: str,
+        flat_number: str,
+    ) -> None:
+        with self.connection_manager.database_transaction_scope() as cursor:
+            cursor.execute(
+                """
+                UPDATE society_staff_flat_assignments
+                SET is_active = FALSE
+                WHERE society_id = %s AND staff_id = %s AND flat_number = %s
+                """,
+                (str(society_id), str(staff_id), str(flat_number)),
+            )
+
     def update_staff(self, society_id: str, staff_id: str, update_data: Dict[str, Any]) -> bool:
+        self._ensure_pass_code_column()
         allowed_fields = [
             "full_name", "phone_number", "role_category", "gender", "photo_url",
             "id_proof_type", "id_proof_number", "id_proof_document_url",
             "is_id_proof_verified", "police_verification_status",
             "police_verification_doc_url", "police_verification_date",
-            "status", "emergency_contact_name", "emergency_contact_phone",
+            "status", "pass_code", "emergency_contact_name", "emergency_contact_phone",
         ]
         updates = []
         params = []

@@ -104,6 +104,36 @@ class SocietyTopologyAndUserRepository:
         user_record: Optional[Dict[str, Any]] = database_cursor.fetchone()
         return user_record
 
+    def find_user_by_bootstrap_token_readonly(
+        self,
+        database_cursor: DictCursor,
+        bootstrap_activation_token: str,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Retrieves pending bootstrap user without row lock for pre-activation preview.
+        """
+        select_bootstrap_user_query: str = (
+            "SELECT user_id, society_id, flat_id, full_name, phone_number, "
+            "user_role, is_bootstrap_pending, is_active "
+            "FROM users "
+            "WHERE bootstrap_activation_token = %s AND is_bootstrap_pending = TRUE"
+        )
+        database_cursor.execute(
+            select_bootstrap_user_query, (bootstrap_activation_token,)
+        )
+        user_record: Optional[Dict[str, Any]] = database_cursor.fetchone()
+        return user_record
+
+    def update_user_flat_id(
+        self,
+        database_cursor: DictCursor,
+        user_id: int,
+        flat_id: int,
+    ) -> int:
+        update_query: str = "UPDATE users SET flat_id = %s WHERE user_id = %s"
+        database_cursor.execute(update_query, (flat_id, user_id))
+        return database_cursor.rowcount
+
     def activate_society_admin_user(
         self,
         database_cursor: DictCursor,
@@ -147,7 +177,10 @@ class SocietyTopologyAndUserRepository:
         """
         select_society_query: str = (
             "SELECT society_id, society_legal_name, society_unique_code, "
-            "city_name, state_name, subscribed_plan_id, max_gates_allowed, "
+            "area_name, pin_code, city_name, state_name, "
+            "rwa_contact_person_name, rwa_contact_phone_number, "
+            "rwa_contact_wing_name, rwa_contact_flat_number, "
+            "subscribed_plan_id, max_gates_allowed, "
             "photo_retention_days, enable_walkin_approval, enable_preapproval_passcode, "
             "enable_visitor_photo, enable_leave_at_gate, enable_notice_board, "
             "license_status, subscription_start_date, subscription_expiry_date "
@@ -349,6 +382,41 @@ class SocietyTopologyAndUserRepository:
         )
         database_cursor.execute(select_flats_query, (society_id,))
         return database_cursor.fetchall()
+
+    def get_user_flats_with_wings(
+        self,
+        database_cursor: DictCursor,
+        user_id: int,
+        society_id: Optional[int],
+        primary_flat_id: Optional[int],
+    ) -> List[Dict[str, Any]]:
+        """Returns flats with wing names for a resident/member user."""
+        if not society_id:
+            return []
+        query = (
+            "SELECT DISTINCT f.flat_id, f.society_id, f.wing_id, f.flat_number, "
+            "f.floor_number, f.occupancy_status, w.wing_name, u.resident_type AS occupancy_type "
+            "FROM users u "
+            "JOIN flats f ON f.flat_id = COALESCE(u.flat_id, %s) "
+            "JOIN wings w ON f.wing_id = w.wing_id "
+            "WHERE u.user_id = %s AND f.society_id = %s "
+            "ORDER BY w.wing_name ASC, f.flat_number ASC"
+        )
+        database_cursor.execute(query, (primary_flat_id, user_id, society_id))
+        rows = database_cursor.fetchall()
+        if rows:
+            return rows
+        if primary_flat_id:
+            fallback_query = (
+                "SELECT f.flat_id, f.society_id, f.wing_id, f.flat_number, "
+                "f.floor_number, f.occupancy_status, w.wing_name "
+                "FROM flats f "
+                "JOIN wings w ON f.wing_id = w.wing_id "
+                "WHERE f.flat_id = %s AND f.society_id = %s"
+            )
+            database_cursor.execute(fallback_query, (primary_flat_id, society_id))
+            return database_cursor.fetchall()
+        return []
 
     def find_flat_by_wing_and_number(
         self,

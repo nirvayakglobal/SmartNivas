@@ -110,6 +110,18 @@ def create_society_daily_staff_blueprint(
         )
         society_id = user_context.society_id
         payload = request.get_json() or {}
+        if user_context.user_role == "RESIDENT":
+            payload["status"] = "Pending_KYC"
+            payload["is_id_proof_verified"] = False
+            if not payload.get("assigned_flats") and (payload.get("flat_number") or user_context.flat_id):
+                payload["assigned_flats"] = [
+                    {
+                        "flat_id": payload.get("flat_id") or user_context.flat_id,
+                        "flat_number": payload.get("flat_number") or str(user_context.flat_id),
+                        "resident_name": payload.get("resident_name") or user_context.full_name,
+                        "resident_phone": payload.get("resident_phone") or user_context.phone_number,
+                    }
+                ]
         try:
             new_staff = staff_service.register_staff_member(society_id, payload)
             return (
@@ -117,11 +129,104 @@ def create_society_daily_staff_blueprint(
                     {
                         "success": True,
                         "data": new_staff,
-                        "message": "Staff registered successfully.",
+                        "message": "Staff registered and sent for Admin approval."
+                        if user_context.user_role == "RESIDENT"
+                        else "Staff registered successfully.",
                     }
                 ),
                 201,
             )
+        except ValueError as ve:
+            return jsonify({"success": False, "message": str(ve)}), 400
+        except Exception as e:
+            return jsonify({"success": False, "message": f"Server error: {str(e)}"}), 500
+
+    @blueprint.route("/<staff_id>/approve", methods=["POST"])
+    @require_admin_only
+    def approve_staff_member(staff_id):
+        user_context: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        try:
+            approved = staff_service.approve_staff_member(user_context.society_id, staff_id)
+            return (
+                jsonify(
+                    {
+                        "success": True,
+                        "data": approved,
+                        "message": f"Staff approved. 4-digit gate code: {approved.get('pass_code')}",
+                    }
+                ),
+                200,
+            )
+        except ValueError as ve:
+            return jsonify({"success": False, "message": str(ve)}), 400
+        except Exception as e:
+            return jsonify({"success": False, "message": f"Server error: {str(e)}"}), 500
+
+    @blueprint.route("/<staff_id>/link-flat", methods=["POST"])
+    @require_any_member
+    def link_staff_to_flat(staff_id):
+        user_context: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        payload = request.get_json() or {}
+        flat_id = payload.get("flat_id") or user_context.flat_id
+        flat_number = payload.get("flat_number") or str(flat_id or "")
+        if not flat_number:
+            return jsonify({"success": False, "message": "flat_number is required."}), 400
+        try:
+            updated = staff_service.link_flat_to_staff(
+                society_id=user_context.society_id,
+                staff_id=staff_id,
+                flat_id=flat_id,
+                flat_number=flat_number,
+                resident_name=payload.get("resident_name") or user_context.full_name,
+                resident_phone=payload.get("resident_phone") or user_context.phone_number,
+            )
+            return jsonify({"success": True, "data": updated, "message": "Staff linked to flat."}), 200
+        except ValueError as ve:
+            return jsonify({"success": False, "message": str(ve)}), 400
+        except Exception as e:
+            return jsonify({"success": False, "message": f"Server error: {str(e)}"}), 500
+
+    @blueprint.route("/<staff_id>/link-flat", methods=["DELETE"])
+    @require_any_member
+    def unlink_staff_from_flat(staff_id):
+        user_context: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        payload = request.get_json(silent=True) or {}
+        flat_number = payload.get("flat_number") or request.args.get("flat_number") or str(user_context.flat_id or "")
+        if not flat_number:
+            return jsonify({"success": False, "message": "flat_number is required."}), 400
+        try:
+            updated = staff_service.unlink_flat_from_staff(
+                society_id=user_context.society_id,
+                staff_id=staff_id,
+                flat_number=flat_number,
+            )
+            return jsonify({"success": True, "data": updated, "message": "Staff unlinked from flat."}), 200
+        except Exception as e:
+            return jsonify({"success": False, "message": f"Server error: {str(e)}"}), 500
+
+    @blueprint.route("/verify-code", methods=["POST"])
+    @require_admin_or_guard
+    def verify_staff_pass_code():
+        user_context: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        payload = request.get_json() or {}
+        pass_code = payload.get("pass_code") or payload.get("code") or ""
+        gate_name = payload.get("gate_name") or "Main Gate"
+        try:
+            result = staff_service.verify_code_and_toggle_gate(
+                society_id=user_context.society_id,
+                raw_code=str(pass_code),
+                gate_name=gate_name,
+                guard_id=str(user_context.user_id) if user_context.user_id else None,
+            )
+            return jsonify({"success": True, "data": result}), 200
         except ValueError as ve:
             return jsonify({"success": False, "message": str(ve)}), 400
         except Exception as e:

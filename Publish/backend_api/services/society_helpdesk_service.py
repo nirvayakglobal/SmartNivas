@@ -93,11 +93,26 @@ class SocietyHelpdeskService:
         assigned_to_type: str = "UNASSIGNED",
         assigned_to_id: Optional[str] = None,
         assigned_to_name: Optional[str] = None,
+        category_name: Optional[str] = None,
     ) -> Dict[str, Any]:
-        # 1. Fetch category to calculate SLA due date
+        # 1. Fetch category to calculate SLA due date (with name/slug fallback)
         category = self._helpdesk_repository.get_category_by_id(category_id)
         if not category:
-            raise ValueError(f"Helpdesk category with ID '{category_id}' not found.")
+            target_label = (category_name or category_id or "Other").strip()
+            existing_categories = self._helpdesk_repository.get_categories_by_society_id(society_id)
+            for existing in existing_categories:
+                if existing.get("category_name", "").strip().lower() == target_label.lower():
+                    category = existing
+                    category_id = existing["category_id"]
+                    break
+            if not category:
+                category = self.create_category(
+                    society_id=society_id,
+                    category_name=target_label,
+                    description=f"{target_label} community complaints",
+                    sla_resolution_hours=24,
+                )
+                category_id = category["category_id"]
 
         sla_hours = int(category.get("sla_resolution_hours", 24))
         now = datetime.now()

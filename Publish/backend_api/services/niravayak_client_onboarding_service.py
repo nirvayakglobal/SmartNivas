@@ -10,6 +10,8 @@ Business Logic Layer (Single Responsibility Principle) handling:
 Follows SOLID principles (DIP constructor injection), ACID principles, and SKILL.md standards.
 """
 
+import math
+import re
 import secrets
 import string
 from datetime import datetime, timezone, timedelta
@@ -18,10 +20,49 @@ from typing import Any, Dict, List, Optional, Tuple
 from backend_api.repositories.niravayak_crm_and_licensing_repository import (
     NiravayakCrmAndLicensingRepository,
 )
+from backend_api.repositories.committee_rbac_repository import (
+    CommitteeRbacRepository,
+)
+from backend_api.database.apply_committee_rbac_migration import (
+    seed_default_roles_for_society,
+)
 from backend_api.database.mysql_connection_pool_manager import (
     MySQLConnectionPoolManager,
     global_database_connection_manager,
 )
+from backend_api.services.file_storage_service import (
+    save_data_url_or_keep_url,
+    delete_uploaded_file_if_local,
+)
+
+VALID_ONBOARDING_DOCUMENT_TYPES = {
+    "SIGNED_CONTRACT",
+    "REGISTRATION_CERTIFICATE",
+    "PAN_CARD",
+    "GST_CERTIFICATE",
+    "AUTHORIZATION_LETTER",
+    "OTHER",
+}
+
+SOCIETY_NAME_STOP_WORDS = {
+    "THE",
+    "OF",
+    "AND",
+    "RWA",
+    "CHS",
+    "CO",
+    "OP",
+    "COOP",
+    "HOUSING",
+    "SOCIETY",
+    "ASSOCIATION",
+    "APARTMENT",
+    "APARTMENTS",
+    "RESIDENCY",
+    "RESIDENCES",
+    "OWNERS",
+    "WELFARE",
+}
 
 
 class NiravayakClientOnboardingService:
@@ -34,10 +75,14 @@ class NiravayakClientOnboardingService:
         self,
         crm_repository: NiravayakCrmAndLicensingRepository,
         database_connection_manager: MySQLConnectionPoolManager = global_database_connection_manager,
+        committee_rbac_repository: Optional[CommitteeRbacRepository] = None,
     ) -> None:
         self._crm_repository: NiravayakCrmAndLicensingRepository = crm_repository
         self._database_connection_manager: MySQLConnectionPoolManager = (
             database_connection_manager
+        )
+        self._committee_rbac_repository: CommitteeRbacRepository = (
+            committee_rbac_repository or CommitteeRbacRepository()
         )
 
     # -------------------------------------------------------------------------
@@ -108,51 +153,384 @@ class NiravayakClientOnboardingService:
             return True, "Lead stage updated successfully."
 
     # -------------------------------------------------------------------------
+    # AUTOMATIC SOCIETY CODE GENERATION
+    # -------------------------------------------------------------------------
+
+    @staticmethod
+    def _build_base_society_code(
+        society_legal_name: str,
+        area_name: Optional[str] = None,
+        pin_code: Optional[str] = None,
+        city_name: Optional[str] = None,
+    ) -> str:
+        raw_tokens: List[str] = [
+            token.upper()
+            for token in re.findall(r"[A-Za-z0-9]+", society_legal_name or "")
+        ]
+        meaningful_tokens: List[str] = [
+            token for token in raw_tokens if token not in SOCIETY_NAME_STOP_WORDS
+        ] or raw_tokens
+
+        if len(meaningful_tokens) >= 2:
+            society_segment: str = (
+                meaningful_tokens[0][:4] + meaningful_tokens[1][:2]
+            )
+        elif meaningful_tokens:
+            society_segment = meaningful_tokens[0][:6]
+        else:
+            society_segment = "SOC"
+
+        area_source: str = (area_name or "").strip() or (city_name or "").strip() or "LOC"
+        area_alphanumeric: str = re.sub(r"[^A-Za-z0-9]+", "", area_source).upper()
+        area_segment: str = area_alphanumeric[:3] if area_alphanumeric else "LOC"
+
+        pin_digits: str = re.sub(r"[^0-9]+", "", pin_code or "")
+        if len(pin_digits) >= 3:
+            pin_segment: str = pin_digits[-3:]
+        elif pin_digits:
+            pin_segment = pin_digits
+        else:
+            city_alphanumeric: str = re.sub(
+                r"[^A-Za-z0-9]+", "", city_name or ""
+            ).upper()
+            pin_segment = city_alphanumeric[:3] if city_alphanumeric else "001"
+
+        return f"{society_segment}-{area_segment}-{pin_segment}"[:17]
+
+    def _resolve_unique_society_code(
+        self,
+        database_cursor: Any,
+        society_legal_name: str,
+        area_name: Optional[str] = None,
+        pin_code: Optional[str] = None,
+        city_name: Optional[str] = None,
+    ) -> str:
+        base_code: str = self._build_base_society_code(
+            society_legal_name=society_legal_name,
+            area_name=area_name,
+            pin_code=pin_code,
+            city_name=city_name,
+        )
+        candidate_code: str = base_code
+        collision_counter: int = 2
+        while self._crm_repository.check_society_unique_code_exists(
+            database_cursor=database_cursor,
+            society_unique_code=candidate_code,
+        ):
+            suffix_text: str = f"-{collision_counter}"
+            candidate_code = f"{base_code[: 20 - len(suffix_text)]}{suffix_text}"
+            collision_counter += 1
+        return candidate_code
+
+    def preview_unique_society_code(
+        self,
+        society_legal_name: str,
+        area_name: Optional[str] = None,
+        pin_code: Optional[str] = None,
+        city_name: Optional[str] = None,
+    ) -> str:
+        with self._database_connection_manager.database_read_scope() as database_cursor:
+            return self._resolve_unique_society_code(
+                database_cursor=database_cursor,
+                society_legal_name=society_legal_name,
+                area_name=area_name,
+                pin_code=pin_code,
+                city_name=city_name,
+            )
+
+    # -------------------------------------------------------------------------
+    # PER-WING TOPOLOGY & FLAT NUMBERING GENERATOR
+    # -------------------------------------------------------------------------
+
+    @staticmethod
+    def _generate_flat_specs_for_wing(
+        wing_name: str,
+        start_floor_number: int = 1,
+        end_floor_number: Optional[int] = None,
+        flats_per_floor_count: int = 4,
+        numbering_format: str = "FLOOR_PREFIX_3DIGIT",
+        include_wing_prefix: bool = False,
+        total_flats_override: Optional[int] = None,
+        starting_sequence_number: int = 1,
+        floor_flats_map: Optional[Dict[int, int]] = None,
+    ) -> List[Dict[str, Any]]:
+        cleaned_wing_name: str = wing_name.strip().upper()
+        if not cleaned_wing_name:
+            raise ValueError("Wing name cannot be empty.")
+
+        resolved_flats_per_floor: int = max(0, int(flats_per_floor_count if flats_per_floor_count is not None else 4))
+        resolved_start_floor: int = int(start_floor_number if start_floor_number is not None else 1)
+        normalized_floor_map: Dict[int, int] = {}
+        if floor_flats_map:
+            for floor_key, flat_count_val in floor_flats_map.items():
+                parsed_floor_key: int = int(floor_key)
+                parsed_flat_count: int = int(flat_count_val)
+                if parsed_flat_count < 0 or parsed_flat_count > 50:
+                    raise ValueError(
+                        f"Flats count for Floor {parsed_floor_key} in Wing '{cleaned_wing_name}' must be between 0 and 50."
+                    )
+                normalized_floor_map[parsed_floor_key] = parsed_flat_count
+
+        if total_flats_override is not None and int(total_flats_override) > 0:
+            target_total_flats: Optional[int] = int(total_flats_override)
+            divisor_count: int = max(1, resolved_flats_per_floor)
+            minimum_floors_needed: int = math.ceil(target_total_flats / divisor_count)
+            resolved_end_floor: int = max(
+                int(end_floor_number) if end_floor_number is not None else resolved_start_floor,
+                resolved_start_floor + minimum_floors_needed - 1,
+            )
+        else:
+            target_total_flats = None
+            resolved_end_floor = int(
+                end_floor_number if end_floor_number is not None else resolved_start_floor
+            )
+
+        if resolved_start_floor > resolved_end_floor:
+            raise ValueError(
+                f"Start floor cannot exceed end floor for Wing '{cleaned_wing_name}'."
+            )
+        if resolved_flats_per_floor > 50:
+            raise ValueError("Flats per floor cannot exceed 50.")
+
+        normalized_format: str = str(numbering_format or "FLOOR_PREFIX_3DIGIT").strip().upper()
+        generated_flat_specs: List[Dict[str, Any]] = []
+        sequence_counter: int = int(starting_sequence_number or 1)
+
+        for floor_index in range(resolved_start_floor, resolved_end_floor + 1):
+            units_on_current_floor: int = normalized_floor_map.get(
+                floor_index, resolved_flats_per_floor
+            )
+            for unit_index in range(1, units_on_current_floor + 1):
+                if target_total_flats is not None and len(generated_flat_specs) >= target_total_flats:
+                    break
+
+                if normalized_format in ("FLOOR_PREFIX", "FLOOR_PREFIX_3DIGIT"):
+                    base_flat_number: str = f"{floor_index}{unit_index:02d}"
+                elif normalized_format == "FLOOR_PREFIX_4DIGIT":
+                    base_flat_number = f"{floor_index}{unit_index:03d}"
+                elif normalized_format == "SEQUENTIAL":
+                    base_flat_number = str(sequence_counter)
+                    sequence_counter += 1
+                else:
+                    base_flat_number = f"{floor_index}-{unit_index}"
+
+                final_flat_number: str = (
+                    f"{cleaned_wing_name}-{base_flat_number}"
+                    if include_wing_prefix
+                    else base_flat_number
+                )
+                generated_flat_specs.append(
+                    {
+                        "wing_name": cleaned_wing_name,
+                        "floor_number": floor_index,
+                        "flat_number": final_flat_number,
+                    }
+                )
+
+            if target_total_flats is not None and len(generated_flat_specs) >= target_total_flats:
+                break
+
+        return generated_flat_specs
+
+    def _provision_wings_from_topology_config(
+        self,
+        database_cursor: Any,
+        society_id: int,
+        topology_config: Dict[str, Any],
+    ) -> Tuple[int, int]:
+        wings_config_list: List[Dict[str, Any]] = topology_config.get("wings_config") or []
+        if not wings_config_list:
+            return 0, 0
+
+        numbering_format: str = str(
+            topology_config.get("numbering_format", "FLOOR_PREFIX_3DIGIT")
+        )
+        include_wing_prefix: bool = bool(
+            topology_config.get("include_wing_prefix", False)
+        )
+        starting_sequence_number: int = int(
+            topology_config.get("starting_sequence_number", 1) or 1
+        )
+        default_flat_type: str = str(topology_config.get("flat_type", "REGULAR"))
+        default_area_sqft: float = float(
+            topology_config.get("super_builtup_area_sqft", 1000.0) or 1000.0
+        )
+
+        wings_created_count: int = 0
+        flats_created_count: int = 0
+
+        for wing_item in wings_config_list:
+            raw_wing_name: str = str(wing_item.get("wing_name") or "").strip().upper()
+            if not raw_wing_name:
+                continue
+
+            existing_wing = self._crm_repository.find_society_wing_by_name(
+                database_cursor=database_cursor,
+                society_id=society_id,
+                wing_name=raw_wing_name,
+            )
+            if existing_wing:
+                active_wing_id: int = int(existing_wing["wing_id"])
+            else:
+                active_wing_id = self._crm_repository.insert_society_wing(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    wing_name=raw_wing_name,
+                )
+                wings_created_count += 1
+
+            total_flats_value = wing_item.get("total_flats")
+            parsed_total_flats: Optional[int] = (
+                int(total_flats_value)
+                if total_flats_value not in (None, "", 0, "0")
+                else None
+            )
+            end_floor_value = wing_item.get("end_floor_number")
+            parsed_end_floor: Optional[int] = (
+                int(end_floor_value)
+                if end_floor_value not in (None, "")
+                else None
+            )
+
+            raw_floor_map = wing_item.get("floor_flats_map") or {}
+            parsed_floor_map: Dict[int, int] = {}
+            if isinstance(raw_floor_map, dict):
+                for floor_key, count_val in raw_floor_map.items():
+                    if count_val not in (None, ""):
+                        parsed_floor_map[int(floor_key)] = int(count_val)
+
+            flat_specs = self._generate_flat_specs_for_wing(
+                wing_name=raw_wing_name,
+                start_floor_number=int(wing_item.get("start_floor_number", 1) or 1),
+                end_floor_number=parsed_end_floor,
+                flats_per_floor_count=int(
+                    wing_item.get("flats_per_floor_count", 4) or 4
+                ),
+                numbering_format=str(
+                    wing_item.get("numbering_format") or numbering_format
+                ),
+                include_wing_prefix=bool(
+                    wing_item.get("include_wing_prefix", include_wing_prefix)
+                ),
+                total_flats_override=parsed_total_flats,
+                starting_sequence_number=int(
+                    wing_item.get("starting_sequence_number", starting_sequence_number)
+                    or starting_sequence_number
+                ),
+                floor_flats_map=parsed_floor_map,
+            )
+
+            for flat_spec in flat_specs:
+                conflicting_flat = (
+                    self._crm_repository.find_society_flat_by_wing_and_number(
+                        database_cursor=database_cursor,
+                        wing_id=active_wing_id,
+                        flat_number=flat_spec["flat_number"],
+                    )
+                )
+                if conflicting_flat:
+                    raise ValueError(
+                        f"Duplicate flat '{flat_spec['flat_number']}' in Wing '{raw_wing_name}'."
+                    )
+
+                self._crm_repository.insert_society_flat(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    wing_id=active_wing_id,
+                    flat_number=flat_spec["flat_number"],
+                    floor_number=flat_spec["floor_number"],
+                    flat_type=default_flat_type,
+                    super_builtup_area_sqft=default_area_sqft,
+                    occupancy_status="VACANT",
+                )
+                flats_created_count += 1
+
+        return wings_created_count, flats_created_count
+
+    # -------------------------------------------------------------------------
     # ATOMIC SOCIETY ONBOARDING WORKFLOW (ACID TRANSACTION)
     # -------------------------------------------------------------------------
 
     def onboard_new_society_client(
         self,
         society_legal_name: str,
-        society_unique_code: str,
         city_name: str,
         rwa_contact_person_name: str,
         rwa_contact_phone_number: str,
         subscribed_plan_id: int,
+        society_unique_code: Optional[str] = None,
+        area_name: Optional[str] = None,
+        pin_code: Optional[str] = None,
         state_name: str = "Gujarat",
         registration_number: Optional[str] = None,
         billing_address: Optional[str] = None,
         gstin_number: Optional[str] = None,
         rwa_contact_email_address: Optional[str] = None,
+        rwa_contact_wing_name: Optional[str] = None,
+        rwa_contact_flat_number: Optional[str] = None,
         associated_lead_id: Optional[int] = None,
+        onboarding_documents: Optional[List[Dict[str, Any]]] = None,
+        uploaded_by_user_id: Optional[int] = None,
+        topology_config: Optional[Dict[str, Any]] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         ATOMIC ACID WORKFLOW:
-        1. Validates input and uniqueness of society_unique_code.
+        1. Auto-generates (or validates) society_unique_code based on name, area, pin code & city.
         2. Retrieves subscription plan to copy plan entitlement flags and calculate pricing.
-        3. Inserts new society record.
-        4. Generates cryptographically secure bootstrap activation token.
-        5. Inserts root SOCIETY_ADMIN user with is_bootstrap_pending = TRUE.
-        6. Generates initial B2B GST invoice.
-        7. If associated_lead_id is present, marks lead as WON.
+        3. Inserts new society record (including area, pin code, and contact person's wing/flat).
+        4. Saves any signed contracts / onboarding documents to disk and database.
+        5. Generates cryptographically secure bootstrap activation token.
+        6. Inserts root SOCIETY_ADMIN user with is_bootstrap_pending = TRUE.
+        7. Generates initial B2B GST invoice.
+        8. If associated_lead_id is present, marks lead as WON.
         All statements commit together, or completely roll back if any error occurs.
         """
-        cleaned_society_code: str = society_unique_code.strip().upper()
+        cleaned_area_name: Optional[str] = (
+            area_name.strip() if area_name and area_name.strip() else None
+        )
+        cleaned_pin_code: Optional[str] = (
+            pin_code.strip() if pin_code and pin_code.strip() else None
+        )
+        cleaned_wing_name: Optional[str] = (
+            rwa_contact_wing_name.strip().upper()
+            if rwa_contact_wing_name and rwa_contact_wing_name.strip()
+            else None
+        )
+        cleaned_flat_number: Optional[str] = (
+            rwa_contact_flat_number.strip().upper()
+            if rwa_contact_flat_number and rwa_contact_flat_number.strip()
+            else None
+        )
+        requested_code: str = (
+            society_unique_code.strip().upper()
+            if society_unique_code and society_unique_code.strip()
+            else ""
+        )
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
-            # 1. Check unique code collision
-            is_code_taken: bool = (
-                self._crm_repository.check_society_unique_code_exists(
+            # 1. Resolve or validate unique society code
+            if not requested_code or requested_code == "AUTO":
+                cleaned_society_code: str = self._resolve_unique_society_code(
                     database_cursor=database_cursor,
-                    society_unique_code=cleaned_society_code,
+                    society_legal_name=society_legal_name,
+                    area_name=cleaned_area_name,
+                    pin_code=cleaned_pin_code,
+                    city_name=city_name,
                 )
-            )
-            if is_code_taken:
-                return (
-                    False,
-                    f"Society unique code '{cleaned_society_code}' is already registered.",
-                    None,
+            else:
+                cleaned_society_code = requested_code[:20]
+                is_code_taken: bool = (
+                    self._crm_repository.check_society_unique_code_exists(
+                        database_cursor=database_cursor,
+                        society_unique_code=cleaned_society_code,
+                    )
                 )
+                if is_code_taken:
+                    return (
+                        False,
+                        f"Society unique code '{cleaned_society_code}' is already registered.",
+                        None,
+                    )
 
             # 2. Retrieve plan record
             plan_record: Optional[Dict[str, Any]] = (
@@ -191,6 +569,8 @@ class NiravayakClientOnboardingService:
                     registration_number.strip() if registration_number else None
                 ),
                 billing_address=billing_address.strip() if billing_address else None,
+                area_name=cleaned_area_name,
+                pin_code=cleaned_pin_code,
                 city_name=city_name.strip(),
                 state_name=state_name.strip(),
                 gstin_number=gstin_number.strip() if gstin_number else None,
@@ -201,6 +581,8 @@ class NiravayakClientOnboardingService:
                     if rwa_contact_email_address
                     else None
                 ),
+                rwa_contact_wing_name=cleaned_wing_name,
+                rwa_contact_flat_number=cleaned_flat_number,
                 subscribed_plan_id=subscribed_plan_id,
                 max_gates_allowed=int(plan_record["max_gates_allowed"]),
                 photo_retention_days=int(plan_record["photo_retention_days"]),
@@ -216,10 +598,67 @@ class NiravayakClientOnboardingService:
                 subscription_expiry_date=subscription_expiry_date_string,
             )
 
-            # 4. Generate secure random bootstrap activation token (32 chars)
+            # 4. Save signed contracts / onboarding documents if provided
+            uploaded_documents_count: int = 0
+            for document_item in onboarding_documents or []:
+                raw_file_payload: Optional[str] = (
+                    document_item.get("file_data_url")
+                    or document_item.get("file_path_or_url")
+                )
+                if not raw_file_payload:
+                    continue
+                document_type: str = str(
+                    document_item.get("document_type", "SIGNED_CONTRACT")
+                ).strip().upper()
+                if document_type not in VALID_ONBOARDING_DOCUMENT_TYPES:
+                    document_type = "OTHER"
+                file_name: str = str(
+                    document_item.get("file_name") or "onboarding_document.pdf"
+                ).strip()
+                document_title: str = str(
+                    document_item.get("document_title") or file_name
+                ).strip()[:150]
+                file_size_bytes: Optional[int] = (
+                    int(document_item["file_size_bytes"])
+                    if document_item.get("file_size_bytes") is not None
+                    else None
+                )
+                stored_file_url: Optional[str] = save_data_url_or_keep_url(
+                    value=raw_file_payload,
+                    society_id=new_society_id,
+                    category="onboarding_contracts",
+                    filename_prefix=document_type.lower(),
+                    original_filename=file_name,
+                )
+                if stored_file_url:
+                    self._crm_repository.insert_society_onboarding_document(
+                        database_cursor=database_cursor,
+                        society_id=new_society_id,
+                        document_type=document_type,
+                        document_title=document_title,
+                        file_name=file_name,
+                        file_path_or_url=stored_file_url,
+                        file_size_bytes=file_size_bytes,
+                        uploaded_by_user_id=uploaded_by_user_id,
+                    )
+                    uploaded_documents_count += 1
+
+            # 4b. Pre-provision society wings and base VACANT flats if topology_config is provided
+            wings_created_count: int = 0
+            flats_created_count: int = 0
+            if topology_config and topology_config.get("wings_config"):
+                wings_created_count, flats_created_count = (
+                    self._provision_wings_from_topology_config(
+                        database_cursor=database_cursor,
+                        society_id=new_society_id,
+                        topology_config=topology_config,
+                    )
+                )
+
+            # 5. Generate secure random bootstrap activation token (32 chars)
             bootstrap_activation_token: str = secrets.token_urlsafe(24)
 
-            # 5. Insert root SOCIETY_ADMIN user record
+            # 6. Insert root SOCIETY_ADMIN user record
             new_admin_user_id: int = (
                 self._crm_repository.insert_initial_society_admin_user(
                     database_cursor=database_cursor,
@@ -230,7 +669,24 @@ class NiravayakClientOnboardingService:
                 )
             )
 
-            # 6. Calculate GST & Generate Initial B2B Invoice
+            # 6b. Seed default RBAC roles for the society and assign Admin role to the onboarded admin user
+            seed_default_roles_for_society(database_cursor, new_society_id)
+            default_admin_role = self._committee_rbac_repository.find_role_by_code(
+                database_cursor=database_cursor,
+                society_id=new_society_id,
+                role_code="ADMIN",
+            )
+            if default_admin_role:
+                self._committee_rbac_repository.upsert_committee_assignment(
+                    database_cursor=database_cursor,
+                    society_id=new_society_id,
+                    user_id=new_admin_user_id,
+                    role_id=int(default_admin_role["role_id"]),
+                    portfolio_title="Society Admin",
+                    assigned_by_user_id=new_admin_user_id,
+                )
+
+            # 7. Calculate GST & Generate Initial B2B Invoice
             base_price_inr: float = float(plan_record["base_price_inr"])
             # 18% GST calculation
             gst_amount_inr: float = round(base_price_inr * 0.18, 2)
@@ -256,7 +712,7 @@ class NiravayakClientOnboardingService:
                 billing_period_end=subscription_expiry_date_string,
             )
 
-            # 7. If lead exists, update stage to WON
+            # 8. If lead exists, update stage to WON
             if associated_lead_id is not None:
                 self._crm_repository.update_crm_lead_stage_and_notes(
                     database_cursor=database_cursor,
@@ -269,10 +725,17 @@ class NiravayakClientOnboardingService:
             "society_id": new_society_id,
             "society_legal_name": society_legal_name,
             "society_unique_code": cleaned_society_code,
+            "area_name": cleaned_area_name,
+            "pin_code": cleaned_pin_code,
+            "rwa_contact_wing_name": cleaned_wing_name,
+            "rwa_contact_flat_number": cleaned_flat_number,
+            "uploaded_documents_count": uploaded_documents_count,
+            "wings_created_count": wings_created_count,
+            "flats_created_count": flats_created_count,
             "subscribed_plan_name": plan_record["plan_name"],
             "bootstrap_admin_user_id": new_admin_user_id,
             "bootstrap_activation_token": bootstrap_activation_token,
-            "activation_link": f"/admin/activate?token={bootstrap_activation_token}",
+            "activation_link": f"/Society/Admin/activate?token={bootstrap_activation_token}",
             "invoice": {
                 "invoice_id": new_invoice_id,
                 "invoice_number": invoice_number,
@@ -281,6 +744,102 @@ class NiravayakClientOnboardingService:
         }
 
         return True, "Society client onboarded successfully.", onboarding_summary_payload
+
+    # -------------------------------------------------------------------------
+    # SOCIETY ONBOARDING DOCUMENTS & CONTRACTS
+    # -------------------------------------------------------------------------
+
+    def retrieve_society_onboarding_documents(
+        self, society_id: int
+    ) -> List[Dict[str, Any]]:
+        with self._database_connection_manager.database_read_scope() as database_cursor:
+            return self._crm_repository.get_society_onboarding_documents(
+                database_cursor=database_cursor,
+                society_id=society_id,
+            )
+
+    def upload_society_onboarding_document(
+        self,
+        society_id: int,
+        document_type: str,
+        document_title: str,
+        file_name: str,
+        file_data_url: str,
+        file_size_bytes: Optional[int] = None,
+        uploaded_by_user_id: Optional[int] = None,
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        normalized_type: str = str(document_type or "SIGNED_CONTRACT").strip().upper()
+        if normalized_type not in VALID_ONBOARDING_DOCUMENT_TYPES:
+            normalized_type = "OTHER"
+
+        if not file_data_url or not str(file_data_url).strip():
+            return False, "Document file data is required.", None
+
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            society_record = self._crm_repository.get_society_by_id(
+                database_cursor=database_cursor,
+                society_id=society_id,
+            )
+            if not society_record:
+                return False, "Society record not found.", None
+
+            stored_file_url: Optional[str] = save_data_url_or_keep_url(
+                value=file_data_url,
+                society_id=society_id,
+                category="onboarding_contracts",
+                filename_prefix=normalized_type.lower(),
+                original_filename=file_name,
+            )
+            if not stored_file_url:
+                return False, "Failed to persist uploaded document.", None
+
+            new_document_id: int = (
+                self._crm_repository.insert_society_onboarding_document(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    document_type=normalized_type,
+                    document_title=(document_title or file_name).strip()[:150],
+                    file_name=(file_name or "document.pdf").strip()[:255],
+                    file_path_or_url=stored_file_url,
+                    file_size_bytes=file_size_bytes,
+                    uploaded_by_user_id=uploaded_by_user_id,
+                )
+            )
+            document_record = (
+                self._crm_repository.get_society_onboarding_document_by_id(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    document_id=new_document_id,
+                )
+            )
+            return True, "Onboarding document uploaded successfully.", document_record
+
+    def remove_society_onboarding_document(
+        self,
+        society_id: int,
+        document_id: int,
+    ) -> Tuple[bool, str]:
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            existing_document = (
+                self._crm_repository.get_society_onboarding_document_by_id(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    document_id=document_id,
+                )
+            )
+            if not existing_document:
+                return False, "Document not found."
+
+            deleted_rows: int = self._crm_repository.delete_society_onboarding_document(
+                database_cursor=database_cursor,
+                society_id=society_id,
+                document_id=document_id,
+            )
+            if deleted_rows == 0:
+                return False, "Document not found."
+
+            delete_uploaded_file_if_local(existing_document.get("file_path_or_url"))
+            return True, "Onboarding document deleted successfully."
 
     # -------------------------------------------------------------------------
     # SOCIETY ENTITLEMENTS & LICENSE MANAGEMENT
@@ -425,11 +984,38 @@ class NiravayakClientOnboardingService:
         numbering_pattern: str = "FLOOR_PREFIX",
         flat_type: str = "REGULAR",
         super_builtup_area_sqft: float = 1000.0,
+        topology_config: Optional[Dict[str, Any]] = None,
     ) -> Tuple[bool, str, Dict[str, Any]]:
         """
         Atomic ACID bulk provisioning of wings and flats for a society from Central CRM.
-        Occupancy status defaults cleanly without resident assignment.
+        Supports either per-wing topology_config (with per-floor overrides) or uniform wing_names_list.
         """
+        if topology_config and topology_config.get("wings_config"):
+            with self._database_connection_manager.database_transaction_scope() as database_cursor:
+                society_record = self._crm_repository.get_society_by_id(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                )
+                if not society_record:
+                    raise ValueError("Target society does not exist.")
+                total_wings_created_count, total_flats_created_count = (
+                    self._provision_wings_from_topology_config(
+                        database_cursor=database_cursor,
+                        society_id=society_id,
+                        topology_config=topology_config,
+                    )
+                )
+            summary_payload = {
+                "society_id": society_id,
+                "wings_created_count": total_wings_created_count,
+                "flats_created_count": total_flats_created_count,
+            }
+            return (
+                True,
+                f"Successfully provisioned {total_flats_created_count} flats across {len(topology_config['wings_config'])} wings.",
+                summary_payload,
+            )
+
         if not wing_names_list:
             raise ValueError("At least one wing name must be provided.")
         if start_floor_number > end_floor_number:

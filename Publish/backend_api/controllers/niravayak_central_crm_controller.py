@@ -10,7 +10,7 @@ Protected strictly by @require_super_admin. Zero SQL queries inside controller.
 """
 
 from typing import Any, Dict, List, Optional
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g as flask_global_context
 
 from backend_api.middlewares.tenant_privacy_and_entitlement_middleware import (
     require_super_admin,
@@ -230,6 +230,34 @@ def create_niravayak_central_crm_blueprint(
         society_clients = onboarding_service.retrieve_all_onboarded_societies()
         return jsonify({"success": True, "data": society_clients}), 200
 
+    @central_crm_blueprint.route("/clients/preview-code", methods=["POST"])
+    @require_super_admin
+    def handle_preview_society_unique_code():
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True) or {}
+        society_legal_name: str = str(request_payload.get("society_legal_name") or "").strip()
+        area_name: Optional[str] = request_payload.get("area_name")
+        pin_code: Optional[str] = request_payload.get("pin_code")
+        city_name: Optional[str] = request_payload.get("city_name")
+
+        if not society_legal_name:
+            return jsonify({"success": True, "data": {"society_unique_code": ""}}), 200
+
+        generated_code: str = onboarding_service.preview_unique_society_code(
+            society_legal_name=society_legal_name,
+            area_name=str(area_name) if area_name else None,
+            pin_code=str(pin_code) if pin_code else None,
+            city_name=str(city_name) if city_name else None,
+        )
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "data": {"society_unique_code": generated_code},
+                }
+            ),
+            200,
+        )
+
     @central_crm_blueprint.route("/clients", methods=["POST"])
     @require_super_admin
     def handle_onboard_society_client():
@@ -239,7 +267,6 @@ def create_niravayak_central_crm_blueprint(
 
         required_fields = [
             "society_legal_name",
-            "society_unique_code",
             "city_name",
             "rwa_contact_person_name",
             "rwa_contact_phone_number",
@@ -258,28 +285,64 @@ def create_niravayak_central_crm_blueprint(
                     400,
                 )
 
-        is_successful, response_message, onboarding_data = (
-            onboarding_service.onboard_new_society_client(
-                society_legal_name=str(request_payload["society_legal_name"]),
-                society_unique_code=str(request_payload["society_unique_code"]),
-                city_name=str(request_payload["city_name"]),
-                rwa_contact_person_name=str(request_payload["rwa_contact_person_name"]),
-                rwa_contact_phone_number=str(
-                    request_payload["rwa_contact_phone_number"]
-                ),
-                subscribed_plan_id=int(request_payload["subscribed_plan_id"]),
-                state_name=str(request_payload.get("state_name", "Gujarat")),
-                registration_number=request_payload.get("registration_number"),
-                billing_address=request_payload.get("billing_address"),
-                gstin_number=request_payload.get("gstin_number"),
-                rwa_contact_email_address=request_payload.get("rwa_contact_email_address"),
-                associated_lead_id=(
-                    int(request_payload["associated_lead_id"])
-                    if request_payload.get("associated_lead_id")
-                    else None
-                ),
-            )
+        current_user_context = getattr(flask_global_context, "authenticated_user", None)
+        uploader_user_id: Optional[int] = (
+            int(current_user_context.user_id)
+            if current_user_context and getattr(current_user_context, "user_id", None)
+            else None
         )
+
+        try:
+            is_successful, response_message, onboarding_data = (
+                onboarding_service.onboard_new_society_client(
+                    society_legal_name=str(request_payload["society_legal_name"]),
+                    society_unique_code=(
+                        str(request_payload["society_unique_code"])
+                        if request_payload.get("society_unique_code")
+                        else None
+                    ),
+                    area_name=request_payload.get("area_name"),
+                    pin_code=request_payload.get("pin_code"),
+                    city_name=str(request_payload["city_name"]),
+                    rwa_contact_person_name=str(
+                        request_payload["rwa_contact_person_name"]
+                    ),
+                    rwa_contact_phone_number=str(
+                        request_payload["rwa_contact_phone_number"]
+                    ),
+                    subscribed_plan_id=int(request_payload["subscribed_plan_id"]),
+                    state_name=str(request_payload.get("state_name", "Gujarat")),
+                    registration_number=request_payload.get("registration_number"),
+                    billing_address=request_payload.get("billing_address"),
+                    gstin_number=request_payload.get("gstin_number"),
+                    rwa_contact_email_address=request_payload.get(
+                        "rwa_contact_email_address"
+                    ),
+                    rwa_contact_wing_name=request_payload.get("rwa_contact_wing_name"),
+                    rwa_contact_flat_number=request_payload.get(
+                        "rwa_contact_flat_number"
+                    ),
+                    associated_lead_id=(
+                        int(request_payload["associated_lead_id"])
+                        if request_payload.get("associated_lead_id")
+                        else None
+                    ),
+                    onboarding_documents=request_payload.get("onboarding_documents"),
+                    uploaded_by_user_id=uploader_user_id,
+                    topology_config=request_payload.get("topology_config"),
+                )
+            )
+        except ValueError as validation_error:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "DOCUMENT_UPLOAD_ERROR",
+                        "message": str(validation_error),
+                    }
+                ),
+                400,
+            )
 
         if not is_successful:
             return (
@@ -303,6 +366,110 @@ def create_niravayak_central_crm_blueprint(
             ),
             201,
         )
+
+    @central_crm_blueprint.route(
+        "/clients/<int:society_id>/documents", methods=["GET"]
+    )
+    @require_super_admin
+    def handle_get_society_onboarding_documents(society_id: int):
+        documents_list = onboarding_service.retrieve_society_onboarding_documents(
+            society_id=society_id
+        )
+        return jsonify({"success": True, "data": documents_list}), 200
+
+    @central_crm_blueprint.route(
+        "/clients/<int:society_id>/documents", methods=["POST"]
+    )
+    @require_super_admin
+    def handle_upload_society_onboarding_document(society_id: int):
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if not request_payload:
+            return jsonify({"success": False, "message": "Invalid JSON body."}), 400
+
+        file_data_url: Optional[str] = (
+            request_payload.get("file_data_url")
+            or request_payload.get("file_path_or_url")
+        )
+        file_name: str = str(request_payload.get("file_name") or "").strip()
+        if not file_data_url or not file_name:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_DOCUMENT_FIELDS",
+                        "message": "'file_name' and 'file_data_url' are required.",
+                    }
+                ),
+                400,
+            )
+
+        current_user_context = getattr(flask_global_context, "authenticated_user", None)
+        uploader_user_id: Optional[int] = (
+            int(current_user_context.user_id)
+            if current_user_context and getattr(current_user_context, "user_id", None)
+            else None
+        )
+
+        try:
+            is_successful, response_message, document_record = (
+                onboarding_service.upload_society_onboarding_document(
+                    society_id=society_id,
+                    document_type=str(
+                        request_payload.get("document_type") or "SIGNED_CONTRACT"
+                    ),
+                    document_title=str(
+                        request_payload.get("document_title") or file_name
+                    ),
+                    file_name=file_name,
+                    file_data_url=str(file_data_url),
+                    file_size_bytes=(
+                        int(request_payload["file_size_bytes"])
+                        if request_payload.get("file_size_bytes") is not None
+                        else None
+                    ),
+                    uploaded_by_user_id=uploader_user_id,
+                )
+            )
+        except ValueError as validation_error:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "DOCUMENT_UPLOAD_ERROR",
+                        "message": str(validation_error),
+                    }
+                ),
+                400,
+            )
+
+        if not is_successful:
+            return jsonify({"success": False, "message": response_message}), 400
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": document_record,
+                }
+            ),
+            201,
+        )
+
+    @central_crm_blueprint.route(
+        "/clients/<int:society_id>/documents/<int:document_id>", methods=["DELETE"]
+    )
+    @require_super_admin
+    def handle_delete_society_onboarding_document(society_id: int, document_id: int):
+        is_successful, response_message = (
+            onboarding_service.remove_society_onboarding_document(
+                society_id=society_id,
+                document_id=document_id,
+            )
+        )
+        if not is_successful:
+            return jsonify({"success": False, "message": response_message}), 404
+        return jsonify({"success": True, "message": response_message}), 200
 
     @central_crm_blueprint.route(
         "/clients/<int:society_id>/entitlements", methods=["PUT"]
@@ -408,6 +575,7 @@ def create_niravayak_central_crm_blueprint(
         numbering_pattern = str(request_payload.get("numbering_pattern", "FLOOR_PREFIX"))
         flat_type = str(request_payload.get("flat_type", "REGULAR"))
         super_builtup_area_sqft = float(request_payload.get("super_builtup_area_sqft", 1000.0))
+        topology_config = request_payload.get("topology_config")
 
         try:
             is_successful, response_message, summary_data = (
@@ -420,6 +588,7 @@ def create_niravayak_central_crm_blueprint(
                     numbering_pattern=numbering_pattern,
                     flat_type=flat_type,
                     super_builtup_area_sqft=super_builtup_area_sqft,
+                    topology_config=topology_config,
                 )
             )
             return (

@@ -563,6 +563,40 @@ class MobileOnboardingService:
                 otp_id=otp_record["otp_id"],
             )
 
+        wing_name: str = str(matching_flat.get("wing_name") or "").strip()
+        flat_number: str = str(matching_flat.get("flat_number") or "").strip()
+        unit_label: str = (
+            f"{wing_name}-{flat_number}"
+            if wing_name and flat_number
+            else flat_number or wing_name or f"Flat #{flat_id}"
+        )
+
+        try:
+            approver_device_tokens: List[str] = (
+                self._device_token_repository.get_active_resident_approver_tokens_for_society(
+                    society_id=society_id
+                )
+            )
+            if approver_device_tokens:
+                self._fcm_push_service.send_push_to_tokens(
+                    device_tokens=approver_device_tokens,
+                    notification_title="New Member Approval Request",
+                    notification_body=(
+                        f"{cleaned_full_name} ({normalized_resident_type.title()}) "
+                        f"requested access for {unit_label} in "
+                        f"{society_record['society_legal_name']}."
+                    ),
+                    data_payload={
+                        "notification_type": "MEMBER_APPROVAL_REQUEST",
+                        "society_id": str(society_id),
+                        "user_id": str(target_user_id),
+                        "flat_id": str(flat_id),
+                        "resident_type": normalized_resident_type,
+                    },
+                )
+        except Exception:
+            pass
+
         return (
             True,
             "Registration submitted successfully! Your account is pending approval from the Society Admin.",

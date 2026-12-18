@@ -193,6 +193,7 @@ def create_society_helpdesk_blueprint(
                 assigned_to_type=payload.get("assigned_to_type", "UNASSIGNED"),
                 assigned_to_id=payload.get("assigned_to_id"),
                 assigned_to_name=payload.get("assigned_to_name"),
+                category_name=payload.get("category_name"),
             )
             return jsonify({"success": True, "ticket": ticket}), 201
         except Exception as error:
@@ -213,8 +214,11 @@ def create_society_helpdesk_blueprint(
             return jsonify({"success": False, "error_message": str(server_error)}), 500
 
     @blueprint.route("/tickets/<ticket_id>/status", methods=["PUT"])
-    @require_admin
+    @require_member_or_admin
     def handle_update_ticket_status(ticket_id: str):
+        user_context: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         payload = request.get_json() or {}
         new_status = payload.get("status")
         if not new_status:
@@ -222,6 +226,28 @@ def create_society_helpdesk_blueprint(
                 jsonify({"success": False, "error_message": "New status is required"}),
                 400,
             )
+
+        if user_context.user_role == "RESIDENT":
+            if str(new_status).upper() != "CLOSED":
+                return (
+                    jsonify({"success": False, "error_message": "Residents can only close resolved tickets."}),
+                    403,
+                )
+            existing_ticket = helpdesk_service.get_ticket_details(ticket_id)
+            if not existing_ticket:
+                return (
+                    jsonify({"success": False, "error_message": "Ticket not found"}),
+                    404,
+                )
+            owns_ticket = (
+                (existing_ticket.get("resident_id") and existing_ticket.get("resident_id") == user_context.user_id)
+                or (existing_ticket.get("flat_id") and existing_ticket.get("flat_id") == user_context.flat_id)
+            )
+            if not owns_ticket:
+                return (
+                    jsonify({"success": False, "error_message": "Not authorized to close this ticket."}),
+                    403,
+                )
 
         try:
             ticket = helpdesk_service.update_ticket_status(ticket_id, new_status)

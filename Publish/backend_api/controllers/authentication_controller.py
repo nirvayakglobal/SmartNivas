@@ -73,6 +73,9 @@ def create_authentication_blueprint(
         phone_number: Optional[str] = request_payload.get("phone_number")
         plaintext_password: Optional[str] = request_payload.get("password")
         society_unique_code: Optional[str] = request_payload.get("society_code")
+        require_society_selection: bool = bool(
+            request_payload.get("require_society_selection", False)
+        )
 
         if not phone_number or not plaintext_password:
             return (
@@ -93,6 +96,7 @@ def create_authentication_blueprint(
                 society_unique_code=(
                     str(society_unique_code) if society_unique_code else None
                 ),
+                require_society_selection=require_society_selection,
             )
         )
 
@@ -114,6 +118,53 @@ def create_authentication_blueprint(
                     "success": True,
                     "message": response_message,
                     "data": response_data,
+                }
+            ),
+            200,
+        )
+
+    @authentication_blueprint.route("/activate-society-admin/context", methods=["GET"])
+    def handle_get_society_admin_activation_context():
+        """
+        Endpoint: GET /api/auth/activate-society-admin/context?token=...
+        Returns society and contact flat metadata for the pending bootstrap token.
+        """
+        bootstrap_token: str = str(request.args.get("token") or "").strip()
+        if not bootstrap_token:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "MISSING_BOOTSTRAP_TOKEN",
+                        "message": "Query parameter 'token' is required.",
+                    }
+                ),
+                400,
+            )
+
+        is_successful, response_message, context_data = (
+            authentication_service.get_bootstrap_activation_context(
+                bootstrap_activation_token=bootstrap_token
+            )
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "INVALID_BOOTSTRAP_TOKEN",
+                        "message": response_message,
+                    }
+                ),
+                404,
+            )
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": response_message,
+                    "data": context_data,
                 }
             ),
             200,
@@ -638,6 +689,9 @@ def create_authentication_blueprint(
                 phone_number=str(request_payload["phone_number"]),
                 otp_code=str(request_payload["otp_code"]),
                 society_id=parsed_society_id,
+                require_society_selection=bool(
+                    request_payload.get("require_society_selection", False)
+                ),
             )
         )
         if not is_successful:
