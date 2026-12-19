@@ -22,8 +22,10 @@ from backend_api.repositories.society_topology_and_user_repository import (
     SocietyTopologyAndUserRepository,
 )
 from backend_api.middlewares.jwt_authentication_middleware import (
-    require_jwt_authentication,
     AuthenticatedUserContext,
+)
+from backend_api.middlewares.tenant_privacy_and_entitlement_middleware import (
+    require_society_permission,
 )
 
 
@@ -38,13 +40,15 @@ def create_security_guard_gate_blueprint(
     guard_geofence_service = geofence_service or GuardGeofenceService()
 
     @guard_blueprint.route("/walkin-entry", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(
+        allowed_roles=["GUARD", "SOCIETY_ADMIN"],
+        required_feature_flag="enable_walkin_approval",
+        required_permission="visitor_logs",
+    )
     def handle_walkin_entry():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if user.user_role not in {"GUARD", "SOCIETY_ADMIN"}:
-            return jsonify({"success": False, "message": "Access restricted to guards."}), 403
 
         data = request.get_json(silent=True) or {}
         flat_id = data.get("flat_id")
@@ -75,15 +79,24 @@ def create_security_guard_gate_blueprint(
         return jsonify({"success": True, "message": msg, "data": log}), 201
 
     @guard_blueprint.route("/visit-status/<int:visit_log_id>", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["GUARD", "SOCIETY_ADMIN"], required_permission="visitor_logs")
     def handle_check_visit_status(visit_log_id: int):
-        success, msg, log = service.check_visit_status(visit_log_id)
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        success, msg, log = service.check_visit_status(
+            visit_log_id, society_id=user.society_id
+        )
         if not success:
             return jsonify({"success": False, "message": msg}), 404
         return jsonify({"success": True, "data": log}), 200
 
     @guard_blueprint.route("/verify-passcode", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(
+        allowed_roles=["GUARD", "SOCIETY_ADMIN"],
+        required_feature_flag="enable_preapproval_passcode",
+        required_permission="visitor_logs",
+    )
     def handle_verify_passcode():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -105,7 +118,7 @@ def create_security_guard_gate_blueprint(
         return jsonify({"success": True, "message": msg, "data": result}), 200
 
     @guard_blueprint.route("/active-visitors", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["GUARD", "SOCIETY_ADMIN"], required_permission="visitor_logs")
     def handle_get_active_visitors():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -114,18 +127,20 @@ def create_security_guard_gate_blueprint(
         return jsonify({"success": True, "data": visitors}), 200
 
     @guard_blueprint.route("/checkout/<int:visit_log_id>", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["GUARD", "SOCIETY_ADMIN"], required_permission="visitor_logs")
     def handle_checkout(visit_log_id: int):
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        success, msg = service.checkout_visitor(visit_log_id, user.user_id)
+        success, msg = service.checkout_visitor(
+            visit_log_id, user.user_id, society_id=user.society_id
+        )
         if not success:
             return jsonify({"success": False, "message": msg}), 400
         return jsonify({"success": True, "message": msg}), 200
 
     @guard_blueprint.route("/flats-lookup", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["GUARD", "SOCIETY_ADMIN"], required_permission="visitor_logs")
     def handle_flats_lookup():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -134,19 +149,22 @@ def create_security_guard_gate_blueprint(
         return jsonify({"success": True, "data": flats}), 200
 
     @guard_blueprint.route("/flat-past-visitors/<int:flat_id>", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["GUARD", "SOCIETY_ADMIN"], required_permission="visitor_logs")
     def handle_flat_past_visitors(flat_id: int):
-        past_visitors = service.get_past_visitors_for_flat(flat_id)
+        user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        past_visitors = service.get_past_visitors_for_flat(
+            flat_id, society_id=user.society_id
+        )
         return jsonify({"success": True, "data": past_visitors}), 200
 
     @guard_blueprint.route("/geofence-config", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["GUARD", "SOCIETY_ADMIN"], required_permission="gates")
     def handle_get_guard_geofence_config():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if authenticated_user.user_role not in {"GUARD", "SOCIETY_ADMIN"}:
-            return jsonify({"success": False, "message": "Access restricted to guards."}), 403
 
         is_successful, response_message, geofence_config = (
             guard_geofence_service.get_geofence_configuration(
@@ -158,13 +176,11 @@ def create_security_guard_gate_blueprint(
         return jsonify({"success": True, "data": geofence_config}), 200
 
     @guard_blueprint.route("/location-ping", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["GUARD", "SOCIETY_ADMIN"], required_permission="gates")
     def handle_guard_location_ping():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if authenticated_user.user_role not in {"GUARD", "SOCIETY_ADMIN"}:
-            return jsonify({"success": False, "message": "Access restricted to guards."}), 403
 
         request_payload: Dict[str, Any] = request.get_json(silent=True) or {}
         raw_latitude = request_payload.get("latitude")

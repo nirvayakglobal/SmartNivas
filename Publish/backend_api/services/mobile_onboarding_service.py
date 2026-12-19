@@ -210,16 +210,15 @@ class MobileOnboardingService:
                         None,
                     )
                 approved_resident_user_id = approved_resident["user_id"]
-                if normalized_purpose == "PASSWORD_RESET":
-                    target_email = self._normalize_and_validate_email(
-                        approved_resident.get("email")
+                target_email = self._normalize_and_validate_email(
+                    approved_resident.get("email")
+                )
+                if normalized_purpose == "PASSWORD_RESET" and not target_email:
+                    return (
+                        False,
+                        "No email address is registered for this account. Please contact your Society Admin.",
+                        None,
                     )
-                    if not target_email:
-                        return (
-                            False,
-                            "No email address is registered for this account. Please contact your Society Admin.",
-                            None,
-                        )
 
             recent_otp_count: int = (
                 self._mobile_otp_repository.count_recent_otps_for_phone(
@@ -286,6 +285,15 @@ class MobileOnboardingService:
                 if push_sent_count > 0:
                     otp_delivery_channel = "PUSH_NOTIFICATION"
 
+            if otp_delivery_channel != "PUSH_NOTIFICATION" and target_email:
+                email_sent, _ = self._email_delivery_service.send_otp_email(
+                    recipient_email=target_email,
+                    otp_code=generated_otp_code,
+                    purpose=normalized_purpose,
+                )
+                if email_sent:
+                    otp_delivery_channel = "EMAIL"
+
         response_data: Dict[str, Any] = {
             "phone_number": normalized_phone,
             "email": target_email,
@@ -293,10 +301,13 @@ class MobileOnboardingService:
             "otp_delivery_channel": otp_delivery_channel,
             "push_sent_count": push_sent_count,
         }
-        # Expose OTP when no email/push/SMS gateway delivered it so local/QA testing works cleanly
+        # Never expose debug_otp in production; only allow in non-production dev/E2E environments
+        is_production_runtime: bool = (
+            os.environ.get("FLASK_ENV", "production").strip().lower() == "production"
+        )
         if (
-            otp_delivery_channel not in ("EMAIL", "PUSH_NOTIFICATION")
-            and os.environ.get("SMS_GATEWAY_ENABLED", "").lower() != "true"
+            not is_production_runtime
+            and otp_delivery_channel not in ("EMAIL", "PUSH_NOTIFICATION")
         ):
             response_data["debug_otp"] = generated_otp_code
 

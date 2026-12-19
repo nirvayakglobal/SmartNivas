@@ -207,13 +207,13 @@ def require_society_permission(
                                 ),
                                 403,
                             )
-                    elif not committee_access_profile.get("web_permissions"):
+                    else:
                         return (
                             jsonify(
                                 {
                                     "success": False,
                                     "error_code": "INSUFFICIENT_ROLE_PERMISSION",
-                                    "message": "Your committee role does not have any web portal permissions.",
+                                    "message": "Your committee role does not have permission for this administrative action.",
                                 }
                             ),
                             403,

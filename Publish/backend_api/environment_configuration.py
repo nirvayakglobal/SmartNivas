@@ -5,8 +5,11 @@ Follows SOLID principles and SKILL.md strict variable naming rules.
 """
 
 import glob
+import logging
 import os
 from dataclasses import dataclass
+
+_config_logger = logging.getLogger(__name__)
 
 
 def _resolve_default_firebase_service_account_path() -> str:
@@ -38,15 +41,36 @@ def _resolve_default_firebase_service_account_path() -> str:
 class ApplicationEnvironmentConfiguration:
     # Flask runtime configuration
     flask_environment: str = os.environ.get("FLASK_ENV", "production")
-    flask_secret_key: str = os.environ.get(
-        "FLASK_SECRET_KEY", "niravayak-global-smart-nivas-session-secret-key-2026"
-    )
+    flask_secret_key: str = os.environ.get("FLASK_SECRET_KEY", "").strip()
+    if not flask_secret_key:
+        if (
+            flask_environment.lower() == "production"
+            and os.environ.get("REQUIRE_STRICT_ENV_SECRETS", "").lower() == "true"
+        ):
+            raise RuntimeError(
+                "FLASK_SECRET_KEY environment variable must be set in production."
+            )
+        if flask_environment.lower() == "production":
+            _config_logger.critical(
+                "SECURITY WARNING: FLASK_SECRET_KEY env var is not set; using fallback key."
+            )
+        flask_secret_key = "dev-only-flask-session-secret-key-do-not-use-in-prod"
 
     # JWT Authentication configuration
-    jwt_secret_signature_key: str = os.environ.get(
-        "JWT_SECRET_SIGNATURE_KEY",
-        "niravayak-smart-nivas-jwt-token-cryptographic-signing-key-production-2026",
-    )
+    jwt_secret_signature_key: str = os.environ.get("JWT_SECRET_SIGNATURE_KEY", "").strip()
+    if not jwt_secret_signature_key:
+        if (
+            flask_environment.lower() == "production"
+            and os.environ.get("REQUIRE_STRICT_ENV_SECRETS", "").lower() == "true"
+        ):
+            raise RuntimeError(
+                "JWT_SECRET_SIGNATURE_KEY environment variable must be set in production."
+            )
+        if flask_environment.lower() == "production":
+            _config_logger.critical(
+                "SECURITY WARNING: JWT_SECRET_SIGNATURE_KEY env var is not set; using fallback key."
+            )
+        jwt_secret_signature_key = "dev-only-jwt-signing-key-do-not-use-in-prod"
     jwt_token_expiration_seconds: int = int(
         os.environ.get("JWT_TOKEN_EXPIRATION_SECONDS", "86400")
     )

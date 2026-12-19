@@ -6,6 +6,8 @@ Follows SOLID principles (DIP constructor injection), ACID principles, and SKILL
 """
 
 import re
+import threading
+import time
 from typing import Any, Dict, List, Optional, Tuple
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -23,6 +25,43 @@ from backend_api.middlewares.jwt_authentication_middleware import (
     generate_jwt_access_token,
 )
 from backend_api.services.committee_rbac_service import CommitteeRbacService
+
+
+class SlidingWindowRateLimiter:
+    """Thread-safe in-memory rate limiter for brute-force protection on auth endpoints."""
+
+    def __init__(self, max_failures: int = 5, window_seconds: int = 900) -> None:
+        self._max_failures = max_failures
+        self._window_seconds = window_seconds
+        self._failures: Dict[str, List[float]] = {}
+        self._lock = threading.Lock()
+
+    def is_blocked(self, bucket_key: str) -> bool:
+        now = time.time()
+        with self._lock:
+            attempts = [
+                ts for ts in self._failures.get(bucket_key, [])
+                if now - ts < self._window_seconds
+            ]
+            self._failures[bucket_key] = attempts
+            return len(attempts) >= self._max_failures
+
+    def record_failure(self, bucket_key: str) -> None:
+        now = time.time()
+        with self._lock:
+            attempts = [
+                ts for ts in self._failures.get(bucket_key, [])
+                if now - ts < self._window_seconds
+            ]
+            attempts.append(now)
+            self._failures[bucket_key] = attempts
+
+    def reset(self, bucket_key: str) -> None:
+        with self._lock:
+            self._failures.pop(bucket_key, None)
+
+
+_auth_rate_limiter = SlidingWindowRateLimiter(max_failures=5, window_seconds=900)
 
 
 class AuthenticationAndBootstrapService:
@@ -191,6 +230,9 @@ class AuthenticationAndBootstrapService:
             (is_successful, response_message_or_error, response_payload_dictionary)
         """
         normalized_phone_number: str = phone_number.strip()
+        rate_bucket = f"login:{normalized_phone_number}"
+        if _auth_rate_limiter.is_blocked(rate_bucket):
+            return False, "Too many failed login attempts. Please try again in 15 minutes.", None
 
         with self._database_connection_manager.database_read_scope() as database_cursor:
             target_society_id: Optional[int] = None
@@ -216,6 +258,7 @@ class AuthenticationAndBootstrapService:
             )
 
             if not matching_user_records:
+                _auth_rate_limiter.record_failure(rate_bucket)
                 return False, "Invalid phone number or password.", None
 
             # Find matching user records with correct password
@@ -228,7 +271,10 @@ class AuthenticationAndBootstrapService:
             ]
 
             if not password_matched_records:
+                _auth_rate_limiter.record_failure(rate_bucket)
                 return False, "Invalid phone number or password.", None
+
+            _auth_rate_limiter.reset(rate_bucket)
 
             if require_society_selection and target_society_id is None:
                 eligible_multi_society_records = [
@@ -299,134 +345,6 @@ class AuthenticationAndBootstrapService:
 
         return True, "Authentication successful.", response_payload
 
-    def reset_member_password_with_otp(
-        self,
-        phone_number: str,
-        otp_code: str,
-        new_plaintext_password: str,
-    ) -> Tuple[bool, str]:
-        """
-        Resets or sets a resident member's password after verifying a 6-digit PASSWORD_RESET OTP.
-        """
-        from datetime import datetime
-        import re
-
-        digits_only: str = re.sub(r"\D+", "", str(phone_number or "").strip())
-        normalized_phone: str = (
-            digits_only[2:] if len(digits_only) == 12 and digits_only.startswith("91") else digits_only
-        )
-        cleaned_otp: str = str(otp_code or "").strip()
-        cleaned_password: str = str(new_plaintext_password or "").strip()
-
-        if len(normalized_phone) < 10 or len(cleaned_otp) != 6:
-            return False, "Valid mobile number and 6-digit OTP are required."
-        if len(cleaned_password) < 6:
-            return False, "Password must be at least 6 characters long."
-
-        new_password_hash: str = generate_password_hash(
-            cleaned_password, method="pbkdf2:sha256"
-        )
-
-        with self._database_connection_manager.database_transaction_scope() as database_cursor:
-            otp_record: Optional[Dict[str, Any]] = (
-                self._mobile_otp_repository.find_latest_pending_otp_for_update(
-                    database_cursor=database_cursor,
-                    phone_number=normalized_phone,
-                    purpose="PASSWORD_RESET",
-                )
-            )
-            if not otp_record:
-                return False, "No active password reset OTP found. Please request a new OTP."
-            if otp_record["expires_at"] < datetime.now():
-                return False, "OTP has expired. Please request a new OTP."
-            if int(otp_record["attempt_count"]) >= 5:
-                return False, "Maximum OTP attempts exceeded. Please request a new OTP."
-
-            if not check_password_hash(otp_record["otp_code_hash"], cleaned_otp):
-                self._mobile_otp_repository.increment_otp_attempt_count(
-                    database_cursor=database_cursor,
-                    otp_id=otp_record["otp_id"],
-                )
-                return False, "Incorrect OTP. Please try again."
-
-            resident_candidates = (
-                self._society_topology_repository.find_resident_users_by_phone(
-                    database_cursor=database_cursor,
-                    phone_number=normalized_phone,
-                )
-            )
-            approved_candidates = [
-                resident_row
-                for resident_row in resident_candidates
-                if resident_row.get("is_active")
-                and resident_row.get("approval_status") == "APPROVED"
-            ]
-            if not approved_candidates:
-                return False, "No approved member account found for this mobile number."
-
-            updated_count: int = (
-                self._society_topology_repository.update_resident_password_by_phone(
-                    database_cursor=database_cursor,
-                    phone_number=normalized_phone,
-                    password_hash=new_password_hash,
-                )
-            )
-            if updated_count <= 0:
-                return False, "Unable to update password for this account."
-
-            self._mobile_otp_repository.consume_verification_token(
-                database_cursor=database_cursor,
-                otp_id=otp_record["otp_id"],
-            )
-
-        return True, "Password updated successfully. You can now sign in with your new password."
-
-    def change_authenticated_user_password(
-        self,
-        user_id: int,
-        current_password: Optional[str],
-        new_plaintext_password: str,
-    ) -> Tuple[bool, str]:
-        """
-        Changes password for an authenticated user.
-        If is_password_set is FALSE (first-time setup), current_password is not required.
-        """
-        cleaned_new_password: str = str(new_plaintext_password or "").strip()
-        if len(cleaned_new_password) < 6:
-            return False, "New password must be at least 6 characters long."
-
-        new_password_hash: str = generate_password_hash(
-            cleaned_new_password, method="pbkdf2:sha256"
-        )
-
-        with self._database_connection_manager.database_transaction_scope() as database_cursor:
-            user_record: Optional[Dict[str, Any]] = (
-                self._society_topology_repository.find_user_by_id(
-                    database_cursor=database_cursor,
-                    user_id=user_id,
-                )
-            )
-            if not user_record or not user_record.get("is_active"):
-                return False, "User account not found or inactive."
-
-            is_password_already_set: bool = bool(user_record.get("is_password_set", True))
-            if is_password_already_set:
-                cleaned_current: str = str(current_password or "").strip()
-                if not cleaned_current:
-                    return False, "Current password is required."
-                if not check_password_hash(user_record["password_hash"], cleaned_current):
-                    return False, "Current password is incorrect."
-
-            updated: bool = self._society_topology_repository.update_user_password_by_id(
-                database_cursor=database_cursor,
-                user_id=user_id,
-                password_hash=new_password_hash,
-            )
-            if not updated:
-                return False, "Failed to update password."
-
-        return True, "Password saved successfully."
-
     def authenticate_guard_by_passcode(
         self,
         society_unique_code: str,
@@ -440,6 +358,10 @@ class AuthenticationAndBootstrapService:
         cleaned_passcode: str = str(passcode or "").strip()
         if not cleaned_code or not cleaned_passcode:
             return False, "Society code and passcode are required.", None
+
+        guard_rate_bucket = f"guard_pin:{cleaned_code}"
+        if _auth_rate_limiter.is_blocked(guard_rate_bucket):
+            return False, "Too many invalid guard passcode attempts. Please wait 15 minutes.", None
 
         with self._database_connection_manager.database_read_scope() as database_cursor:
             society_record: Optional[Dict[str, Any]] = (
@@ -470,7 +392,10 @@ class AuthenticationAndBootstrapService:
                     break
 
             if not matched_guard:
+                _auth_rate_limiter.record_failure(guard_rate_bucket)
                 return False, "Invalid guard passcode. Please check with your Society Admin.", None
+
+            _auth_rate_limiter.reset(guard_rate_bucket)
 
             society_details = self._society_topology_repository.find_society_by_id(
                 database_cursor=database_cursor,

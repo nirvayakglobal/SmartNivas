@@ -220,6 +220,33 @@ def create_niravayak_central_crm_blueprint(
             201,
         )
 
+    @central_crm_blueprint.route("/plans/<int:plan_id>", methods=["PUT"])
+    @require_super_admin
+    def handle_update_plan(plan_id: int):
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if not request_payload:
+            return jsonify({"success": False, "message": "Invalid JSON body."}), 400
+
+        is_successful, response_message = (
+            onboarding_service.update_existing_subscription_plan(
+                plan_id=plan_id,
+                plan_name=str(request_payload.get("plan_name", "")),
+                billing_cycle=str(request_payload.get("billing_cycle", "YEARLY")),
+                base_price_inr=float(request_payload.get("base_price_inr", 0.0)),
+                max_gates_allowed=int(request_payload.get("max_gates_allowed", 2)),
+                photo_retention_days=int(request_payload.get("photo_retention_days", 45)),
+                enable_walkin_approval=bool(request_payload.get("enable_walkin_approval", True)),
+                enable_preapproval_passcode=bool(request_payload.get("enable_preapproval_passcode", True)),
+                enable_visitor_photo=bool(request_payload.get("enable_visitor_photo", True)),
+                enable_leave_at_gate=bool(request_payload.get("enable_leave_at_gate", False)),
+                enable_notice_board=bool(request_payload.get("enable_notice_board", False)),
+            )
+        )
+        if not is_successful:
+            status_code = 404 if "not found" in response_message.lower() else 400
+            return jsonify({"success": False, "message": response_message}), status_code
+        return jsonify({"success": True, "message": response_message}), 200
+
     # -------------------------------------------------------------------------
     # ONBOARDED SOCIETY CLIENTS ENDPOINTS (/api/central/clients)
     # -------------------------------------------------------------------------
@@ -285,7 +312,7 @@ def create_niravayak_central_crm_blueprint(
                     400,
                 )
 
-        current_user_context = getattr(flask_global_context, "authenticated_user", None)
+        current_user_context = getattr(flask_global_context, "authenticated_user_context", None)
         uploader_user_id: Optional[int] = (
             int(current_user_context.user_id)
             if current_user_context and getattr(current_user_context, "user_id", None)
@@ -403,7 +430,7 @@ def create_niravayak_central_crm_blueprint(
                 400,
             )
 
-        current_user_context = getattr(flask_global_context, "authenticated_user", None)
+        current_user_context = getattr(flask_global_context, "authenticated_user_context", None)
         uploader_user_id: Optional[int] = (
             int(current_user_context.user_id)
             if current_user_context and getattr(current_user_context, "user_id", None)
@@ -521,6 +548,38 @@ def create_niravayak_central_crm_blueprint(
     def handle_get_all_invoices():
         invoices_list = onboarding_service.retrieve_all_invoices()
         return jsonify({"success": True, "data": invoices_list}), 200
+
+    @central_crm_blueprint.route("/invoices", methods=["POST"])
+    @require_super_admin
+    def handle_create_manual_b2b_invoice():
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if not request_payload:
+            return jsonify({"success": False, "message": "Invalid JSON body."}), 400
+        society_id = request_payload.get("society_id")
+        base_amount_inr = request_payload.get("base_amount_inr")
+        billing_period_start = request_payload.get("billing_period_start")
+        billing_period_end = request_payload.get("billing_period_end")
+        if not society_id or base_amount_inr is None or not billing_period_start or not billing_period_end:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "society_id, base_amount_inr, billing_period_start, and billing_period_end are required.",
+                    }
+                ),
+                400,
+            )
+        is_successful, response_message, invoice_data = (
+            onboarding_service.generate_manual_b2b_invoice(
+                society_id=int(society_id),
+                base_amount_inr=float(base_amount_inr),
+                billing_period_start=str(billing_period_start),
+                billing_period_end=str(billing_period_end),
+            )
+        )
+        if not is_successful:
+            return jsonify({"success": False, "message": response_message}), 400
+        return jsonify({"success": True, "message": response_message, "data": invoice_data}), 201
 
     @central_crm_blueprint.route(
         "/invoices/<int:invoice_id>/status", methods=["PATCH"]

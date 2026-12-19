@@ -61,6 +61,7 @@ class SocietyHelpdeskService:
         icon_name: str,
         badge_color: str,
         is_active: bool,
+        society_id: Optional[int] = None,
     ) -> Optional[Dict[str, Any]]:
         return self._helpdesk_repository.update_category(
             category_id=category_id,
@@ -70,6 +71,7 @@ class SocietyHelpdeskService:
             icon_name=icon_name,
             badge_color=badge_color,
             is_active=is_active,
+            society_id=society_id,
         )
 
     # -------------------------------------------------------------------------
@@ -176,17 +178,34 @@ class SocietyHelpdeskService:
         )
         return [self._enrich_ticket_metadata(t) for t in raw_tickets]
 
-    def get_ticket_details(self, ticket_id: str) -> Optional[Dict[str, Any]]:
+    def get_ticket_details(
+        self,
+        ticket_id: str,
+        society_id: Optional[int] = None,
+        include_internal_notes: bool = True,
+    ) -> Optional[Dict[str, Any]]:
         ticket = self._helpdesk_repository.get_ticket_by_id(ticket_id)
         if not ticket:
             return None
+        if society_id is not None and int(ticket.get("society_id") or 0) != int(society_id):
+            return None
         enriched = self._enrich_ticket_metadata(ticket)
-        enriched["notes"] = self._helpdesk_repository.get_ticket_notes(ticket_id)
+        notes = self._helpdesk_repository.get_ticket_notes(ticket_id)
+        if not include_internal_notes:
+            notes = [note for note in notes if not bool(note.get("is_internal"))]
+        enriched["notes"] = notes
         return enriched
 
-    def update_ticket_status(self, ticket_id: str, new_status: str) -> Optional[Dict[str, Any]]:
+    def update_ticket_status(
+        self,
+        ticket_id: str,
+        new_status: str,
+        society_id: Optional[int] = None,
+    ) -> Optional[Dict[str, Any]]:
         ticket = self._helpdesk_repository.get_ticket_by_id(ticket_id)
         if not ticket:
+            return None
+        if society_id is not None and int(ticket.get("society_id") or 0) != int(society_id):
             return None
 
         clean_status = new_status.upper().strip()
@@ -211,7 +230,12 @@ class SocietyHelpdeskService:
         assigned_to_type: str,
         assigned_to_id: str,
         assigned_to_name: str,
+        society_id: Optional[int] = None,
     ) -> Optional[Dict[str, Any]]:
+        if society_id is not None:
+            existing = self._helpdesk_repository.get_ticket_by_id(ticket_id)
+            if not existing or int(existing.get("society_id") or 0) != int(society_id):
+                return None
         updated = self._helpdesk_repository.assign_ticket(
             ticket_id=ticket_id,
             assigned_to_type=assigned_to_type,

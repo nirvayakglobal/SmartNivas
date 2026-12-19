@@ -5,6 +5,7 @@ and serves an interactive Swagger UI at /api/docs.
 """
 
 import inspect
+import os
 import re
 from typing import Any, Dict, List, Tuple
 from flask import Blueprint, Response, current_app, jsonify, request
@@ -79,8 +80,8 @@ def _build_request_body(openapi_path: str) -> Dict[str, Any]:
                         "type": "object",
                         "required": ["phone_number", "password"],
                         "properties": {
-                            "phone_number": {"type": "string", "example": "9879949984"},
-                            "password": {"type": "string", "example": "Jnetsb56"},
+                            "phone_number": {"type": "string", "example": "9800000000"},
+                            "password": {"type": "string", "example": "YourPasswordHere"},
                             "society_code": {
                                 "type": "string",
                                 "description": "Optional when phone exists in multiple societies",
@@ -204,11 +205,21 @@ def create_swagger_docs_blueprint() -> Blueprint:
 
     @blueprint.route("/openapi.json", methods=["GET"])
     def serve_openapi_spec():
+        if (
+            os.environ.get("FLASK_ENV", "production").lower() == "production"
+            and os.environ.get("ENABLE_PUBLIC_API_DOCS", "").lower() != "true"
+        ):
+            return jsonify({"success": False, "message": "API docs are disabled in production."}), 404
         return jsonify(_build_openapi_spec()), 200
 
     @blueprint.route("/docs", methods=["GET"])
     @blueprint.route("/docs/", methods=["GET"])
     def serve_swagger_ui():
+        if (
+            os.environ.get("FLASK_ENV", "production").lower() == "production"
+            and os.environ.get("ENABLE_PUBLIC_API_DOCS", "").lower() != "true"
+        ):
+            return jsonify({"success": False, "message": "API docs are disabled in production."}), 404
         return Response(SWAGGER_UI_HTML, mimetype="text/html")
 
     return blueprint

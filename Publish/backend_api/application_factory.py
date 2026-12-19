@@ -6,10 +6,11 @@ error handling, and serves compiled static bundles for:
   - mobile_application: /guard and /member
 """
 
+import json
 import os
 import mimetypes
 from typing import Optional
-from flask import Flask, jsonify, send_from_directory, request, make_response
+from flask import Flask, jsonify, send_from_directory, request, make_response, g as flask_global_context
 
 # Ensure Windows registry doesn't misidentify JavaScript as text/plain
 mimetypes.add_type("application/javascript", ".js")
@@ -21,7 +22,14 @@ from backend_api.environment_configuration import (
     global_application_configuration,
     ApplicationEnvironmentConfiguration,
 )
-from backend_api.services.file_storage_service import resolve_uploads_root_directory
+from backend_api.services.file_storage_service import (
+    resolve_uploads_root_directory,
+    sign_upload_urls_in_payload,
+    verify_signed_upload_url,
+)
+from backend_api.middlewares.jwt_authentication_middleware import (
+    decode_and_verify_jwt_token,
+)
 from backend_api.controllers.authentication_controller import (
     create_authentication_blueprint,
 )
@@ -61,6 +69,9 @@ from backend_api.controllers.society_committee_rbac_controller import (
 from backend_api.controllers.society_advertisement_controller import (
     create_society_advertisement_blueprint,
 )
+from backend_api.controllers.community_engagement_controller import (
+    create_community_engagement_blueprint,
+)
 
 
 def create_smart_nivas_flask_application(
@@ -93,7 +104,7 @@ def create_smart_nivas_flask_application(
             if allowed_origin:
                 resp.headers["Access-Control-Allow-Origin"] = allowed_origin
                 resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-                resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+                resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Flat-Id"
                 resp.headers["Access-Control-Allow-Credentials"] = "true"
             return resp
         return None
@@ -104,8 +115,21 @@ def create_smart_nivas_flask_application(
         if allowed_origin:
             response.headers["Access-Control-Allow-Origin"] = allowed_origin
             response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Flat-Id"
             response.headers["Access-Control-Allow-Credentials"] = "true"
+        # Automatically sign /uploads/* paths in authenticated API JSON responses
+        if (
+            request.path.startswith("/api/")
+            and response.is_json
+            and getattr(flask_global_context, "authenticated_user_context", None) is not None
+        ):
+            try:
+                parsed_body = response.get_json(silent=True)
+                if parsed_body is not None:
+                    signed_body = sign_upload_urls_in_payload(parsed_body)
+                    response.set_data(json.dumps(signed_body))
+            except Exception:
+                pass
         return response
 
     # Calculate absolute base directory of the project
@@ -196,6 +220,12 @@ def create_smart_nivas_flask_application(
     flask_application.register_blueprint(
         mobile_push_notifications_blueprint,
         url_prefix="/api/notifications",
+    )
+
+    community_engagement_blueprint = create_community_engagement_blueprint()
+    flask_application.register_blueprint(
+        community_engagement_blueprint,
+        url_prefix="/api/community",
     )
 
     # Global Health Check & API Metadata Endpoint
@@ -375,8 +405,70 @@ def create_smart_nivas_flask_application(
     # Uploaded society documents & images (/uploads/Society_<id>/<category>/<filename>)
     @flask_application.route("/uploads/<path:upload_subpath>")
     def serve_uploaded_society_file(upload_subpath: str):
-        uploads_root: str = resolve_uploads_root_directory()
-        return send_from_directory(uploads_root, upload_subpath)
+        uploads_root: str = os.path.abspath(resolve_uploads_root_directory())
+        normalized_subpath: str = upload_subpath.replace("\\", "/").lstrip("/")
+        candidate_path: str = os.path.abspath(os.path.join(uploads_root, normalized_subpath))
+        if os.path.commonpath([uploads_root, candidate_path]) != uploads_root:
+            return jsonify({"success": False, "message": "Invalid file path."}), 400
+
+        # Allow short-lived HMAC-signed URLs issued by authenticated API endpoints
+        has_valid_signature = verify_signed_upload_url(
+            upload_subpath=normalized_subpath,
+            expires_at_raw=request.args.get("exp"),
+            society_scope_raw=request.args.get("sid"),
+            signature_raw=request.args.get("sig"),
+        )
+        if not has_valid_signature:
+            auth_header = request.headers.get("Authorization", "")
+            parts = auth_header.strip().split(" ")
+            if len(parts) != 2 or parts[0] != "Bearer":
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "error_code": "UNAUTHORIZED_FILE_ACCESS",
+                            "message": "Authentication or valid signed URL is required to access uploaded files.",
+                        }
+                    ),
+                    401,
+                )
+            try:
+                user_context = decode_and_verify_jwt_token(parts[1])
+            except Exception:
+                return jsonify({"success": False, "message": "Invalid or expired token."}), 401
+
+            path_segments = normalized_subpath.split("/")
+            society_folder = path_segments[0] if path_segments else ""
+            category_folder = path_segments[1].lower() if len(path_segments) > 1 else ""
+            if user_context.user_role == "SUPER_ADMIN":
+                if category_folder != "onboarding":
+                    return (
+                        jsonify(
+                            {
+                                "success": False,
+                                "error_code": "PRIVACY_WALL_RESTRICTION",
+                                "message": "Super Admins cannot access private society files.",
+                            }
+                        ),
+                        403,
+                    )
+            else:
+                expected_folder = f"Society_{user_context.society_id}"
+                if society_folder != expected_folder:
+                    return (
+                        jsonify(
+                            {
+                                "success": False,
+                                "error_code": "CROSS_TENANT_FILE_ACCESS_DENIED",
+                                "message": "Access denied to another society's files.",
+                            }
+                        ),
+                        403,
+                    )
+
+        response = send_from_directory(uploads_root, normalized_subpath)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     # PWA Manifests and Service Worker routes
     @flask_application.route("/manifest-security-guard.json")

@@ -62,11 +62,11 @@ class SocietyBillingService:
                     "grace_period_days": 5,
                     "penalty_type": "FLAT_FEE",
                     "penalty_amount_or_rate": 500.00,
-                    "beneficiary_name": "SHILP SERENITY CO OPERATIVE HOUSING SERVICE SOCIETY LIMITED",
-                    "bank_name": "ICICI Bank",
+                    "beneficiary_name": "Society Maintenance Account",
+                    "bank_name": "",
                     "account_number": "",
                     "ifsc_code": "",
-                    "upi_vpa": "smartnivas@icici",
+                    "upi_vpa": "",
                 }
                 self._billing_repository.upsert_billing_configuration(
                     cur, society_id, default_config
@@ -621,6 +621,7 @@ class SocietyBillingService:
             upi_intent_uri = f"upi://pay?pa={vpa}&pn={encoded_pn}&am={amount:.2f}&cu=INR&tn={encoded_tn}"
 
             return {
+                "flat_id": invoice.get("flat_id"),
                 "invoice_number": invoice["invoice_number"],
                 "flat_number": f"{invoice['wing_name']}-{invoice['flat_number']}",
                 "resident_name": invoice["resident_name"],

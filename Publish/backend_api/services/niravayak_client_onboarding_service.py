@@ -923,9 +923,92 @@ class NiravayakClientOnboardingService:
             )
             return True, "Subscription plan created successfully.", new_plan_id
 
+    def update_existing_subscription_plan(
+        self,
+        plan_id: int,
+        plan_name: str,
+        billing_cycle: str,
+        base_price_inr: float,
+        max_gates_allowed: int,
+        photo_retention_days: int,
+        enable_walkin_approval: bool,
+        enable_preapproval_passcode: bool,
+        enable_visitor_photo: bool,
+        enable_leave_at_gate: bool,
+        enable_notice_board: bool,
+    ) -> Tuple[bool, str]:
+        if not plan_name.strip():
+            return False, "Plan name cannot be empty."
+        if base_price_inr < 0:
+            return False, "Base price cannot be negative."
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            affected_rows: int = self._crm_repository.update_subscription_plan(
+                database_cursor=database_cursor,
+                plan_id=plan_id,
+                plan_name=plan_name.strip(),
+                billing_cycle=billing_cycle,
+                base_price_inr=base_price_inr,
+                max_gates_allowed=max_gates_allowed,
+                photo_retention_days=photo_retention_days,
+                enable_walkin_approval=enable_walkin_approval,
+                enable_preapproval_passcode=enable_preapproval_passcode,
+                enable_visitor_photo=enable_visitor_photo,
+                enable_leave_at_gate=enable_leave_at_gate,
+                enable_notice_board=enable_notice_board,
+            )
+            if affected_rows == 0:
+                existing_plan = self._crm_repository.get_subscription_plan_by_id(
+                    database_cursor=database_cursor, plan_id=plan_id
+                )
+                if not existing_plan:
+                    return False, "Subscription plan not found."
+            return True, "Subscription plan updated successfully."
+
     def retrieve_all_invoices(self) -> List[Dict[str, Any]]:
         with self._database_connection_manager.database_read_scope() as database_cursor:
             return self._crm_repository.get_all_b2b_invoices(database_cursor)
+
+    def generate_manual_b2b_invoice(
+        self,
+        society_id: int,
+        base_amount_inr: float,
+        billing_period_start: str,
+        billing_period_end: str,
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        if base_amount_inr <= 0:
+            return False, "Base amount must be greater than zero.", None
+        gst_amount_inr = round(base_amount_inr * 0.18, 2)
+        total_amount_inr = round(base_amount_inr + gst_amount_inr, 2)
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            society_record = self._crm_repository.get_society_by_id(
+                database_cursor=database_cursor, society_id=society_id
+            )
+            if not society_record:
+                return False, "Society client not found.", None
+            code_slug = re.sub(r"[^A-Z0-9]+", "", str(society_record["society_unique_code"]).upper())[:12]
+            invoice_number = f"INV-{datetime.now().strftime('%Y%m')}-{code_slug}-{secrets.randbelow(9000) + 1000}"
+            invoice_id = self._crm_repository.insert_b2b_invoice(
+                database_cursor=database_cursor,
+                society_id=society_id,
+                invoice_number=invoice_number,
+                base_amount_inr=base_amount_inr,
+                gst_amount_inr=gst_amount_inr,
+                total_amount_inr=total_amount_inr,
+                billing_period_start=billing_period_start,
+                billing_period_end=billing_period_end,
+                payment_status="UNPAID",
+            )
+            return (
+                True,
+                "B2B GST invoice generated successfully.",
+                {
+                    "invoice_id": invoice_id,
+                    "invoice_number": invoice_number,
+                    "base_amount_inr": base_amount_inr,
+                    "gst_amount_inr": gst_amount_inr,
+                    "total_amount_inr": total_amount_inr,
+                },
+            )
 
     def update_invoice_status(
         self,

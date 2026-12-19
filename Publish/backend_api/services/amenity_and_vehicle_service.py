@@ -1,11 +1,16 @@
 """Service layer for amenity bookings, flat vehicles, and visitor parking passes."""
 
-import random
+import secrets
+from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend_api.repositories.amenity_and_vehicle_repository import (
     AmenityAndVehicleRepository,
 )
+from backend_api.repositories.community_engagement_repository import (
+    CommunityEngagementRepository,
+)
+from backend_api.services.file_storage_service import save_data_url_or_keep_url
 
 ALLOWED_VEHICLE_TYPES = {"2-Wheeler", "4-Wheeler", "EV", "OTHER"}
 ALLOWED_RFID_STATUSES = {"PENDING_VERIFICATION", "ISSUED", "REJECTED"}
@@ -15,9 +20,12 @@ class AmenityAndVehicleService:
     """Business logic for resident amenity bookings and vehicle registry."""
 
     def __init__(
-        self, repository: Optional[AmenityAndVehicleRepository] = None
+        self,
+        repository: Optional[AmenityAndVehicleRepository] = None,
+        community_repository: Optional[CommunityEngagementRepository] = None,
     ) -> None:
         self._repo = repository or AmenityAndVehicleRepository()
+        self._community_repo = community_repository or CommunityEngagementRepository()
 
     def get_flat_amenity_bookings(
         self, society_id: int, flat_id: int
@@ -42,13 +50,29 @@ class AmenityAndVehicleService:
         if not amenity_id or not amenity_name or not booking_date or not time_slot:
             return False, "amenity_id, amenity_name, date_iso, and slot are required.", None
 
+        try:
+            parsed_booking_date = datetime.strptime(booking_date, "%Y-%m-%d").date()
+        except ValueError:
+            return False, "Invalid booking date format (expected YYYY-MM-DD).", None
+
+        if parsed_booking_date < date.today():
+            return False, "Cannot book an amenity for a past date.", None
+
         if self._repo.has_conflicting_amenity_booking(
             society_id, amenity_id, booking_date, time_slot
         ):
             return False, "This amenity slot is already booked.", None
 
-        rental_fee = float(payload.get("rental_fee") or 0)
-        deposit = float(payload.get("deposit") or 0)
+        configured_amenity = self._community_repo.get_society_amenity_by_key(
+            society_id, amenity_id
+        )
+        if configured_amenity:
+            amenity_name = configured_amenity["amenity_name"]
+            rental_fee = float(configured_amenity.get("rental_fee_inr") or 0)
+            deposit = float(configured_amenity.get("deposit_inr") or 0)
+        else:
+            rental_fee = max(0.0, float(payload.get("rental_fee") or 0))
+            deposit = max(0.0, float(payload.get("deposit") or 0))
         booking = self._repo.create_amenity_booking(
             society_id=society_id,
             flat_id=flat_id,
@@ -87,6 +111,15 @@ class AmenityAndVehicleService:
         if not make_model or not plate_number:
             return False, "make_model and plate_number are required.", None
 
+        persisted_rc_url = None
+        if rc_photo:
+            persisted_rc_url = save_data_url_or_keep_url(
+                value=str(rc_photo),
+                society_id=society_id,
+                category="vehicles",
+                filename_prefix=f"rc_{plate_number}",
+            )
+
         try:
             vehicle = self._repo.create_flat_vehicle(
                 society_id=society_id,
@@ -96,7 +129,7 @@ class AmenityAndVehicleService:
                 make_model=make_model,
                 plate_number=plate_number,
                 assigned_bay=assigned_bay or "PENDING",
-                rc_photo_url=str(rc_photo) if rc_photo else None,
+                rc_photo_url=persisted_rc_url,
             )
             return True, "Vehicle registered for RFID verification.", vehicle
         except Exception as err:
@@ -136,7 +169,7 @@ class AmenityAndVehicleService:
         guest_name = str(payload.get("guest_name") or "").strip()
         slot_window = str(payload.get("slot_window") or "Today").strip()
         bay_code = str(
-            payload.get("bay_code") or f"VP-{random.randint(10, 99)}"
+            payload.get("bay_code") or f"VP-{10 + secrets.randbelow(90)}"
         ).strip().upper()
 
         if not guest_name:

@@ -19,6 +19,10 @@ from typing import Any, Dict, Optional
 from flask import Blueprint, request, jsonify, g as flask_global_context
 
 from backend_api.services.society_billing_service import SocietyBillingService
+from backend_api.database.mysql_connection_pool_manager import database_read_scope
+from backend_api.repositories.society_topology_and_user_repository import (
+    SocietyTopologyAndUserRepository,
+)
 from backend_api.middlewares.jwt_authentication_middleware import (
     AuthenticatedUserContext,
 )
@@ -39,7 +43,25 @@ def create_society_billing_blueprint(
         allowed_roles=["SOCIETY_ADMIN"],
         required_permission="billing",
     )
-    require_any = require_society_permission(allowed_roles=["SOCIETY_ADMIN", "RESIDENT", "GUARD"])
+    require_resident_or_admin = require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"]
+    )
+    topology_repo = SocietyTopologyAndUserRepository()
+
+    def _get_allowed_flat_ids_for_resident(user_context: AuthenticatedUserContext):
+        if not user_context.society_id:
+            return set()
+        with database_read_scope() as database_cursor:
+            user_flats = topology_repo.get_user_flats_with_wings(
+                database_cursor=database_cursor,
+                user_id=user_context.user_id,
+                society_id=user_context.society_id,
+                primary_flat_id=user_context.flat_id,
+            )
+        allowed_ids = {int(f["flat_id"]) for f in user_flats if f.get("flat_id") is not None}
+        if user_context.flat_id:
+            allowed_ids.add(int(user_context.flat_id))
+        return allowed_ids
 
     # =========================================================================
     # Configuration & Heads
@@ -158,7 +180,7 @@ def create_society_billing_blueprint(
         return jsonify({"success": success, "message": message}), status_code
 
     @billing_blueprint.route("/notice-circular", methods=["GET"])
-    @require_any
+    @require_resident_or_admin
     def handle_get_notice_circular():
         user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         period_label = request.args.get("period_label")
@@ -179,10 +201,23 @@ def create_society_billing_blueprint(
         return jsonify({"success": True, "data": ledger_flats}), 200
 
     @billing_blueprint.route("/ledger/<int:flat_id>", methods=["GET"])
-    @require_any
+    @require_resident_or_admin
     def handle_get_flat_statement(flat_id: int):
         user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         target_flat_id = flat_id if flat_id > 0 else (user_context.flat_id or 0)
+        if user_context.user_role == "RESIDENT":
+            allowed_flat_ids = _get_allowed_flat_ids_for_resident(user_context)
+            if target_flat_id not in allowed_flat_ids:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "error_code": "FORBIDDEN_FLAT_LEDGER",
+                            "message": "You are only authorized to view ledgers for your own flat.",
+                        }
+                    ),
+                    403,
+                )
         statement = billing_service.get_flat_statement(user_context.society_id, target_flat_id)
         return jsonify({"success": True, "data": statement}), 200
 
@@ -211,7 +246,7 @@ def create_society_billing_blueprint(
     # =========================================================================
 
     @billing_blueprint.route("/invoices/<int:invoice_id>/upi-qr", methods=["GET"])
-    @require_any
+    @require_resident_or_admin
     def handle_get_invoice_upi_qr(invoice_id: int):
         user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         upi_details = billing_service.generate_invoice_upi_details(
@@ -219,6 +254,19 @@ def create_society_billing_blueprint(
         )
         if not upi_details:
             return jsonify({"success": False, "message": "Invoice or configuration not found."}), 404
+        if user_context.user_role == "RESIDENT":
+            allowed_flat_ids = _get_allowed_flat_ids_for_resident(user_context)
+            if upi_details.get("flat_id") not in allowed_flat_ids:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "error_code": "FORBIDDEN_INVOICE_ACCESS",
+                            "message": "You are not authorized to access another flat's invoice.",
+                        }
+                    ),
+                    403,
+                )
         return jsonify({"success": True, "data": upi_details}), 200
 
     # =========================================================================
@@ -226,14 +274,25 @@ def create_society_billing_blueprint(
     # =========================================================================
 
     @billing_blueprint.route("/invoices/<int:invoice_id>/submit-proof", methods=["POST"])
-    @require_any
+    @require_resident_or_admin
     def handle_submit_payment_proof(invoice_id: int):
         user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         payload = request.get_json(silent=True) or {}
+        effective_flat_id = user_context.flat_id
+        if user_context.user_role == "RESIDENT":
+            raw_flat_override = request.headers.get("X-Flat-Id") or payload.get("flat_id")
+            if raw_flat_override is not None and str(raw_flat_override).strip() != "":
+                try:
+                    candidate_flat_id = int(raw_flat_override)
+                except (TypeError, ValueError):
+                    return jsonify({"success": False, "message": "Invalid flat_id."}), 400
+                if candidate_flat_id not in _get_allowed_flat_ids_for_resident(user_context):
+                    return jsonify({"success": False, "message": "Not authorized for this flat."}), 403
+                effective_flat_id = candidate_flat_id
         success, message, data = billing_service.submit_resident_payment_proof(
             society_id=user_context.society_id,
             user_id=user_context.user_id,
-            flat_id=user_context.flat_id,
+            flat_id=effective_flat_id,
             invoice_id=invoice_id,
             payload=payload,
         )
