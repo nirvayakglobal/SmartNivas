@@ -163,10 +163,15 @@ if "%RUN_ISOLATED%"=="1" (
 where maestro >nul 2>&1
 if "%ERRORLEVEL%"=="0" (
     if "%RUN_ISOLATED%"=="1" (
-        echo.
-        echo [5/5] Running Maestro mobile flows ^(tests\e2e\mobile\flows^)...
-        call maestro test "%ISOLATED_E2E_DIR%\mobile\flows"
-        if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+        powershell -NoProfile -Command "$devs = (& adb devices 2>$null | Select-String '\tdevice$'); if ($devs) { exit 0 } else { exit 1 }" >nul 2>&1
+        if "!ERRORLEVEL!"=="0" (
+            echo.
+            echo [5/5] Running Maestro mobile flows ^(tests\e2e\mobile\flows^)...
+            call maestro test "%ISOLATED_E2E_DIR%\mobile\flows"
+            if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+        ) else (
+            echo [INFO] No Android emulator/device connected; skipping native Maestro flows ^(Expo Web already tested via Playwright^).
+        )
     )
 ) else (
     echo [INFO] Maestro CLI not found on PATH; skipping native mobile YAML flows.
