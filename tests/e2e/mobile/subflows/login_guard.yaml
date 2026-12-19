@@ -1,0 +1,14 @@
+appId: com.smartnivas.app
+---
+- launchApp:
+    clearState: true
+- tapOn: "Security Guard Portal"
+- inputText: "${E2E_SOCIETY_CODE}"
+- tapOn:
+    text: ".*Verify & Continue.*"
+- assertVisible: "Enter 4-digit passcode from Admin"
+- tapOn: "Enter 4-digit passcode from Admin"
+- inputText: "${E2E_GUARD_PASSCODE}"
+- tapOn:
+    text: ".*Unlock Gate Terminal.*"
+- assertNotVisible: "Enter 4-digit passcode from Admin"

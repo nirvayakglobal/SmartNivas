@@ -1,0 +1,19 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+- runFlow: ../subflows/login_member.yaml
+- runFlow:
+    file: ../subflows/navigate_member_tab.yaml
+    env:
+      TARGET_TAB: "Community"
+      TARGET_HEADER: "Polls"
+- tapOn: "Polls"
+- assertVisible:
+    text: ".*One Vote Per Flat.*"
+- runFlow:
+    file: ../subflows/navigate_member_tab.yaml
+    env:
+      TARGET_TAB: "Bills"
+      TARGET_HEADER: "Maintenance"

@@ -1,0 +1,7 @@
+appId: com.smartnivas.app
+---
+- tapOn:
+    text: ".*Sign Out.*|.*Logout.*"
+    optional: true
+- assertVisible:
+    text: ".*Member Portal.*|.*10-digit mobile number.*"

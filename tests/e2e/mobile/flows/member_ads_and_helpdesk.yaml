@@ -1,0 +1,20 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+- runFlow: ../subflows/login_member.yaml
+- assertVisible:
+    text: ".*SOCIETY PARTNERS & OFFERS.*"
+    optional: true
+- runFlow:
+    file: ../subflows/navigate_member_tab.yaml
+    env:
+      TARGET_TAB: "Helpdesk"
+      TARGET_HEADER: "Raise a Complaint / Ticket"
+- tapOn: "Issue Title (e.g. Basement light not working)"
+- inputText: "Maestro Automated Helpdesk Ticket"
+- tapOn: "Describe the issue in detail..."
+- inputText: "Submitted via Maestro flow without hardcoded sleeps."
+- tapOn: "Submit Ticket"
+- assertVisible: "Maestro Automated Helpdesk Ticket"

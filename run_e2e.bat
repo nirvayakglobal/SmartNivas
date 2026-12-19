@@ -11,6 +11,7 @@ echo.
 
 set "ROOT_DIR=%~dp0"
 set "E2E_DIR=%ROOT_DIR%e2e"
+set "ISOLATED_E2E_DIR=%ROOT_DIR%tests\e2e"
 
 if not exist "%E2E_DIR%\package.json" (
     echo [ERROR] e2e\package.json not found.
@@ -33,6 +34,16 @@ if not exist "%LOCALAPPDATA%\ms-playwright\chromium*" (
     echo [1/5] Installing Playwright Chromium browser...
     call npx.cmd playwright install chromium
     if errorlevel 1 goto :error
+)
+
+if exist "%ISOLATED_E2E_DIR%\package.json" (
+    if not exist "%ISOLATED_E2E_DIR%\node_modules\@playwright\test" (
+        echo [1/5] Installing isolated tests\e2e dependencies...
+        pushd "%ISOLATED_E2E_DIR%"
+        call npm.cmd install --no-audit --no-fund
+        popd
+        if errorlevel 1 goto :error
+    )
 )
 
 REM 2. Ensure local smart_nivas_e2e DB schema is synced with production (schema-only, 0 data copied)
@@ -72,47 +83,94 @@ echo   -^> Waiting for ports 5002 and 8081 to be ready...
 powershell -NoProfile -Command "$deadline = (Get-Date).AddSeconds(90); while ((Get-Date) -lt $deadline) { $p1 = (New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 5002).Wait(300); $p2 = (New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 8081).Wait(300); if ($p1 -and $p2) { Write-Host '   -> Both E2E servers are ready.'; exit 0 }; Start-Sleep -Milliseconds 500 }; Write-Host '   -> [WARN] Timed out waiting for servers; proceeding anyway...'"
 
 set "E2E_ADMIN_BASE_URL=http://127.0.0.1:5002"
+set "E2E_WEB_BASE_URL=http://127.0.0.1:5002"
 set "E2E_API_BASE_URL=http://127.0.0.1:5002"
 set "E2E_MOBILE_WEB_URL=http://localhost:8081"
 
-REM 4. Choose test mode (supports CLI arg: watch | full | ui | admin | mobile)
+REM 4. Choose test mode (supports CLI arg: watch | full | ui | admin | mobile | isolated)
 set "CHOICE=%~1"
 if "%CHOICE%"=="" (
     echo.
     echo [4/5] Select E2E Mode:
-    echo   1. Full Lifecycle E2E - Live Browser Watch ^(Headed + SlowMo^) [Default]
-    echo   2. Full Lifecycle E2E - Fast Headless
+    echo   1. Full E2E Suite ^(Lifecycle 01-12 + Isolated POM/API^) - Live Watch [Default]
+    echo   2. Full E2E Suite ^(Lifecycle 01-12 + Isolated POM/API^) - Fast Headless
     echo   3. Interactive Playwright UI Mode
     echo   4. Society Admin Smoke only
     echo   5. Mobile App ^(Expo Web^) Smoke only
+    echo   6. Isolated POM ^& API Contracts Suite only ^(tests\e2e^)
     echo.
-    set /p CHOICE="Enter choice [1-5, default 1]: "
+    set /p CHOICE="Enter choice [1-6, default 1]: "
     if "!CHOICE!"=="" set "CHOICE=1"
 )
 
+set "RUN_ISOLATED=0"
+set "RUN_PRIMARY=1"
 set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
 if /i "%CHOICE%"=="1" (
     set "E2E_SLOW_MO=300"
     set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+    set "RUN_ISOLATED=1"
 )
 if /i "%CHOICE%"=="watch" (
     set "E2E_SLOW_MO=300"
     set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+    set "RUN_ISOLATED=1"
 )
-if /i "%CHOICE%"=="2" set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
-if /i "%CHOICE%"=="full" set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+if /i "%CHOICE%"=="2" (
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+    set "RUN_ISOLATED=1"
+)
+if /i "%CHOICE%"=="full" (
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+    set "RUN_ISOLATED=1"
+)
 if /i "%CHOICE%"=="3" set "PW_CMD=npx.cmd playwright test --ui"
 if /i "%CHOICE%"=="ui" set "PW_CMD=npx.cmd playwright test --ui"
 if /i "%CHOICE%"=="4" set "PW_CMD=npx.cmd playwright test --project=society-admin"
 if /i "%CHOICE%"=="admin" set "PW_CMD=npx.cmd playwright test --project=society-admin"
 if /i "%CHOICE%"=="5" set "PW_CMD=npx.cmd playwright test --project=mobile-web"
 if /i "%CHOICE%"=="mobile" set "PW_CMD=npx.cmd playwright test --project=mobile-web"
+if /i "%CHOICE%"=="6" (
+    set "RUN_PRIMARY=0"
+    set "RUN_ISOLATED=1"
+)
+if /i "%CHOICE%"=="isolated" (
+    set "RUN_PRIMARY=0"
+    set "RUN_ISOLATED=1"
+)
 
-echo.
-echo [5/5] Running: %PW_CMD%
-echo =====================================================================
-call %PW_CMD%
-set "TEST_EXIT=%ERRORLEVEL%"
+set "TEST_EXIT=0"
+if "%RUN_PRIMARY%"=="1" (
+    echo.
+    echo [5/5] Running e2e: %PW_CMD%
+    echo =====================================================================
+    call %PW_CMD%
+    if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+)
+
+if "%RUN_ISOLATED%"=="1" (
+    if exist "%ISOLATED_E2E_DIR%\playwright.config.ts" (
+        echo.
+        echo [5/5] Running isolated POM ^& API suite ^(tests\e2e^)...
+        echo =====================================================================
+        pushd "%ISOLATED_E2E_DIR%"
+        call npx.cmd playwright test
+        if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+        popd
+    )
+)
+
+where maestro >nul 2>&1
+if "%ERRORLEVEL%"=="0" (
+    if "%RUN_ISOLATED%"=="1" (
+        echo.
+        echo [5/5] Running Maestro mobile flows ^(tests\e2e\mobile\flows^)...
+        call maestro test "%ISOLATED_E2E_DIR%\mobile\flows"
+        if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+    )
+) else (
+    echo [INFO] Maestro CLI not found on PATH; skipping native mobile YAML flows.
+)
 
 echo.
 if not "%TEST_EXIT%"=="0" (

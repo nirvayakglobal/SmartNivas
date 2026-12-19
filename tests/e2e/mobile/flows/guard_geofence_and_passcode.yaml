@@ -1,0 +1,18 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- runFlow: ../subflows/login_guard.yaml
+- tapOn: "हिं"
+- assertVisible: "गेट सुरक्षा"
+- tapOn: "ગુ"
+- assertVisible: "ગેટ સુરક્ષા"
+- tapOn: "EN"
+- tapOn:
+    text: ".*Passcode.*"
+- assertVisible:
+    text: ".*6-digit.*|.*Passcode.*"

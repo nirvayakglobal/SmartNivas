@@ -1,0 +1,16 @@
+appId: com.smartnivas.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- assertVisible: "10-digit mobile number"
+- tapOn: "10-digit mobile number"
+- inputText: "${E2E_RESIDENT_PHONE}"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- inputText: "${E2E_RESIDENT_PASSWORD}"
+- tapOn: "Sign In"
+- assertNotVisible: "10-digit mobile number"

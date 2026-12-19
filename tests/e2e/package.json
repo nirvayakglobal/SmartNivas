@@ -1,0 +1,19 @@
+{
+  "name": "smart-nivas-e2e-suite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-grade Playwright (Web) and Maestro (Mobile) E2E automation suite for Smart Nivas",
+  "scripts": {
+    "test": "playwright test",
+    "test:web": "playwright test --project=web-admin --project=web-crm",
+    "test:mobile-web": "playwright test --project=mobile-expo-web",
+    "test:api": "playwright test --project=api-contracts",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^26.6.12",
+    "dotenv": "^16.4.7",
+    "typescript": "^5.7.2"
+  }
+}

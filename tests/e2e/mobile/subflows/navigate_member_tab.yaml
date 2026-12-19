@@ -1,0 +1,5 @@
+appId: com.smartnivas.app
+---
+- tapOn:
+    text: "${TARGET_TAB}"
+- assertVisible: "${TARGET_HEADER}"
