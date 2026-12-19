@@ -1,0 +1,18 @@
+appId: com.smartnivas.app
+env:
+  RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: ".*Member.*"
+    optional: true
+- tapOn: "10-digit mobile number"
+- inputText: "${RESIDENT_PHONE}"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- inputText: "${RESIDENT_PASSWORD}"
+- tapOn: "Sign In"
+- assertNotVisible: "10-digit mobile number"

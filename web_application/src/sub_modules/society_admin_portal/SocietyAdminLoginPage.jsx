@@ -6,8 +6,8 @@ export function SocietyAdminLoginPage() {
     <UnifiedPortalLoginPage
       portalTitle="Society Admin Portal"
       portalSubtitle=""
-      defaultIdentifier="9825000000"
-      defaultPassword="Admin@Shilp2026!"
+      defaultIdentifier={import.meta.env.DEV ? "9825000000" : ""}
+      defaultPassword={import.meta.env.DEV ? "Admin@Shilp2026!" : ""}
       targetRedirect="/Society/Admin/dashboard"
     />
   );

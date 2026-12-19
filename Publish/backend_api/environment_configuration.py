@@ -51,13 +51,13 @@ class ApplicationEnvironmentConfiguration:
         os.environ.get("JWT_TOKEN_EXPIRATION_SECONDS", "86400")
     )
 
-    # MySQL Database connection configuration (Hostinger / Local)
-    mysql_database_host: str = os.environ.get("MYSQL_DATABASE_HOST", "srv1328.hstgr.io")
+    # MySQL Database connection configuration (injected via web.config / env; safe local fallback)
+    mysql_database_host: str = os.environ.get("MYSQL_DATABASE_HOST", "127.0.0.1")
     mysql_database_port: int = int(os.environ.get("MYSQL_DATABASE_PORT", "3306"))
-    mysql_database_user: str = os.environ.get("MYSQL_DATABASE_USER", "u721775120_smartnivas")
-    mysql_database_password: str = os.environ.get("MYSQL_DATABASE_PASSWORD", "Jnetsb56@")
+    mysql_database_user: str = os.environ.get("MYSQL_DATABASE_USER", "root")
+    mysql_database_password: str = os.environ.get("MYSQL_DATABASE_PASSWORD", "")
     mysql_database_name: str = os.environ.get(
-        "MYSQL_DATABASE_NAME", "u721775120_smartnivas"
+        "MYSQL_DATABASE_NAME", "smart_nivas_local"
     )
     mysql_connection_pool_size: int = int(
         os.environ.get("MYSQL_CONNECTION_POOL_SIZE", "10")
@@ -81,6 +81,17 @@ class ApplicationEnvironmentConfiguration:
 
     # Firebase Cloud Messaging (HTTP v1) service account credential file path
     firebase_service_account_path: str = _resolve_default_firebase_service_account_path()
+
+    # SMTP Email Delivery configuration (for OTP verification & password reset)
+    smtp_enabled: bool = os.environ.get("SMTP_ENABLED", "").lower() == "true"
+    smtp_host: str = os.environ.get("SMTP_HOST", "").strip()
+    smtp_port: int = int(os.environ.get("SMTP_PORT", "587"))
+    smtp_username: str = os.environ.get("SMTP_USERNAME", "").strip()
+    smtp_password: str = os.environ.get("SMTP_PASSWORD", "")
+    smtp_from_email: str = os.environ.get(
+        "SMTP_FROM_EMAIL", "no-reply@smartnivas.local"
+    ).strip()
+    smtp_use_tls: bool = os.environ.get("SMTP_USE_TLS", "true").lower() == "true"
 
 
 # Global singleton configuration instance

@@ -31,6 +31,7 @@ from backend_api.services.society_administration_service import (
 )
 from backend_api.services.society_billing_service import SocietyBillingService
 from backend_api.services.flat_family_member_service import FlatFamilyMemberService
+from backend_api.services.amenity_and_vehicle_service import AmenityAndVehicleService
 
 
 def create_resident_member_blueprint(
@@ -44,6 +45,7 @@ def create_resident_member_blueprint(
     admin_service = SocietyAdministrationService(topology_repository=topo_repo)
     billing_service = SocietyBillingService()
     family_member_service = FlatFamilyMemberService(society_topology_repository=topo_repo)
+    amenity_vehicle_service = AmenityAndVehicleService()
 
     @member_blueprint.route("/pending-visitors", methods=["GET"])
     @require_jwt_authentication
@@ -458,5 +460,68 @@ def create_resident_member_blueprint(
             jsonify({"success": is_successful, "message": response_message}),
             (200 if is_successful else 400),
         )
+
+    @member_blueprint.route("/amenities/bookings", methods=["GET"])
+    @require_jwt_authentication
+    def handle_get_member_amenity_bookings():
+        user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        if not user.society_id or not user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+        rows = amenity_vehicle_service.get_flat_amenity_bookings(user.society_id, user.flat_id)
+        return jsonify({"success": True, "data": rows}), 200
+
+    @member_blueprint.route("/amenities/bookings", methods=["POST"])
+    @require_jwt_authentication
+    def handle_create_member_amenity_booking():
+        user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        if not user.society_id or not user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+        payload: Dict[str, Any] = request.get_json(silent=True) or {}
+        ok, msg, data = amenity_vehicle_service.book_amenity(
+            user.society_id, user.flat_id, user.user_id, payload
+        )
+        return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
+
+    @member_blueprint.route("/vehicles", methods=["GET"])
+    @require_jwt_authentication
+    def handle_get_member_vehicles():
+        user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        if not user.society_id or not user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+        rows = amenity_vehicle_service.get_flat_vehicles(user.society_id, user.flat_id)
+        return jsonify({"success": True, "data": rows}), 200
+
+    @member_blueprint.route("/vehicles", methods=["POST"])
+    @require_jwt_authentication
+    def handle_create_member_vehicle():
+        user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        if not user.society_id or not user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+        payload: Dict[str, Any] = request.get_json(silent=True) or {}
+        ok, msg, data = amenity_vehicle_service.register_vehicle(
+            user.society_id, user.flat_id, user.user_id, payload
+        )
+        return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
+
+    @member_blueprint.route("/visitor-parking", methods=["GET"])
+    @require_jwt_authentication
+    def handle_get_member_visitor_parking():
+        user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        if not user.society_id or not user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+        rows = amenity_vehicle_service.get_visitor_parking_passes(user.society_id, user.flat_id)
+        return jsonify({"success": True, "data": rows}), 200
+
+    @member_blueprint.route("/visitor-parking", methods=["POST"])
+    @require_jwt_authentication
+    def handle_create_member_visitor_parking():
+        user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        if not user.society_id or not user.flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
+        payload: Dict[str, Any] = request.get_json(silent=True) or {}
+        ok, msg, data = amenity_vehicle_service.reserve_visitor_parking(
+            user.society_id, user.flat_id, user.user_id, payload
+        )
+        return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
 
     return member_blueprint

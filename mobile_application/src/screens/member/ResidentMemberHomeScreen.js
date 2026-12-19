@@ -224,6 +224,29 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
       setVehicles(Array.isArray(cachedVehicles) ? cachedVehicles : []);
       setVisitorParkingPasses(Array.isArray(cachedVPark) ? cachedVPark : []);
       setPollVotes(cachedPollVotes && typeof cachedPollVotes === "object" ? cachedPollVotes : {});
+
+      try {
+        const [bkRes, vehRes, vpRes] = await Promise.all([
+          mobileApiRequest("/api/member/amenities/bookings"),
+          mobileApiRequest("/api/member/vehicles"),
+          mobileApiRequest("/api/member/visitor-parking"),
+        ]);
+        if (!mounted) return;
+        if (bkRes?.ok && Array.isArray(bkRes.data?.data)) {
+          setAmenityBookings(bkRes.data.data);
+          setTenantItem(societyId, flatId, "amenity_bookings", bkRes.data.data);
+        }
+        if (vehRes?.ok && Array.isArray(vehRes.data?.data)) {
+          setVehicles(vehRes.data.data);
+          setTenantItem(societyId, flatId, "vehicles", vehRes.data.data);
+        }
+        if (vpRes?.ok && Array.isArray(vpRes.data?.data)) {
+          setVisitorParkingPasses(vpRes.data.data);
+          setTenantItem(societyId, flatId, "visitor_parking", vpRes.data.data);
+        }
+      } catch (syncErr) {
+        // Keep cached AsyncStorage state if offline
+      }
     })();
     return () => {
       mounted = false;
@@ -544,7 +567,16 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         setAmenityBookings(previous);
       },
       action: async () => {
-        const next = [newBooking, ...amenityBookings];
+        const apiRes = await mobileApiRequest("/api/member/amenities/bookings", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        if (!apiRes?.ok || !apiRes.data?.success) {
+          throw new Error(apiRes?.data?.message || "Amenity booking failed");
+        }
+        const saved = apiRes.data.data || newBooking;
+        const next = [saved, ...amenityBookings];
+        setAmenityBookings(next);
         await setTenantItem(societyId, flatId, "amenity_bookings", next);
         return { ok: true };
       },
@@ -574,17 +606,49 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   };
 
   const handleAddVehicle = async (veh) => {
-    const next = [veh, ...vehicles];
-    setVehicles(next);
-    await setTenantItem(societyId, flatId, "vehicles", next);
-    showToast({ type: "success", message: "Vehicle submitted for RFID verification." });
+    try {
+      const apiRes = await mobileApiRequest("/api/member/vehicles", {
+        method: "POST",
+        body: JSON.stringify(veh),
+      });
+      if (!apiRes?.ok || !apiRes.data?.success) {
+        showToast({
+          type: "error",
+          message: apiRes?.data?.message || "Failed to register vehicle.",
+        });
+        return;
+      }
+      const saved = apiRes.data.data || veh;
+      const next = [saved, ...vehicles];
+      setVehicles(next);
+      await setTenantItem(societyId, flatId, "vehicles", next);
+      showToast({ type: "success", message: "Vehicle submitted for RFID verification." });
+    } catch (err) {
+      showToast({ type: "error", message: "Network error registering vehicle." });
+    }
   };
 
   const handleReserveVisitorParking = async (pass) => {
-    const next = [pass, ...visitorParkingPasses];
-    setVisitorParkingPasses(next);
-    await setTenantItem(societyId, flatId, "visitor_parking", next);
-    showToast({ type: "success", message: `Visitor parking reserved (${pass.bay_code}).` });
+    try {
+      const apiRes = await mobileApiRequest("/api/member/visitor-parking", {
+        method: "POST",
+        body: JSON.stringify(pass),
+      });
+      if (!apiRes?.ok || !apiRes.data?.success) {
+        showToast({
+          type: "error",
+          message: apiRes?.data?.message || "Failed to reserve visitor parking.",
+        });
+        return;
+      }
+      const saved = apiRes.data.data || pass;
+      const next = [saved, ...visitorParkingPasses];
+      setVisitorParkingPasses(next);
+      await setTenantItem(societyId, flatId, "visitor_parking", next);
+      showToast({ type: "success", message: `Visitor parking reserved (${saved.bay_code}).` });
+    } catch (err) {
+      showToast({ type: "error", message: "Network error reserving visitor parking." });
+    }
   };
 
   const handleCastPollVote = async (pollId, selectedOptionIds) => {

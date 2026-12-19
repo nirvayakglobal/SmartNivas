@@ -22,6 +22,7 @@ from backend_api.middlewares.jwt_authentication_middleware import (
 from backend_api.services.society_administration_service import (
     SocietyAdministrationService,
 )
+from backend_api.services.amenity_and_vehicle_service import AmenityAndVehicleService
 from backend_api.services.guard_geofence_service import (
     GuardGeofenceService,
 )
@@ -47,6 +48,7 @@ def create_society_admin_portal_blueprint(
     guard_geofence_service: GuardGeofenceService = (
         geofence_service or GuardGeofenceService()
     )
+    amenity_vehicle_service = AmenityAndVehicleService()
 
     # -------------------------------------------------------------------------
     # TOPOLOGY (WINGS & FLATS) - READ ONLY FOR SOCIETY ADMIN
@@ -881,5 +883,32 @@ def create_society_admin_portal_blueprint(
             flat_id=flat_id,
         )
         return jsonify({"success": True, "data": ownership_history_records}), 200
+
+    @society_admin_blueprint.route("/amenities/bookings", methods=["GET"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
+    def handle_admin_list_amenity_bookings():
+        user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        rows = amenity_vehicle_service.get_society_amenity_bookings(user.society_id)  # type: ignore
+        return jsonify({"success": True, "data": rows}), 200
+
+    @society_admin_blueprint.route("/vehicles", methods=["GET"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
+    def handle_admin_list_vehicles():
+        user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        rows = amenity_vehicle_service.get_society_vehicles(user.society_id)  # type: ignore
+        return jsonify({"success": True, "data": rows}), 200
+
+    @society_admin_blueprint.route("/vehicles/<int:vehicle_id>/rfid-status", methods=["PATCH"])
+    @require_society_permission(allowed_roles=["SOCIETY_ADMIN"], required_permission="residents")
+    def handle_admin_update_vehicle_rfid(vehicle_id: int):
+        user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
+        payload: Dict[str, Any] = request.get_json(silent=True) or {}
+        ok, msg = amenity_vehicle_service.update_vehicle_rfid(
+            society_id=user.society_id,  # type: ignore
+            vehicle_id=vehicle_id,
+            rfid_status=str(payload.get("rfid_status") or ""),
+            assigned_bay=payload.get("assigned_bay"),
+        )
+        return jsonify({"success": ok, "message": msg}), (200 if ok else 400)
 
     return society_admin_blueprint

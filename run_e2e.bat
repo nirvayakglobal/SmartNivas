@@ -1,0 +1,150 @@
+@echo off
+title Smart Nivas - Isolated E2E Test Runner
+setlocal EnableDelayedExpansion
+
+echo =====================================================================
+echo  SMART NIVAS - ISOLATED E2E AUTOMATION RUNNER
+echo  Local Test DB: smart_nivas_e2e (127.0.0.1:3306) ^| Flask: :5002
+echo  Production DB is NEVER modified.
+echo =====================================================================
+echo.
+
+set "ROOT_DIR=%~dp0"
+set "E2E_DIR=%ROOT_DIR%e2e"
+
+if not exist "%E2E_DIR%\package.json" (
+    echo [ERROR] e2e\package.json not found.
+    pause
+    exit /b 1
+)
+
+cd /d "%E2E_DIR%"
+
+REM 1. Ensure dependencies and Chromium browser are installed
+if not exist "node_modules\@playwright\test" (
+    echo [1/5] Installing E2E dependencies...
+    call npm.cmd install
+    if errorlevel 1 goto :error
+) else (
+    echo [1/5] E2E dependencies already installed.
+)
+
+if not exist "%LOCALAPPDATA%\ms-playwright\chromium*" (
+    echo [1/5] Installing Playwright Chromium browser...
+    call npx.cmd playwright install chromium
+    if errorlevel 1 goto :error
+)
+
+REM 2. Ensure local smart_nivas_e2e DB schema is synced with production (schema-only, 0 data copied)
+echo.
+echo [2/5] Checking schema parity between Production DB and local smart_nivas_e2e...
+python "%E2E_DIR%\scripts\sync_test_db.py" --diff >nul 2>&1
+if errorlevel 1 (
+    echo   -^> Syncing schema from production to local smart_nivas_e2e...
+    python "%E2E_DIR%\scripts\sync_test_db.py" --sync
+    if errorlevel 1 goto :error
+) else (
+    echo   -^> Local smart_nivas_e2e schema matches production.
+)
+
+REM 3. Start isolated E2E Flask (:5002 -> smart_nivas_e2e) and Expo Web (:8081)
+echo.
+echo [3/5] Starting isolated E2E servers (Flask :5002 + Expo Web :8081)...
+if not exist "%ROOT_DIR%logs" mkdir "%ROOT_DIR%logs"
+
+powershell -NoProfile -Command "if ((New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 5002).Wait(300)) { exit 0 } else { exit 1 }" >nul 2>&1
+if errorlevel 1 (
+    echo   -^> Starting E2E Flask ^(port 5002 -^> 127.0.0.1/smart_nivas_e2e^)...
+    start "" /b powershell -NoProfile -Command "Set-Location '%ROOT_DIR%'; python '%E2E_DIR%\scripts\run_e2e_flask.py' *> '%ROOT_DIR%logs\e2e_flask_5002.log'"
+) else (
+    echo   -^> E2E Flask ^(port 5002^) is already running.
+)
+
+powershell -NoProfile -Command "if ((New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 8081).Wait(300)) { exit 0 } else { exit 1 }" >nul 2>&1
+if errorlevel 1 (
+    echo   -^> Starting Mobile Expo Web ^(port 8081 -^> http://127.0.0.1:5002^)...
+    start "" /b powershell -NoProfile -Command "Set-Location '%ROOT_DIR%mobile_application'; $env:EXPO_PUBLIC_API_URL='http://127.0.0.1:5002'; npx.cmd expo start --web --port 8081 *> '%ROOT_DIR%logs\e2e_expo_8081.log'"
+) else (
+    echo   -^> Expo Web ^(port 8081^) is already running.
+)
+
+echo   -^> Waiting for ports 5002 and 8081 to be ready...
+powershell -NoProfile -Command "$deadline = (Get-Date).AddSeconds(90); while ((Get-Date) -lt $deadline) { $p1 = (New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 5002).Wait(300); $p2 = (New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 8081).Wait(300); if ($p1 -and $p2) { Write-Host '   -> Both E2E servers are ready.'; exit 0 }; Start-Sleep -Milliseconds 500 }; Write-Host '   -> [WARN] Timed out waiting for servers; proceeding anyway...'"
+
+set "E2E_ADMIN_BASE_URL=http://127.0.0.1:5002"
+set "E2E_API_BASE_URL=http://127.0.0.1:5002"
+set "E2E_MOBILE_WEB_URL=http://localhost:8081"
+
+REM 4. Choose test mode (supports CLI arg: watch | full | ui | admin | mobile)
+set "CHOICE=%~1"
+if "%CHOICE%"=="" (
+    echo.
+    echo [4/5] Select E2E Mode:
+    echo   1. Full Lifecycle E2E - Live Browser Watch ^(Headed + SlowMo^) [Default]
+    echo   2. Full Lifecycle E2E - Fast Headless
+    echo   3. Interactive Playwright UI Mode
+    echo   4. Society Admin Smoke only
+    echo   5. Mobile App ^(Expo Web^) Smoke only
+    echo.
+    set /p CHOICE="Enter choice [1-5, default 1]: "
+    if "!CHOICE!"=="" set "CHOICE=1"
+)
+
+set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+if /i "%CHOICE%"=="1" (
+    set "E2E_SLOW_MO=300"
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+)
+if /i "%CHOICE%"=="watch" (
+    set "E2E_SLOW_MO=300"
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+)
+if /i "%CHOICE%"=="2" set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+if /i "%CHOICE%"=="full" set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+if /i "%CHOICE%"=="3" set "PW_CMD=npx.cmd playwright test --ui"
+if /i "%CHOICE%"=="ui" set "PW_CMD=npx.cmd playwright test --ui"
+if /i "%CHOICE%"=="4" set "PW_CMD=npx.cmd playwright test --project=society-admin"
+if /i "%CHOICE%"=="admin" set "PW_CMD=npx.cmd playwright test --project=society-admin"
+if /i "%CHOICE%"=="5" set "PW_CMD=npx.cmd playwright test --project=mobile-web"
+if /i "%CHOICE%"=="mobile" set "PW_CMD=npx.cmd playwright test --project=mobile-web"
+
+echo.
+echo [5/5] Running: %PW_CMD%
+echo =====================================================================
+call %PW_CMD%
+set "TEST_EXIT=%ERRORLEVEL%"
+
+echo.
+if not "%TEST_EXIT%"=="0" (
+    echo [FAIL] Some E2E tests failed ^(exit code %TEST_EXIT%^).
+    set "SHOW_RPT="
+    set /p SHOW_RPT="Open Playwright HTML report? (Y/n) [Y]: "
+    if "!SHOW_RPT!"=="" set "SHOW_RPT=Y"
+    if /i "!SHOW_RPT!"=="Y" call npm.cmd run report
+) else (
+    echo [PASS] All selected E2E tests passed!
+)
+
+echo.
+echo ---------------------------------------------------------------------
+echo  Inspect live UI on E2E server:
+echo    CRM:           http://127.0.0.1:5002/CRM/login
+echo    Society Admin: http://127.0.0.1:5002/Society/Admin/login
+echo    Mobile Web:    http://localhost:8081
+echo ---------------------------------------------------------------------
+set "KEEP_CHOICE="
+set /p KEEP_CHOICE="Keep E2E test data in smart_nivas_e2e to inspect in UI, or remove it now? [K/r, default K]: "
+if /i "%KEEP_CHOICE%"=="r" (
+    python "%E2E_DIR%\scripts\sync_test_db.py" --cleanup
+) else (
+    echo [INFO] E2E test data kept in local smart_nivas_e2e for UI inspection.
+)
+
+pause
+exit /b %TEST_EXIT%
+
+:error
+echo.
+echo [ERROR] E2E setup failed. Check output above.
+pause
+exit /b 1

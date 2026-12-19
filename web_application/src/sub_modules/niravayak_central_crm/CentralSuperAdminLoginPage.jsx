@@ -6,8 +6,8 @@ export function CentralSuperAdminLoginPage() {
     <UnifiedPortalLoginPage
       portalTitle="Central Super Admin"
       portalSubtitle="Niravayak Global Operations & CRM"
-      defaultIdentifier="9999999999"
-      defaultPassword="SuperAdmin@Niravayak2026!"
+      defaultIdentifier={import.meta.env.DEV ? "9999999999" : ""}
+      defaultPassword={import.meta.env.DEV ? "SuperAdmin@Niravayak2026!" : ""}
       targetRedirect="/CRM/leads"
     />
   );

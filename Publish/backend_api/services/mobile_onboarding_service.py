@@ -30,6 +30,7 @@ from backend_api.repositories.device_fcm_token_repository import (
 from backend_api.services.fcm_push_notification_service import (
     FcmPushNotificationService,
 )
+from backend_api.services.email_delivery_service import EmailDeliveryService
 from backend_api.services.file_storage_service import save_data_url_or_keep_url
 
 
@@ -62,6 +63,7 @@ class MobileOnboardingService:
         database_connection_manager: MySQLConnectionPoolManager = global_database_connection_manager,
         device_token_repository: Optional[DeviceFcmTokenRepository] = None,
         fcm_push_service: Optional[FcmPushNotificationService] = None,
+        email_delivery_service: Optional[EmailDeliveryService] = None,
     ) -> None:
         self._society_topology_repository: SocietyTopologyAndUserRepository = (
             society_topology_repository or SocietyTopologyAndUserRepository()
@@ -81,6 +83,9 @@ class MobileOnboardingService:
                 device_token_repository=self._device_token_repository
             )
         )
+        self._email_delivery_service: EmailDeliveryService = (
+            email_delivery_service or EmailDeliveryService()
+        )
 
     @staticmethod
     def _normalize_phone_number(raw_phone_number: str) -> str:
@@ -88,6 +93,15 @@ class MobileOnboardingService:
         if len(digits_only) == 12 and digits_only.startswith("91"):
             return digits_only[2:]
         return digits_only
+
+    @staticmethod
+    def _normalize_and_validate_email(raw_email: Optional[str]) -> Optional[str]:
+        cleaned_email: str = str(raw_email or "").strip().lower()
+        if not cleaned_email or len(cleaned_email) > 160:
+            return None
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", cleaned_email):
+            return None
+        return cleaned_email
 
     def verify_guard_society_code(
         self,
@@ -138,9 +152,11 @@ class MobileOnboardingService:
         self,
         phone_number: str,
         purpose: str = "MEMBER_REGISTRATION",
+        email: Optional[str] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
-        Generates and stores a 6-digit OTP for member registration or member login.
+        Generates and stores a 6-digit OTP for member registration or password reset,
+        delivering registration and password-reset OTPs to the user's email address.
         """
         normalized_phone: str = self._normalize_phone_number(phone_number)
         if len(normalized_phone) < 10 or len(normalized_phone) > 15:
@@ -149,6 +165,12 @@ class MobileOnboardingService:
         normalized_purpose: str = str(purpose or "MEMBER_REGISTRATION").strip().upper()
         if normalized_purpose not in ("MEMBER_REGISTRATION", "MEMBER_LOGIN", "PASSWORD_RESET"):
             return False, "Invalid OTP purpose specified.", None
+
+        target_email: Optional[str] = None
+        if normalized_purpose == "MEMBER_REGISTRATION":
+            target_email = self._normalize_and_validate_email(email)
+            if not target_email:
+                return False, "Please enter a valid email address for OTP verification.", None
 
         generated_otp_code: str = str(secrets.randbelow(900000) + 100000)
         otp_code_hash: str = generate_password_hash(generated_otp_code)
@@ -188,6 +210,16 @@ class MobileOnboardingService:
                         None,
                     )
                 approved_resident_user_id = approved_resident["user_id"]
+                if normalized_purpose == "PASSWORD_RESET":
+                    target_email = self._normalize_and_validate_email(
+                        approved_resident.get("email")
+                    )
+                    if not target_email:
+                        return (
+                            False,
+                            "No email address is registered for this account. Please contact your Society Admin.",
+                            None,
+                        )
 
             recent_otp_count: int = (
                 self._mobile_otp_repository.count_recent_otps_for_phone(
@@ -211,6 +243,7 @@ class MobileOnboardingService:
             self._mobile_otp_repository.insert_otp_verification(
                 database_cursor=database_cursor,
                 phone_number=normalized_phone,
+                email=target_email,
                 otp_code_hash=otp_code_hash,
                 purpose=normalized_purpose,
                 expires_at=expires_at,
@@ -219,7 +252,15 @@ class MobileOnboardingService:
         otp_delivery_channel: str = "DEBUG_FALLBACK"
         push_sent_count: int = 0
 
-        if normalized_purpose == "MEMBER_LOGIN" and approved_resident_user_id is not None:
+        if normalized_purpose in ("MEMBER_REGISTRATION", "PASSWORD_RESET") and target_email:
+            email_sent, _ = self._email_delivery_service.send_otp_email(
+                recipient_email=target_email,
+                otp_code=generated_otp_code,
+                purpose=normalized_purpose,
+            )
+            if email_sent:
+                otp_delivery_channel = "EMAIL"
+        elif normalized_purpose == "MEMBER_LOGIN" and approved_resident_user_id is not None:
             registered_device_tokens: List[str] = (
                 self._device_token_repository.get_active_tokens_for_user(
                     user_id=approved_resident_user_id
@@ -247,34 +288,42 @@ class MobileOnboardingService:
 
         response_data: Dict[str, Any] = {
             "phone_number": normalized_phone,
+            "email": target_email,
             "expires_in_seconds": 600,
             "otp_delivery_channel": otp_delivery_channel,
             "push_sent_count": push_sent_count,
         }
-        # Expose OTP when no push/SMS gateway delivered it so local/QA testing works cleanly
+        # Expose OTP when no email/push/SMS gateway delivered it so local/QA testing works cleanly
         if (
-            otp_delivery_channel != "PUSH_NOTIFICATION"
+            otp_delivery_channel not in ("EMAIL", "PUSH_NOTIFICATION")
             and os.environ.get("SMS_GATEWAY_ENABLED", "").lower() != "true"
         ):
             response_data["debug_otp"] = generated_otp_code
 
-        delivery_message: str = (
-            "Login OTP sent via push notification to your registered device."
-            if otp_delivery_channel == "PUSH_NOTIFICATION"
-            else "OTP sent successfully to your mobile number."
-        )
+        if otp_delivery_channel == "EMAIL":
+            delivery_message = f"A 6-digit OTP has been sent to {target_email}."
+        elif otp_delivery_channel == "PUSH_NOTIFICATION":
+            delivery_message = "Login OTP sent via push notification to your registered device."
+        elif target_email:
+            delivery_message = f"A 6-digit OTP has been generated for {target_email}."
+        else:
+            delivery_message = "OTP sent successfully to your mobile number."
         return True, delivery_message, response_data
 
     def verify_member_registration_otp(
         self,
         phone_number: str,
         otp_code: str,
+        email: Optional[str] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         Verifies a 6-digit OTP and issues a single-use verification_token.
         """
         normalized_phone: str = self._normalize_phone_number(phone_number)
         cleaned_otp: str = str(otp_code or "").strip()
+        normalized_email: Optional[str] = (
+            self._normalize_and_validate_email(email) if email else None
+        )
 
         if len(normalized_phone) < 10 or len(cleaned_otp) != 6:
             return False, "Valid mobile number and 6-digit OTP are required.", None
@@ -291,7 +340,15 @@ class MobileOnboardingService:
             if not otp_record:
                 return (
                     False,
-                    "No active OTP found for this mobile number. Please request a new OTP.",
+                    "No active OTP found for this registration. Please request a new OTP.",
+                    None,
+                )
+
+            stored_email: Optional[str] = otp_record.get("email")
+            if normalized_email and stored_email and normalized_email != stored_email.lower():
+                return (
+                    False,
+                    "Email address does not match the email that requested the OTP.",
                     None,
                 )
 
@@ -327,9 +384,10 @@ class MobileOnboardingService:
 
         return (
             True,
-            "Mobile number verified successfully.",
+            "Email OTP verified successfully.",
             {
                 "phone_number": normalized_phone,
+                "email": stored_email or normalized_email,
                 "verification_token": verification_token,
                 "existing_memberships": existing_memberships,
             },
@@ -396,6 +454,7 @@ class MobileOnboardingService:
         resident_type: str,
         plaintext_password: str,
         uploaded_documents: List[Dict[str, Any]],
+        email: Optional[str] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         Atomically registers a new RESIDENT user in PENDING approval status
@@ -406,6 +465,9 @@ class MobileOnboardingService:
         normalized_resident_type: str = str(resident_type or "").strip().upper()
         cleaned_password: str = str(plaintext_password or "").strip()
         cleaned_token: str = str(verification_token or "").strip()
+        normalized_email: Optional[str] = (
+            self._normalize_and_validate_email(email) if email else None
+        )
 
         if not cleaned_token:
             return False, "OTP verification token is required.", None
@@ -455,7 +517,23 @@ class MobileOnboardingService:
             if not otp_record or otp_record["expires_at"] < datetime.now():
                 return (
                     False,
-                    "Mobile verification session expired. Please verify your OTP again.",
+                    "Email verification session expired. Please verify your OTP again.",
+                    None,
+                )
+
+            resolved_email: Optional[str] = (
+                normalized_email
+                or self._normalize_and_validate_email(otp_record.get("email"))
+            )
+            if not resolved_email:
+                return False, "A valid verified email address is required.", None
+            if (
+                otp_record.get("email")
+                and resolved_email != str(otp_record.get("email")).strip().lower()
+            ):
+                return (
+                    False,
+                    "Email address does not match the verified OTP email.",
                     None,
                 )
 
@@ -508,6 +586,7 @@ class MobileOnboardingService:
                     user_id=existing_user["user_id"],
                     full_name=cleaned_full_name,
                     phone_number=normalized_phone,
+                    email=resolved_email,
                     flat_id=flat_id,
                     resident_type=normalized_resident_type,
                     approval_status="PENDING",
@@ -520,6 +599,7 @@ class MobileOnboardingService:
                     flat_id=flat_id,
                     full_name=cleaned_full_name,
                     phone_number=normalized_phone,
+                    email=resolved_email,
                     password_hash=password_hash,
                     resident_type=normalized_resident_type,
                     approval_status="PENDING",
@@ -602,6 +682,8 @@ class MobileOnboardingService:
             "Registration submitted successfully! Your account is pending approval from the Society Admin.",
             {
                 "user_id": target_user_id,
+                "username": normalized_phone,
+                "email": resolved_email,
                 "approval_status": "PENDING",
                 "society_legal_name": society_record["society_legal_name"],
                 "wing_name": matching_flat.get("wing_name", ""),

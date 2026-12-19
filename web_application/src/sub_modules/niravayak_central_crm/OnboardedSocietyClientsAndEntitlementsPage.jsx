@@ -119,7 +119,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
   const [rwaContactEmailAddress, setRwaContactEmailAddress] = useState("");
   const [rwaContactWingName, setRwaContactWingName] = useState("A");
   const [rwaContactFlatNumber, setRwaContactFlatNumber] = useState("");
-  const [selectedPlanId, setSelectedPlanId] = useState(2); // Shield Pro default
+  const [selectedPlanId, setSelectedPlanId] = useState("");
   const [pendingDocumentType, setPendingDocumentType] = useState("SIGNED_CONTRACT");
   const [pendingDocumentTitle, setPendingDocumentTitle] = useState("");
   const [pendingOnboardingDocuments, setPendingOnboardingDocuments] = useState([]);
@@ -175,6 +175,9 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
       }
       if (plansJson.success) {
         setAvailableSubscriptionPlans(plansJson.data);
+        if (Array.isArray(plansJson.data) && plansJson.data.length > 0) {
+          setSelectedPlanId((prev) => prev || plansJson.data[0].plan_id);
+        }
       }
     } catch (networkFetchError) {
       console.error("Failed to load societies or plans:", networkFetchError);

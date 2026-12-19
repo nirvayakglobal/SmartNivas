@@ -1,0 +1,22 @@
+appId: com.smartnivas.app
+env:
+  SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- tapOn: "Security Guard Portal"
+- inputText: "${SOCIETY_CODE}"
+- tapOn:
+    text: ".*Continue.*|.*Verify.*"
+    optional: true
+- tapOn: "Enter 4-digit passcode from Admin"
+- inputText: "${GUARD_PASSCODE}"
+- tapOn:
+    text: ".*Sign In.*|.*Login.*"
+- assertNotVisible: "Enter 4-digit passcode from Admin"
