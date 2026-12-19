@@ -58,18 +58,19 @@ class MobileOtpVerificationRepository:
         otp_code_hash: str,
         purpose: str,
         expires_at: datetime,
+        email: Optional[str] = None,
     ) -> int:
         """
         Inserts a new OTP verification record and returns its primary key.
         """
         insert_query: str = (
             "INSERT INTO mobile_otp_verifications ("
-            "phone_number, otp_code_hash, purpose, expires_at"
-            ") VALUES (%s, %s, %s, %s)"
+            "phone_number, email, otp_code_hash, purpose, expires_at"
+            ") VALUES (%s, %s, %s, %s, %s)"
         )
         database_cursor.execute(
             insert_query,
-            (phone_number, otp_code_hash, purpose, expires_at),
+            (phone_number, email, otp_code_hash, purpose, expires_at),
         )
         return database_cursor.lastrowid
 
@@ -83,7 +84,7 @@ class MobileOtpVerificationRepository:
         Locks and returns the latest unverified, unconsumed OTP record for a phone number.
         """
         select_query: str = (
-            "SELECT otp_id, phone_number, otp_code_hash, purpose, "
+            "SELECT otp_id, phone_number, email, otp_code_hash, purpose, "
             "attempt_count, is_verified, is_consumed, verification_token, expires_at "
             "FROM mobile_otp_verifications "
             "WHERE phone_number = %s AND purpose = %s "
@@ -135,7 +136,7 @@ class MobileOtpVerificationRepository:
         Locks and returns a verified, unconsumed OTP record matching the token and phone.
         """
         select_query: str = (
-            "SELECT otp_id, phone_number, purpose, is_verified, is_consumed, expires_at "
+            "SELECT otp_id, phone_number, email, purpose, is_verified, is_consumed, expires_at "
             "FROM mobile_otp_verifications "
             "WHERE phone_number = %s AND verification_token = %s AND purpose = %s "
             "AND is_verified = TRUE AND is_consumed = FALSE "

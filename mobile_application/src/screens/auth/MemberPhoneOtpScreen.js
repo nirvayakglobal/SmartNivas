@@ -17,6 +17,7 @@ import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
 export default function MemberPhoneOtpScreen({ navigation }) {
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [emailAddress, setEmailAddress] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [debugOtpHint, setDebugOtpHint] = useState("");
@@ -26,8 +27,13 @@ export default function MemberPhoneOtpScreen({ navigation }) {
 
   const handleSendOtp = async () => {
     const trimmedPhone = phoneNumber.trim();
+    const trimmedEmail = emailAddress.trim().toLowerCase();
     if (!trimmedPhone || trimmedPhone.length < 10) {
       setErrorMessage("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+    if (!trimmedEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmedEmail)) {
+      setErrorMessage("Please enter a valid email address.");
       return;
     }
 
@@ -37,7 +43,11 @@ export default function MemberPhoneOtpScreen({ navigation }) {
 
     const apiResponse = await mobileApiRequest("/api/auth/otp/send", {
       method: "POST",
-      body: JSON.stringify({ phone_number: trimmedPhone }),
+      body: JSON.stringify({
+        phone_number: trimmedPhone,
+        email: trimmedEmail,
+        purpose: "MEMBER_REGISTRATION",
+      }),
     });
 
     setIsLoading(false);
@@ -48,7 +58,10 @@ export default function MemberPhoneOtpScreen({ navigation }) {
     }
 
     setOtpSent(true);
-    setInfoMessage("A 6-digit OTP has been sent to your mobile number.");
+    setInfoMessage(
+      apiResponse.data?.message ||
+        `A 6-digit OTP has been sent to ${trimmedEmail}.`
+    );
     if (apiResponse.data.data?.debug_otp) {
       setDebugOtpHint(String(apiResponse.data.data.debug_otp));
     }
@@ -56,6 +69,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
 
   const handleVerifyOtp = async () => {
     const trimmedPhone = phoneNumber.trim();
+    const trimmedEmail = emailAddress.trim().toLowerCase();
     const trimmedOtp = otpCode.trim();
     if (trimmedOtp.length !== 6) {
       setErrorMessage("Please enter the 6-digit OTP.");
@@ -69,6 +83,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
       method: "POST",
       body: JSON.stringify({
         phone_number: trimmedPhone,
+        email: trimmedEmail,
         otp_code: trimmedOtp,
       }),
     });
@@ -82,15 +97,18 @@ export default function MemberPhoneOtpScreen({ navigation }) {
 
     const verificationData = apiResponse.data.data;
     const existingMemberships = verificationData.existing_memberships || [];
+    const verifiedEmail = verificationData.email || trimmedEmail;
     if (existingMemberships.length > 0) {
       navigation.navigate("MemberExistingAccount", {
         verifiedPhoneNumber: verificationData.phone_number,
+        verifiedEmail,
         verificationToken: verificationData.verification_token,
         existingMemberships,
       });
     } else {
       navigation.navigate("MemberSocietySelection", {
         verifiedPhoneNumber: verificationData.phone_number,
+        verifiedEmail,
         verificationToken: verificationData.verification_token,
         existingMemberships: [],
       });
@@ -115,11 +133,11 @@ export default function MemberPhoneOtpScreen({ navigation }) {
 
           <View style={styles.card}>
             <View style={styles.stepPill}>
-              <Text style={styles.stepPillText}>Step 1 of 3 • Mobile Verification</Text>
+              <Text style={styles.stepPillText}>Step 1 of 3 • Email Verification</Text>
             </View>
             <Text style={styles.titleText}>Member Registration</Text>
             <Text style={styles.subtitleText}>
-              Enter your mobile number to receive a 6-digit verification OTP.
+              Enter your mobile number (username) and email address to receive a 6-digit verification OTP on your email.
             </Text>
 
             {errorMessage ? (
@@ -140,7 +158,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
             ) : null}
 
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Mobile Number</Text>
+              <Text style={styles.inputLabel}>Mobile Number (Username)</Text>
               <View style={styles.inputWrapper}>
                 <Ionicons
                   name="call-outline"
@@ -169,6 +187,29 @@ export default function MemberPhoneOtpScreen({ navigation }) {
                     <Text style={styles.editPhoneText}>Edit</Text>
                   </TouchableOpacity>
                 ) : null}
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Email Address</Text>
+              <View style={styles.inputWrapper}>
+                <Ionicons
+                  name="mail-outline"
+                  size={18}
+                  color={COLORS.inkPlaceholder}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="you@example.com"
+                  placeholderTextColor={COLORS.inkPlaceholder}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!otpSent}
+                  value={emailAddress}
+                  onChangeText={setEmailAddress}
+                />
               </View>
             </View>
 

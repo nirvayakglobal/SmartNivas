@@ -93,7 +93,9 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
     flat_id: int = sample_data["flat_id"]
 
     owner_phone: str = f"99{secrets.randbelow(90000000) + 10000000}"
+    owner_email: str = f"owner_{owner_phone}@example.com"
     tenant_phone: str = f"98{secrets.randbelow(90000000) + 10000000}"
+    tenant_email: str = f"tenant_{tenant_phone}@example.com"
     uploaded_urls: List[str] = []
 
     try:
@@ -108,29 +110,37 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
         assert topology_response.status_code == 200
         assert len(topology_response.get_json()["data"]["flats"]) >= 1
 
-        # 2. Send & verify OTP for Owner
-        send_otp_response = flask_test_client.post(
+        # 2. Missing email rejected, then send & verify Email OTP for Owner
+        missing_email_otp_response = flask_test_client.post(
             "/api/auth/otp/send",
             json={"phone_number": owner_phone},
         )
+        assert missing_email_otp_response.status_code == 400
+
+        send_otp_response = flask_test_client.post(
+            "/api/auth/otp/send",
+            json={"phone_number": owner_phone, "email": owner_email},
+        )
         assert send_otp_response.status_code == 200
+        assert send_otp_response.get_json()["data"]["email"] == owner_email
         owner_otp = send_otp_response.get_json()["data"]["debug_otp"]
 
         # Wrong OTP fails
         bad_verify_response = flask_test_client.post(
             "/api/auth/otp/verify",
-            json={"phone_number": owner_phone, "otp_code": "000000"},
+            json={"phone_number": owner_phone, "email": owner_email, "otp_code": "000000"},
         )
         assert bad_verify_response.status_code == 400
 
         # Correct OTP succeeds and returns empty existing_memberships for new number
         verify_response = flask_test_client.post(
             "/api/auth/otp/verify",
-            json={"phone_number": owner_phone, "otp_code": owner_otp},
+            json={"phone_number": owner_phone, "email": owner_email, "otp_code": owner_otp},
         )
         assert verify_response.status_code == 200
         owner_verify_data = verify_response.get_json()["data"]
         owner_token = owner_verify_data["verification_token"]
+        assert owner_verify_data["email"] == owner_email
         assert owner_verify_data["existing_memberships"] == []
 
         # 3. Missing Owner documents rejected
@@ -160,6 +170,7 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
             "/api/auth/member/register",
             json={
                 "phone_number": owner_phone,
+                "email": owner_email,
                 "verification_token": owner_token,
                 "society_id": society_id,
                 "flat_id": flat_id,
@@ -186,7 +197,10 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
             },
         )
         assert owner_register_response.status_code == 201
-        owner_user_id = owner_register_response.get_json()["data"]["user_id"]
+        owner_reg_data = owner_register_response.get_json()["data"]
+        owner_user_id = owner_reg_data["user_id"]
+        assert owner_reg_data["username"] == owner_phone
+        assert owner_reg_data["email"] == owner_email
 
         # 5. Login blocked while PENDING
         pending_login_response = flask_test_client.post(
@@ -241,13 +255,13 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
         # 6b-2. Re-verifying OTP via registration flow detects existing membership
         reverify_otp_send = flask_test_client.post(
             "/api/auth/otp/send",
-            json={"phone_number": owner_phone, "purpose": "MEMBER_REGISTRATION"},
+            json={"phone_number": owner_phone, "email": owner_email, "purpose": "MEMBER_REGISTRATION"},
         )
         assert reverify_otp_send.status_code == 200
         reverify_otp = reverify_otp_send.get_json()["data"]["debug_otp"]
         reverify_res = flask_test_client.post(
             "/api/auth/otp/verify",
-            json={"phone_number": owner_phone, "otp_code": reverify_otp},
+            json={"phone_number": owner_phone, "email": owner_email, "otp_code": reverify_otp},
         )
         assert reverify_res.status_code == 200
         existing_memberships = reverify_res.get_json()["data"]["existing_memberships"]
@@ -256,6 +270,25 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
             and membership["approval_status"] == "APPROVED"
             for membership in existing_memberships
         )
+
+        # 6b-3. Password reset OTP is routed to the registered email address
+        reset_otp_res = flask_test_client.post(
+            "/api/auth/otp/send",
+            json={"phone_number": owner_phone, "purpose": "PASSWORD_RESET"},
+        )
+        assert reset_otp_res.status_code == 200
+        assert reset_otp_res.get_json()["data"]["email"] == owner_email
+        reset_otp_code = reset_otp_res.get_json()["data"]["debug_otp"]
+
+        reset_pw_res = flask_test_client.post(
+            "/api/auth/member/reset-password",
+            json={
+                "phone_number": owner_phone,
+                "otp_code": reset_otp_code,
+                "new_password": "newpass123",
+            },
+        )
+        assert reset_pw_res.status_code == 200
 
         # 6c. Guard Passcode-only login
         guard_pin = str(secrets.randbelow(9000) + 1000)
@@ -285,17 +318,17 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
             with database_transaction_scope() as database_cursor:
                 database_cursor.execute("DELETE FROM users WHERE user_id = %s", (created_guard_id,))
 
-        # 7. Tenant OTP + Registration with 4 required documents
+        # 7. Tenant Email OTP + Registration with 4 required documents
         tenant_otp_res = flask_test_client.post(
             "/api/auth/otp/send",
-            json={"phone_number": tenant_phone},
+            json={"phone_number": tenant_phone, "email": tenant_email},
         )
         assert tenant_otp_res.status_code == 200
         tenant_otp = tenant_otp_res.get_json()["data"]["debug_otp"]
 
         tenant_verify_res = flask_test_client.post(
             "/api/auth/otp/verify",
-            json={"phone_number": tenant_phone, "otp_code": tenant_otp},
+            json={"phone_number": tenant_phone, "email": tenant_email, "otp_code": tenant_otp},
         )
         assert tenant_verify_res.status_code == 200
         tenant_token = tenant_verify_res.get_json()["data"]["verification_token"]
@@ -304,6 +337,7 @@ def test_member_otp_owner_and_tenant_registration_and_approval_gate(flask_test_c
             "/api/auth/member/register",
             json={
                 "phone_number": tenant_phone,
+                "email": tenant_email,
                 "verification_token": tenant_token,
                 "society_id": society_id,
                 "flat_id": flat_id,

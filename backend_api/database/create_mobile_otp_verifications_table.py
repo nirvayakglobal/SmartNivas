@@ -34,6 +34,7 @@ def create_mobile_otp_verifications_table() -> None:
     CREATE TABLE IF NOT EXISTS mobile_otp_verifications (
         otp_id INT AUTO_INCREMENT PRIMARY KEY,
         phone_number VARCHAR(20) NOT NULL,
+        email VARCHAR(160) NULL,
         otp_code_hash VARCHAR(255) NOT NULL,
         purpose ENUM('MEMBER_REGISTRATION', 'MEMBER_LOGIN', 'PASSWORD_RESET') NOT NULL DEFAULT 'MEMBER_REGISTRATION',
         attempt_count INT NOT NULL DEFAULT 0,

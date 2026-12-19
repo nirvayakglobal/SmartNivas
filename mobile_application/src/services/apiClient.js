@@ -14,9 +14,16 @@ const isLocalWebDev =
   (window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1");
 
-export const BASE_API_URL = isLocalWebDev
-  ? "http://127.0.0.1:5001"
-  : "https://smartnivas.nirvayakglobal.com";
+const envApiUrl =
+  typeof process !== "undefined" && process.env?.EXPO_PUBLIC_API_URL
+    ? process.env.EXPO_PUBLIC_API_URL.trim().replace(/\/+$/, "")
+    : "";
+
+export const BASE_API_URL =
+  envApiUrl ||
+  (isLocalWebDev
+    ? "http://127.0.0.1:5001"
+    : "https://smartnivas.nirvayakglobal.com");
 
 export async function mobileApiRequest(endpoint, options = {}) {
   try {

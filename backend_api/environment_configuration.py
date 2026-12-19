@@ -82,6 +82,17 @@ class ApplicationEnvironmentConfiguration:
     # Firebase Cloud Messaging (HTTP v1) service account credential file path
     firebase_service_account_path: str = _resolve_default_firebase_service_account_path()
 
+    # SMTP Email Delivery configuration (for OTP verification & password reset)
+    smtp_enabled: bool = os.environ.get("SMTP_ENABLED", "").lower() == "true"
+    smtp_host: str = os.environ.get("SMTP_HOST", "").strip()
+    smtp_port: int = int(os.environ.get("SMTP_PORT", "587"))
+    smtp_username: str = os.environ.get("SMTP_USERNAME", "").strip()
+    smtp_password: str = os.environ.get("SMTP_PASSWORD", "")
+    smtp_from_email: str = os.environ.get(
+        "SMTP_FROM_EMAIL", "no-reply@smartnivas.local"
+    ).strip()
+    smtp_use_tls: bool = os.environ.get("SMTP_USE_TLS", "true").lower() == "true"
+
 
 # Global singleton configuration instance
 global_application_configuration = ApplicationEnvironmentConfiguration()

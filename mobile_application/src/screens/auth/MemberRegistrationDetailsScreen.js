@@ -61,6 +61,7 @@ const TENANT_DOCUMENT_FIELDS = [
 export default function MemberRegistrationDetailsScreen({ navigation, route }) {
   const {
     verifiedPhoneNumber = "",
+    verifiedEmail = "",
     verificationToken = "",
     selectedSociety = null,
   } = route?.params || {};
@@ -222,6 +223,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
       method: "POST",
       body: JSON.stringify({
         phone_number: verifiedPhoneNumber,
+        email: verifiedEmail,
         verification_token: verificationToken,
         society_id: selectedSociety.society_id,
         flat_id: selectedFlatId,

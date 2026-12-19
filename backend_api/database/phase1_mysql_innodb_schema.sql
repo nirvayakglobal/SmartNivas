@@ -151,6 +151,7 @@ CREATE TABLE users (
     flat_id INT NULL,
     full_name VARCHAR(120) NOT NULL,
     phone_number VARCHAR(20) NULL,
+    email VARCHAR(160) NULL,
     password_hash VARCHAR(255) NOT NULL,
     is_password_set BOOLEAN NOT NULL DEFAULT TRUE,
     user_role ENUM('SUPER_ADMIN', 'SOCIETY_ADMIN', 'GUARD', 'RESIDENT') NOT NULL,

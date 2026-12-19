@@ -16,6 +16,7 @@ import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 export default function MemberSocietySelectionScreen({ navigation, route }) {
   const {
     verifiedPhoneNumber = "",
+    verifiedEmail = "",
     verificationToken = "",
     existingMemberships = [],
   } = route?.params || {};
@@ -126,6 +127,7 @@ export default function MemberSocietySelectionScreen({ navigation, route }) {
                     onPress={() =>
                       navigation.navigate("MemberRegistrationDetails", {
                         verifiedPhoneNumber,
+                        verifiedEmail,
                         verificationToken,
                         selectedSociety: societyItem,
                       })

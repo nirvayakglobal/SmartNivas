@@ -55,6 +55,15 @@ export default function MemberApprovalPendingScreen({ navigation, route }) {
             </View>
           ) : null}
 
+          {registrationSummary?.username ? (
+            <View style={styles.unitBadge}>
+              <Text style={styles.unitBadgeText}>
+                Username: {registrationSummary.username}
+                {registrationSummary?.email ? ` • ${registrationSummary.email}` : ""}
+              </Text>
+            </View>
+          ) : null}
+
           <View style={styles.infoBox}>
             <Ionicons name="information-circle-outline" size={18} color={COLORS.primary} />
             <Text style={styles.infoText}>

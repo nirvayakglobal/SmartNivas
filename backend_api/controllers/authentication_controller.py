@@ -341,6 +341,11 @@ def create_authentication_blueprint(
             mobile_onboarding_service.send_member_registration_otp(
                 phone_number=str(request_payload["phone_number"]),
                 purpose=str(request_payload.get("purpose", "MEMBER_REGISTRATION")),
+                email=(
+                    str(request_payload["email"])
+                    if request_payload.get("email") is not None
+                    else None
+                ),
             )
         )
         if not is_successful:
@@ -393,6 +398,11 @@ def create_authentication_blueprint(
             mobile_onboarding_service.verify_member_registration_otp(
                 phone_number=str(request_payload["phone_number"]),
                 otp_code=str(request_payload["otp_code"]),
+                email=(
+                    str(request_payload["email"])
+                    if request_payload.get("email") is not None
+                    else None
+                ),
             )
         )
         if not is_successful:
@@ -555,6 +565,11 @@ def create_authentication_blueprint(
                     resident_type=str(request_payload["resident_type"]),
                     plaintext_password=str(request_payload["password"]),
                     uploaded_documents=uploaded_documents,
+                    email=(
+                        str(request_payload["email"])
+                        if request_payload.get("email") is not None
+                        else None
+                    ),
                 )
             )
         except ValueError as validation_error:

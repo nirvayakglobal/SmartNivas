@@ -169,7 +169,7 @@ export default function MobileLoginPage({
     setResetOtpSent(true);
     setInfoMessage(
       apiResponse.data.message ||
-        "A 6-digit password reset OTP has been sent to your mobile number."
+        "A 6-digit password reset OTP has been sent to your registered email address."
     );
     if (apiResponse.data.data?.debug_otp) {
       setDebugOtpHint(String(apiResponse.data.data.debug_otp));
@@ -551,7 +551,7 @@ export default function MobileLoginPage({
                 <View style={styles.societySelectionContainer}>
                   <Text style={styles.societyPickerTitle}>Reset / Change Password</Text>
                   <Text style={styles.societyPickerSubtitle}>
-                    Verify your registered mobile number with OTP to set a new password.
+                    Enter your registered mobile number to receive a 6-digit OTP on your registered email address.
                   </Text>
                 </View>
 
@@ -713,7 +713,7 @@ export default function MobileLoginPage({
                 </TouchableOpacity>
               </>
             ) : (
-              /* MEMBER PORTAL: PASSWORD OR OTP LOGIN */
+              /* MEMBER PORTAL: USERNAME (MOBILE NUMBER) + PASSWORD LOGIN */
               <>
                 {selectedSocietyContext?.society_legal_name ? (
                   <View style={styles.selectedSocietyChip}>
@@ -728,63 +728,10 @@ export default function MobileLoginPage({
                     </TouchableOpacity>
                   </View>
                 ) : null}
-                <View style={styles.methodToggleRow}>
-                  <TouchableOpacity
-                    style={[
-                      styles.methodTab,
-                      memberLoginMethod === "PASSWORD" && styles.methodTabActive,
-                    ]}
-                    onPress={() => handleSwitchMemberLoginMethod("PASSWORD")}
-                  >
-                    <Ionicons
-                      name="lock-closed-outline"
-                      size={14}
-                      color={
-                        memberLoginMethod === "PASSWORD"
-                          ? COLORS.primaryHover
-                          : COLORS.inkMuted
-                      }
-                    />
-                    <Text
-                      style={[
-                        styles.methodTabText,
-                        memberLoginMethod === "PASSWORD" && styles.methodTabTextActive,
-                      ]}
-                    >
-                      Password
-                    </Text>
-                  </TouchableOpacity>
 
-                  <TouchableOpacity
-                    style={[
-                      styles.methodTab,
-                      memberLoginMethod === "OTP" && styles.methodTabActive,
-                    ]}
-                    onPress={() => handleSwitchMemberLoginMethod("OTP")}
-                  >
-                    <Ionicons
-                      name="chatbubble-ellipses-outline"
-                      size={14}
-                      color={
-                        memberLoginMethod === "OTP"
-                          ? COLORS.primaryHover
-                          : COLORS.inkMuted
-                      }
-                    />
-                    <Text
-                      style={[
-                        styles.methodTabText,
-                        memberLoginMethod === "OTP" && styles.methodTabTextActive,
-                      ]}
-                    >
-                      Mobile OTP
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Mobile Number */}
+                {/* Username / Mobile Number */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Mobile Number</Text>
+                  <Text style={styles.inputLabel}>Mobile Number (Username)</Text>
                   <View style={styles.inputWrapper}>
                     <Ionicons
                       name="call-outline"
@@ -797,147 +744,75 @@ export default function MobileLoginPage({
                       placeholder="10-digit mobile number"
                       placeholderTextColor="#94a3b8"
                       keyboardType="phone-pad"
-                      editable={!(memberLoginMethod === "OTP" && loginOtpSent)}
                       value={phoneNumber}
                       onChangeText={setPhoneNumber}
                     />
-                    {memberLoginMethod === "OTP" && loginOtpSent ? (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setLoginOtpSent(false);
-                          setLoginOtpCode("");
-                          setDebugOtpHint("");
-                          setInfoMessage("");
-                        }}
-                      >
-                        <Text style={styles.linkText}>Edit</Text>
-                      </TouchableOpacity>
-                    ) : null}
                   </View>
                 </View>
 
-                {memberLoginMethod === "PASSWORD" ? (
-                  <>
-                    <View style={styles.inputGroup}>
-                      <Text style={styles.inputLabel}>Password / PIN</Text>
-                      <View style={styles.inputWrapper}>
-                        <Ionicons
-                          name="lock-closed-outline"
-                          size={18}
-                          color="#94a3b8"
-                          style={styles.inputIcon}
-                        />
-                        <TextInput
-                          style={styles.textInput}
-                          placeholder="••••••••"
-                          placeholderTextColor="#94a3b8"
-                          secureTextEntry={!showPassword}
-                          value={password}
-                          onChangeText={setPassword}
-                        />
-                        <TouchableOpacity
-                          onPress={() => setShowPassword(!showPassword)}
-                          style={{ padding: 6 }}
-                          activeOpacity={0.7}
-                        >
-                          <Ionicons
-                            name={showPassword ? "eye-off-outline" : "eye-outline"}
-                            size={20}
-                            color="#64748b"
-                          />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-
-                    <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 14, marginTop: -4 }}>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setIsPasswordResetMode(true);
-                          setResetOtpSent(false);
-                          setResetOtpCode("");
-                          setResetNewPassword("");
-                          setResetConfirmPassword("");
-                          setDebugOtpHint("");
-                          setErrorMessage("");
-                          setInfoMessage("");
-                        }}
-                      >
-                        <Text style={styles.linkText}>Forgot / Change Password?</Text>
-                      </TouchableOpacity>
-                    </View>
-
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Password / PIN</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={18}
+                      color="#94a3b8"
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="••••••••"
+                      placeholderTextColor="#94a3b8"
+                      secureTextEntry={!showPassword}
+                      value={password}
+                      onChangeText={setPassword}
+                    />
                     <TouchableOpacity
-                      style={styles.signInButton}
-                      onPress={() => handleMemberPasswordLogin()}
-                      disabled={loading}
-                      activeOpacity={0.8}
+                      onPress={() => setShowPassword(!showPassword)}
+                      style={{ padding: 6 }}
+                      activeOpacity={0.7}
                     >
-                      {loading ? (
-                        <ActivityIndicator color="#ffffff" />
-                      ) : (
-                        <View style={styles.buttonInner}>
-                          <Text style={styles.signInButtonText}>Sign In</Text>
-                          <Ionicons name="arrow-forward" size={18} color="#ffffff" />
-                        </View>
-                      )}
+                      <Ionicons
+                        name={showPassword ? "eye-off-outline" : "eye-outline"}
+                        size={20}
+                        color="#64748b"
+                      />
                     </TouchableOpacity>
-                  </>
-                ) : (
-                  <>
-                    {loginOtpSent ? (
-                      <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>6-Digit Login OTP</Text>
-                        <View style={styles.inputWrapper}>
-                          <Ionicons
-                            name="shield-checkmark-outline"
-                            size={18}
-                            color="#94a3b8"
-                            style={styles.inputIcon}
-                          />
-                          <TextInput
-                            style={styles.textInput}
-                            placeholder="Enter 6-digit OTP"
-                            placeholderTextColor="#94a3b8"
-                            keyboardType="number-pad"
-                            maxLength={6}
-                            value={loginOtpCode}
-                            onChangeText={setLoginOtpCode}
-                          />
-                        </View>
-                      </View>
-                    ) : null}
+                  </View>
+                </View>
 
-                    <TouchableOpacity
-                      style={styles.signInButton}
-                      onPress={() =>
-                        loginOtpSent ? handleMemberOtpLogin() : handleSendMemberLoginOtp()
-                      }
-                      disabled={loading}
-                      activeOpacity={0.8}
-                    >
-                      {loading ? (
-                        <ActivityIndicator color="#ffffff" />
-                      ) : (
-                        <View style={styles.buttonInner}>
-                          <Text style={styles.signInButtonText}>
-                            {loginOtpSent ? "Verify OTP & Sign In" : "Send Login OTP"}
-                          </Text>
-                          <Ionicons name="arrow-forward" size={18} color="#ffffff" />
-                        </View>
-                      )}
-                    </TouchableOpacity>
+                <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 14, marginTop: -4 }}>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setIsPasswordResetMode(true);
+                      setResetOtpSent(false);
+                      setResetOtpCode("");
+                      setResetNewPassword("");
+                      setResetConfirmPassword("");
+                      setDebugOtpHint("");
+                      setErrorMessage("");
+                      setInfoMessage("");
+                    }}
+                  >
+                    <Text style={styles.linkText}>Forgot / Change Password?</Text>
+                  </TouchableOpacity>
+                </View>
 
-                    {loginOtpSent ? (
-                      <TouchableOpacity
-                        style={styles.resendOtpButton}
-                        onPress={handleSendMemberLoginOtp}
-                        disabled={loading}
-                      >
-                        <Text style={styles.linkText}>Resend OTP</Text>
-                      </TouchableOpacity>
-                    ) : null}
-                  </>
-                )}
+                <TouchableOpacity
+                  style={styles.signInButton}
+                  onPress={() => handleMemberPasswordLogin()}
+                  disabled={loading}
+                  activeOpacity={0.8}
+                >
+                  {loading ? (
+                    <ActivityIndicator color="#ffffff" />
+                  ) : (
+                    <View style={styles.buttonInner}>
+                      <Text style={styles.signInButtonText}>Sign In</Text>
+                      <Ionicons name="arrow-forward" size={18} color="#ffffff" />
+                    </View>
+                  )}
+                </TouchableOpacity>
 
                 {!portalSetupLocked ? (
                   <TouchableOpacity
@@ -951,7 +826,7 @@ export default function MobileLoginPage({
                       color={COLORS.primary}
                     />
                     <Text style={styles.registerButtonText}>
-                      New Member? Register with OTP &amp; KYC
+                      New Member? Register &amp; Verify Email
                     </Text>
                   </TouchableOpacity>
                 ) : null}

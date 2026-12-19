@@ -291,7 +291,7 @@ class SocietyTopologyAndUserRepository:
         Finds RESIDENT or SOCIETY_ADMIN users matching a phone number for Member OTP login.
         """
         select_residents_query: str = (
-            "SELECT user_id, society_id, flat_id, full_name, phone_number, "
+            "SELECT user_id, society_id, flat_id, full_name, phone_number, email, "
             "is_password_set, user_role, resident_type, relationship_type, "
             "stays_regularly, receive_security_alerts, approval_status, "
             "is_bootstrap_pending, is_active "
@@ -637,12 +637,13 @@ class SocietyTopologyAndUserRepository:
         password_hash: str,
         resident_type: str = "OWNER",
         approval_status: str = "APPROVED",
+        email: Optional[str] = None,
     ) -> int:
         insert_user_query: str = (
             "INSERT INTO users ("
-            "society_id, flat_id, full_name, phone_number, password_hash, "
+            "society_id, flat_id, full_name, phone_number, email, password_hash, "
             "user_role, resident_type, approval_status, is_active"
-            ") VALUES (%s, %s, %s, %s, %s, 'RESIDENT', %s, %s, TRUE)"
+            ") VALUES (%s, %s, %s, %s, %s, %s, 'RESIDENT', %s, %s, TRUE)"
         )
         database_cursor.execute(
             insert_user_query,
@@ -651,6 +652,7 @@ class SocietyTopologyAndUserRepository:
                 flat_id,
                 full_name,
                 phone_number,
+                email,
                 password_hash,
                 resident_type,
                 approval_status,
@@ -668,9 +670,11 @@ class SocietyTopologyAndUserRepository:
         flat_id: int,
         resident_type: str,
         approval_status: str,
+        email: Optional[str] = None,
     ) -> None:
         update_user_query: str = (
-            "UPDATE users SET full_name = %s, phone_number = %s, flat_id = %s, "
+            "UPDATE users SET full_name = %s, phone_number = %s, "
+            "email = COALESCE(%s, email), flat_id = %s, "
             "resident_type = %s, approval_status = %s "
             "WHERE user_id = %s AND society_id = %s AND user_role = 'RESIDENT'"
         )
@@ -679,6 +683,7 @@ class SocietyTopologyAndUserRepository:
             (
                 full_name,
                 phone_number,
+                email,
                 flat_id,
                 resident_type,
                 approval_status,
