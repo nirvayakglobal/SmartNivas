@@ -58,6 +58,9 @@ from backend_api.controllers.mobile_push_notifications_controller import (
 from backend_api.controllers.society_committee_rbac_controller import (
     create_society_committee_rbac_blueprint,
 )
+from backend_api.controllers.society_advertisement_controller import (
+    create_society_advertisement_blueprint,
+)
 
 
 def create_smart_nivas_flask_application(
@@ -165,6 +168,12 @@ def create_smart_nivas_flask_application(
         url_prefix="/api/admin/committee",
     )
 
+    society_advertisement_blueprint = create_society_advertisement_blueprint()
+    flask_application.register_blueprint(
+        society_advertisement_blueprint,
+        url_prefix="/api/admin/ads",
+    )
+
     swagger_docs_blueprint = create_swagger_docs_blueprint()
     flask_application.register_blueprint(
         swagger_docs_blueprint,
@@ -200,6 +209,67 @@ def create_smart_nivas_flask_application(
                     "operator": "Niravayak Global",
                     "status": "OPERATIONAL",
                     "version": "1.0.0",
+                }
+            ),
+            200,
+        )
+
+    def _parse_semver_tuple(raw_version: str) -> tuple:
+        cleaned = str(raw_version or "0.0.0").strip().lstrip("vV")
+        parts = []
+        for segment in cleaned.split(".")[:3]:
+            digits = "".join(ch for ch in segment if ch.isdigit())
+            parts.append(int(digits) if digits else 0)
+        while len(parts) < 3:
+            parts.append(0)
+        return tuple(parts)
+
+    @flask_application.route("/api/mobile/app-version", methods=["GET"])
+    def handle_mobile_app_version_policy():
+        platform_param = str(request.args.get("platform", "android")).strip().lower()
+        current_version = str(request.args.get("current_version", "")).strip()
+
+        if platform_param == "ios":
+            min_version = application_configuration.mobile_ios_min_version
+            latest_version = application_configuration.mobile_ios_latest_version
+            store_url = application_configuration.mobile_ios_store_url
+        else:
+            platform_param = "android"
+            min_version = application_configuration.mobile_android_min_version
+            latest_version = application_configuration.mobile_android_latest_version
+            store_url = application_configuration.mobile_android_store_url
+
+        force_update_required = False
+        update_available = False
+        if current_version:
+            current_tuple = _parse_semver_tuple(current_version)
+            force_update_required = current_tuple < _parse_semver_tuple(min_version)
+            update_available = current_tuple < _parse_semver_tuple(latest_version)
+
+        if force_update_required:
+            resolved_message = application_configuration.mobile_force_update_message
+        elif update_available:
+            resolved_message = os.environ.get(
+                "MOBILE_OPTIONAL_UPDATE_MESSAGE",
+                "A newer version of Smart Nivas is available. You can update now or tap Later to continue.",
+            )
+        else:
+            resolved_message = application_configuration.mobile_force_update_message
+
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "data": {
+                        "platform": platform_param,
+                        "current_version": current_version or None,
+                        "min_version": min_version,
+                        "latest_version": latest_version,
+                        "store_url": store_url,
+                        "force_update_required": force_update_required,
+                        "update_available": update_available,
+                        "message": resolved_message,
+                    },
                 }
             ),
             200,

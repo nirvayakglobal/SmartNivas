@@ -17,6 +17,7 @@ import { ResidentDirectoryAndCsvImportPage } from "./sub_modules/society_admin_p
 import { GateAndSecurityGuardSetupPage } from "./sub_modules/society_admin_portal/GateAndSecurityGuardSetupPage";
 import { SocietyVisitorLogRegisterPage } from "./sub_modules/society_admin_portal/SocietyVisitorLogRegisterPage";
 import { SocietyDigitalNoticeBoardPage } from "./sub_modules/society_admin_portal/SocietyDigitalNoticeBoardPage";
+import { SocietyAdvertisementManagementPage } from "./sub_modules/society_admin_portal/SocietyAdvertisementManagementPage";
 import { FinancialAndBillingManagementPage } from "./sub_modules/society_admin_portal/FinancialAndBillingManagementPage";
 import { ExpenseManagementAndAccountingPage } from "./sub_modules/society_admin_portal/ExpenseManagementAndAccountingPage";
 import { FinancialReportsPage } from "./sub_modules/society_admin_portal/FinancialReportsPage";
@@ -44,6 +45,7 @@ import {
   LifeBuoy,
   UserCheck,
   Crown,
+  BadgeIndianRupee,
 } from "lucide-react";
 
 const PERMISSION_KEY_TO_ROUTE_PATH = {
@@ -57,6 +59,7 @@ const PERMISSION_KEY_TO_ROUTE_PATH = {
   helpdesk: "/Society/Admin/helpdesk",
   staff: "/Society/Admin/staff",
   notices: "/Society/Admin/notices",
+  advertisements: "/Society/Admin/ads",
   committee_roles: "/Society/Admin/committee",
 };
 
@@ -220,6 +223,12 @@ export function DesktopApplicationRouter() {
       iconComponent: UserCheck,
       permissionKey: "staff",
     },
+    {
+      targetPath: "/Society/Admin/ads",
+      displayLabel: "Advertisements",
+      iconComponent: BadgeIndianRupee,
+      permissionKey: "advertisements",
+    },
   ];
 
   if (isNoticeBoardEnabledForSociety) {
@@ -375,6 +384,15 @@ export function DesktopApplicationRouter() {
                   <PermittedSocietyRoute
                     permissionKey="notices"
                     element={<SocietyDigitalNoticeBoardPage />}
+                  />
+                }
+              />
+              <Route
+                path="ads"
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="advertisements"
+                    element={<SocietyAdvertisementManagementPage />}
                   />
                 }
               />

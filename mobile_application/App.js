@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
-import { StyleSheet, View, ActivityIndicator, Platform } from "react-native";
+import { StyleSheet, View, ActivityIndicator, Platform, AppState } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import RootAppNavigator from "./src/navigation/RootAppNavigator";
+import ForceUpdateModal from "./src/components/ForceUpdateModal";
 import { COLORS } from "./src/theme/enterpriseTheme";
+import { checkMobileAppUpdateStatus } from "./src/services/appVersionService";
 import {
   requestNotificationPermissionsOnStartup,
   registerDeviceForFcmPushNotifications,
@@ -19,6 +21,19 @@ export default function App() {
   const [portalSetupLocked, setPortalSetupLocked] = useState(false);
   const [guardSocietyConfig, setGuardSocietyConfig] = useState(null);
   const [isInitializing, setIsInitializing] = useState(true);
+  const [updateStatus, setUpdateStatus] = useState(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+  const [optionalUpdateDismissed, setOptionalUpdateDismissed] = useState(false);
+
+  const runAppVersionCheck = async () => {
+    setIsCheckingUpdate(true);
+    try {
+      const status = await checkMobileAppUpdateStatus();
+      setUpdateStatus(status);
+    } finally {
+      setIsCheckingUpdate(false);
+    }
+  };
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
@@ -44,6 +59,17 @@ export default function App() {
     }
     requestNotificationPermissionsOnStartup();
     checkSavedUser();
+    runAppVersionCheck();
+
+    const appStateSubscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        runAppVersionCheck();
+      }
+    });
+
+    return () => {
+      appStateSubscription?.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -167,6 +193,24 @@ export default function App() {
           onResetGuardSociety={handleResetGuardSociety}
           onLoginSuccess={handleLoginSuccess}
           onLogout={handleLogout}
+        />
+        <ForceUpdateModal
+          visible={Boolean(
+            updateStatus?.isForceUpdateRequired ||
+              (updateStatus?.isOptionalUpdateAvailable && !optionalUpdateDismissed)
+          )}
+          isMandatory={Boolean(updateStatus?.isForceUpdateRequired)}
+          currentVersion={updateStatus?.currentVersion}
+          requiredVersion={
+            updateStatus?.isForceUpdateRequired
+              ? updateStatus?.minVersion
+              : updateStatus?.latestVersion
+          }
+          message={updateStatus?.message}
+          storeUrl={updateStatus?.storeUrl}
+          isChecking={isCheckingUpdate}
+          onRetryCheck={runAppVersionCheck}
+          onDismissOptional={() => setOptionalUpdateDismissed(true)}
         />
       </View>
     </SafeAreaProvider>

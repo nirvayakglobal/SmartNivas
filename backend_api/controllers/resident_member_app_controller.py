@@ -524,4 +524,88 @@ def create_resident_member_blueprint(
         )
         return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
 
+    @member_blueprint.route("/ads", methods=["GET"])
+    @require_jwt_authentication
+    def handle_get_member_active_ads():
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        if not authenticated_user.society_id:
+            return jsonify({"success": False, "message": "No society associated with user."}), 400
+
+        from backend_api.services.society_advertisement_service import (
+            SocietyAdvertisementService,
+        )
+
+        advertisement_service = SocietyAdvertisementService()
+        try:
+            active_ads = advertisement_service.list_member_active_ads(
+                society_id=authenticated_user.society_id,
+                user_id=authenticated_user.user_id,
+            )
+            return jsonify({"success": True, "advertisements": active_ads}), 200
+        except Exception as server_error:
+            return jsonify({"success": False, "message": str(server_error)}), 500
+
+    @member_blueprint.route("/ads/<int:ad_id>/track", methods=["POST"])
+    @require_jwt_authentication
+    def handle_track_member_ad_event(ad_id: int):
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        if not authenticated_user.society_id:
+            return jsonify({"success": False, "message": "No society associated with user."}), 400
+
+        from backend_api.services.society_advertisement_service import (
+            SocietyAdvertisementService,
+        )
+
+        request_payload = request.get_json() or {}
+        event_type: str = str(request_payload.get("event_type") or "CLICK")
+        advertisement_service = SocietyAdvertisementService()
+        try:
+            advertisement_service.track_member_ad_event(
+                society_id=authenticated_user.society_id,
+                ad_id=ad_id,
+                event_type=event_type,
+            )
+            return jsonify({"success": True}), 200
+        except LookupError as not_found_error:
+            return jsonify({"success": False, "message": str(not_found_error)}), 404
+        except ValueError as validation_error:
+            return jsonify({"success": False, "message": str(validation_error)}), 400
+        except Exception as server_error:
+            return jsonify({"success": False, "message": str(server_error)}), 500
+
+    @member_blueprint.route("/ads/<int:ad_id>/feedback", methods=["POST"])
+    @require_jwt_authentication
+    def handle_submit_member_ad_feedback(ad_id: int):
+        authenticated_user: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
+        if not authenticated_user.society_id:
+            return jsonify({"success": False, "message": "No society associated with user."}), 400
+
+        from backend_api.services.society_advertisement_service import (
+            SocietyAdvertisementService,
+        )
+
+        request_payload = request.get_json() or {}
+        feedback_type: str = str(request_payload.get("feedback_type") or "")
+        advertisement_service = SocietyAdvertisementService()
+        try:
+            feedback_result = advertisement_service.submit_member_ad_feedback(
+                society_id=authenticated_user.society_id,
+                ad_id=ad_id,
+                user_id=authenticated_user.user_id,
+                feedback_type=feedback_type,
+            )
+            return jsonify({"success": True, "data": feedback_result}), 200
+        except LookupError as not_found_error:
+            return jsonify({"success": False, "message": str(not_found_error)}), 404
+        except ValueError as validation_error:
+            return jsonify({"success": False, "message": str(validation_error)}), 400
+        except Exception as server_error:
+            return jsonify({"success": False, "message": str(server_error)}), 500
+
     return member_blueprint
