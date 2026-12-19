@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { loadRunState, loginAsSocietyAdmin } from "../../fixtures/test-society";
+import {
+  authenticateMemberViaApi,
+  loadRunState,
+  loginAsSocietyAdmin,
+} from "../../fixtures/test-society";
 
 test.describe.serial("11 — Gate Passcodes, Visitor Decisions, Staff Attendance & Blacklist", () => {
   const apiBase = process.env.E2E_API_BASE_URL || "http://127.0.0.1:5002";
@@ -17,18 +21,8 @@ test.describe.serial("11 — Gate Passcodes, Visitor Decisions, Staff Attendance
     return { Authorization: `Bearer ${token}` };
   }
 
-  async function getMemberHeaders(page: any, residentPhone: string) {
-    const otpRes = await page.request.post(`${apiBase}/api/auth/otp/send`, {
-      data: { phone_number: residentPhone, purpose: "MEMBER_LOGIN" },
-    });
-    const debugOtp = (await otpRes.json().catch(() => ({})))?.data?.debug_otp;
-    expect(debugOtp).toBeTruthy();
-
-    const loginRes = await page.request.post(`${apiBase}/api/auth/member/login-otp`, {
-      data: { phone_number: residentPhone, otp_code: debugOtp },
-    });
-    expect(loginRes.ok()).toBeTruthy();
-    const token = (await loginRes.json())?.data?.access_token;
+  async function getMemberHeaders(page: any, state: any) {
+    const { token } = await authenticateMemberViaApi(page.request, state);
     expect(token).toBeTruthy();
     return { Authorization: `Bearer ${token}` };
   }
@@ -41,17 +35,16 @@ test.describe.serial("11 — Gate Passcodes, Visitor Decisions, Staff Attendance
     expect(state.guardPasscode).toBeTruthy();
     expect(state.residentPhone).toBeTruthy();
 
-    const mHeaders = await getMemberHeaders(page, state.residentPhone!);
+    const mHeaders = await getMemberHeaders(page, state);
     const gHeaders = await getGuardHeaders(page, state.societyCode!, state.guardPasscode!);
 
     // Member generates 6-digit guest pre-approval passcode
     const preApproveRes = await page.request.post(`${apiBase}/api/member/pre-approve-guest`, {
       headers: mHeaders,
       data: {
-        guest_name: `${state.runId}Passcode Guest`,
-        guest_phone: "9898989898",
+        expected_visitor_name: `${state.runId}Passcode Guest`,
         visitor_category: "GUEST",
-        valid_hours: 4,
+        valid_hours: 12,
       },
     });
     expect(preApproveRes.ok()).toBeTruthy();
@@ -98,8 +91,11 @@ test.describe.serial("11 — Gate Passcodes, Visitor Decisions, Staff Attendance
     expect(state.residentPhone).toBeTruthy();
     expect(state.flatId).toBeTruthy();
 
-    const mHeaders = await getMemberHeaders(page, state.residentPhone!);
+    const mHeaders = await getMemberHeaders(page, state);
     const gHeaders = await getGuardHeaders(page, state.societyCode!, state.guardPasscode!);
+
+    const samplePhotoDataUrl =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
     // 1. Walk-in -> DENIED
     const denyWalkin = await page.request.post(`${apiBase}/api/guard/walkin-entry`, {
@@ -107,8 +103,9 @@ test.describe.serial("11 — Gate Passcodes, Visitor Decisions, Staff Attendance
       data: {
         flat_id: state.flatId,
         visitor_full_name: `${state.runId}Denied Visitor`,
-        visitor_phone: "9111111111",
-        visitor_category: "OTHER",
+        visitor_phone_number: "9111111111",
+        visitor_category: "SERVICE",
+        visitor_photo_url: samplePhotoDataUrl,
         entry_gate_id: state.gateId || undefined,
       },
     });
@@ -135,8 +132,9 @@ test.describe.serial("11 — Gate Passcodes, Visitor Decisions, Staff Attendance
       data: {
         flat_id: state.flatId,
         visitor_full_name: `${state.runId}Parcel Delivery`,
-        visitor_phone: "9222222222",
+        visitor_phone_number: "9222222222",
         visitor_category: "DELIVERY",
+        visitor_photo_url: samplePhotoDataUrl,
         entry_gate_id: state.gateId || undefined,
       },
     });
@@ -200,6 +198,13 @@ test.describe.serial("11 — Gate Passcodes, Visitor Decisions, Staff Attendance
         staffId = createJson?.data?.staff_id;
       }
 
+      if (staffId) {
+        await fetch(`/api/admin/staff/${staffId}/approve`, {
+          method: "POST",
+          headers,
+        });
+      }
+
       if (staffId && flatId) {
         await fetch(`/api/admin/staff/${staffId}/link-flat`, {
           method: "POST",
@@ -213,6 +218,12 @@ test.describe.serial("11 — Gate Passcodes, Visitor Decisions, Staff Attendance
 
     expect(staffSetup.staffId).toBeTruthy();
     const staffId = staffSetup.staffId;
+
+    // Ensure staff is not already checked in from an earlier run
+    await page.request.post(`${apiBase}/api/admin/staff/gate-checkout`, {
+      headers: gHeaders,
+      data: { staff_id: staffId, exit_gate: "Main Gate" },
+    });
 
     // Guard logs gate check-in and check-out
     const checkinRes = await page.request.post(`${apiBase}/api/admin/staff/gate-checkin`, {

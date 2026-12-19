@@ -137,7 +137,7 @@ test.describe.serial("10 — Finance: Billing Heads, Invoice Preview, TDS, Vendo
               headers,
               body: JSON.stringify({
                 head_name: `E2E Lift AMC ${Date.now()}`,
-                category: "MAINTENANCE",
+                category_code: "MAINTENANCE",
               }),
             }
           );

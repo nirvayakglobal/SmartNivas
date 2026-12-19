@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import path from "path";
 import {
+  authenticateMemberViaApi,
   loadRunState,
   loginAsSocietyAdmin,
   saveRunState,
@@ -181,29 +182,9 @@ test.describe.serial("09 — Society Advertisements & Revenue Tracking", () => {
     expect(state.residentPhone).toBeTruthy();
     expect(createdAdId).toBeTruthy();
 
-    // Authenticate member via OTP API and inject session into Expo Web
-    const otpRes = await page.request.post(`${apiBase}/api/auth/otp/send`, {
-      data: {
-        phone_number: state.residentPhone,
-        purpose: "MEMBER_LOGIN",
-      },
-    });
-    const debugOtp = (await otpRes.json().catch(() => ({})))?.data?.debug_otp;
-    expect(debugOtp).toBeTruthy();
-
-    const loginRes = await page.request.post(
-      `${apiBase}/api/auth/member/login-otp`,
-      {
-        data: {
-          phone_number: state.residentPhone,
-          otp_code: debugOtp,
-        },
-      }
-    );
-    expect(loginRes.ok()).toBeTruthy();
-    const loginJson = await loginRes.json();
-    const memberToken = loginJson?.data?.access_token;
-    const memberUser = loginJson?.data?.user;
+    // Authenticate member (password-first to avoid OTP rate limit)
+    const { token: memberToken, user: memberUser } =
+      await authenticateMemberViaApi(page.request, state);
     expect(memberToken).toBeTruthy();
 
     await page.goto(mobileBaseUrl);
@@ -256,10 +237,10 @@ test.describe.serial("09 — Society Advertisements & Revenue Tracking", () => {
         res.url().includes(`/api/member/ads/${createdAdId}/feedback`) &&
         res.request().method() === "POST"
     );
-    await page.getByText(/Useful \(0\)/i).click();
+    await page.getByText(/^Useful \(0\)$/i).click();
     const usefulRes = await usefulPromise;
     expect(usefulRes.ok()).toBeTruthy();
-    await expect(page.getByText(/Useful \(1\)/i)).toBeVisible();
+    await expect(page.getByText(/^Useful \(1\)$/i)).toBeVisible();
 
     // Switch to Not Useful feedback
     const notUsefulPromise = page.waitForResponse(
@@ -267,11 +248,11 @@ test.describe.serial("09 — Society Advertisements & Revenue Tracking", () => {
         res.url().includes(`/api/member/ads/${createdAdId}/feedback`) &&
         res.request().method() === "POST"
     );
-    await page.getByText(/Not Useful \(0\)/i).click();
+    await page.getByText(/^Not Useful \(0\)$/i).click();
     const notUsefulRes = await notUsefulPromise;
     expect(notUsefulRes.ok()).toBeTruthy();
-    await expect(page.getByText(/Not Useful \(1\)/i)).toBeVisible();
-    await expect(page.getByText(/Useful \(0\)/i)).toBeVisible();
+    await expect(page.getByText(/^Not Useful \(1\)$/i)).toBeVisible();
+    await expect(page.getByText(/^Useful \(0\)$/i)).toBeVisible();
   });
 
   test("9.4 Admin Portal: verifies Ad Revenue Report and cleans up test advertisement", async ({

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import {
+  authenticateMemberViaApi,
   loadRunState,
   loginAsSocietyAdmin,
   loginAsSuperAdmin,
@@ -10,22 +11,8 @@ test.describe.serial("12 — Zero-Knowledge Isolation, RBAC, Multilingual, Helpd
   const mobileBaseUrl =
     process.env.E2E_MOBILE_WEB_URL || "http://localhost:8081";
 
-  async function authenticateMobileMember(page: any, residentPhone: string) {
-    const otpRes = await page.request.post(`${apiBase}/api/auth/otp/send`, {
-      data: { phone_number: residentPhone, purpose: "MEMBER_LOGIN" },
-    });
-    const debugOtp = (await otpRes.json().catch(() => ({})))?.data?.debug_otp;
-    expect(debugOtp).toBeTruthy();
-
-    const loginRes = await page.request.post(`${apiBase}/api/auth/member/login-otp`, {
-      data: { phone_number: residentPhone, otp_code: debugOtp },
-    });
-    expect(loginRes.ok()).toBeTruthy();
-    const loginJson = await loginRes.json();
-    return {
-      token: loginJson?.data?.access_token as string,
-      user: loginJson?.data?.user,
-    };
+  async function authenticateMobileMember(page: any, state: any) {
+    return authenticateMemberViaApi(page.request, state);
   }
 
   test("12.1 Zero-Knowledge Tenant Isolation: SUPER_ADMIN is blocked (403) from private society endpoints", async ({
@@ -113,7 +100,7 @@ test.describe.serial("12 — Zero-Knowledge Isolation, RBAC, Multilingual, Helpd
 
     const { token: memberToken, user: memberUser } = await authenticateMobileMember(
       page,
-      state.residentPhone!
+      state
     );
     const ticketTitle = `${state.runId}Mobile Helpdesk Issue`;
 
@@ -196,19 +183,22 @@ test.describe.serial("12 — Zero-Knowledge Isolation, RBAC, Multilingual, Helpd
 
     const { token: memberToken, user: memberUser } = await authenticateMobileMember(
       page,
-      state.residentPhone!
+      state
     );
     const mHeaders = { Authorization: `Bearer ${memberToken}` };
 
     // Book a unique future amenity slot and verify duplicate slot booking is rejected
-    const bookingDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    const randomOffsetDays = 10 + Math.floor(Math.random() * 200);
+    const bookingDate = new Date(
+      Date.now() + randomOffsetDays * 24 * 60 * 60 * 1000
+    )
       .toISOString()
       .slice(0, 10);
     const slotPayload = {
+      amenity_id: "clubhouse_hall",
       amenity_name: "Clubhouse Banquet Hall",
-      booking_date: bookingDate,
-      slot_label: "18:00 - 20:00",
-      purpose: "E2E Slot Conflict Verification",
+      date_iso: bookingDate,
+      slot: "18:00 - 20:00",
     };
 
     const firstBooking = await page.request.post(
@@ -235,7 +225,7 @@ test.describe.serial("12 — Zero-Knowledge Isolation, RBAC, Multilingual, Helpd
     );
     await page.reload();
 
-    await page.getByText("Community", { exact: true }).last().click();
+    await page.getByText("Notices", { exact: true }).last().click();
     await page.getByText("Polls", { exact: true }).first().click();
     await expect(page.getByText(/One Vote Per Flat/i).first()).toBeVisible({
       timeout: 10_000,
@@ -285,6 +275,7 @@ test.describe.serial("12 — Zero-Knowledge Isolation, RBAC, Multilingual, Helpd
           body: JSON.stringify({
             user_id: residentUserId,
             role_id: roleId,
+            portfolio_title: "E2E Notices Volunteer",
           }),
         });
         assignOk = assignRes.ok;
@@ -299,7 +290,7 @@ test.describe.serial("12 — Zero-Knowledge Isolation, RBAC, Multilingual, Helpd
     // Verify member's access profile reflects restricted committee role and blocks unpermitted payment submissions
     const { token: memberToken } = await authenticateMobileMember(
       page,
-      state.residentPhone!
+      state
     );
     const mHeaders = { Authorization: `Bearer ${memberToken}` };
 

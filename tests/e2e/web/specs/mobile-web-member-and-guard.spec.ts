@@ -52,9 +52,9 @@ test.describe("Mobile Expo Web — Member & Guard Flows (Isolated)", () => {
             .includes(`/api/member/ads/${seededAd.adId}/feedback`) &&
           networkResponse.request().method() === "POST"
       );
-      await page.getByText(/Useful \(0\)/i).click();
+      await page.getByText(/^Useful \(0\)$/i).click();
       expect((await usefulPromise).ok()).toBeTruthy();
-      await expect(page.getByText(/Useful \(1\)/i)).toBeVisible();
+      await expect(page.getByText(/^Useful \(1\)$/i)).toBeVisible();
     } finally {
       await deleteAdvertisementViaApi(
         request,

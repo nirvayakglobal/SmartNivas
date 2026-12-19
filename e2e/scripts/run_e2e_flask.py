@@ -11,6 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR))
 
 os.environ["FLASK_ENV"] = "development"
+os.environ["UPLOADS_ROOT_DIR"] = str(ROOT_DIR / "e2e" / ".auth" / "uploads")
 os.environ["MYSQL_DATABASE_HOST"] = os.getenv("E2E_LOCAL_MYSQL_HOST", "127.0.0.1")
 os.environ["MYSQL_DATABASE_PORT"] = os.getenv("E2E_LOCAL_MYSQL_PORT", "3306")
 os.environ["MYSQL_DATABASE_USER"] = os.getenv("E2E_LOCAL_MYSQL_USER", "root")

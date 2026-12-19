@@ -13,6 +13,7 @@ Usage:
 import argparse
 import os
 import re
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -268,7 +269,10 @@ def cmd_cleanup() -> None:
                 cur.execute(f"TRUNCATE TABLE `{table_name}`")
             cur.execute("SET FOREIGN_KEY_CHECKS = 1")
         seed_synthetic_bootstrap(local_conn)
-        print(f"[cleanup] Truncated all tables in `{db_name}` and restored synthetic Super Admin.")
+        e2e_uploads_dir = ROOT_DIR / "e2e" / ".auth" / "uploads"
+        if e2e_uploads_dir.exists():
+            shutil.rmtree(e2e_uploads_dir, ignore_errors=True)
+        print(f"[cleanup] Truncated all tables in `{db_name}`, cleared E2E uploads, and restored synthetic Super Admin.")
     finally:
         local_conn.close()
 

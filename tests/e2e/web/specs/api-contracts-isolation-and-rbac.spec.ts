@@ -74,7 +74,11 @@ test.describe("API Contracts — Zero-Knowledge Isolation, Guard Privacy & RBAC"
         `${apiBaseUrl}/api/admin/committee/members/assign`,
         {
           headers: { Authorization: `Bearer ${adminSession.accessToken}` },
-          data: { user_id: residentUserId, role_id: restrictedRole.roleId },
+          data: {
+            user_id: residentUserId,
+            role_id: restrictedRole.roleId,
+            portfolio_title: "E2E Notices Volunteer",
+          },
         }
       );
       expect(assignResponse.ok()).toBeTruthy();

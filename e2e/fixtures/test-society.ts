@@ -1,4 +1,4 @@
-import { expect, Page } from "@playwright/test";
+import { APIRequestContext, expect, Page } from "@playwright/test";
 import fs from "fs";
 import path from "path";
 
@@ -169,4 +169,115 @@ export async function loginAsMobileMember(
   await page.getByText(/sign in/i).first().click();
 
   await expect(phoneInput).toBeHidden({ timeout: 15_000 });
+}
+
+export async function authenticateMemberViaApi(
+  request: APIRequestContext,
+  state: E2ERunState
+): Promise<{ token: string; user: any }> {
+  const apiBase = process.env.E2E_API_BASE_URL || "http://127.0.0.1:5002";
+  if (!state.residentPhone) {
+    throw new Error("Missing residentPhone in E2E run-state.");
+  }
+
+  const sessionCachePath = path.resolve(
+    __dirname,
+    "../.auth/member-session.json"
+  );
+  if (fs.existsSync(sessionCachePath)) {
+    try {
+      const cached = JSON.parse(fs.readFileSync(sessionCachePath, "utf-8"));
+      if (cached?.phone === state.residentPhone && cached?.token) {
+        const meRes = await request.get(`${apiBase}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${cached.token}` },
+        });
+        if (meRes.ok()) {
+          return { token: cached.token, user: cached.user };
+        }
+      }
+    } catch {
+      // ignore stale cache
+    }
+  }
+
+  if (state.residentPassword) {
+    const pwRes = await request.post(`${apiBase}/api/auth/login`, {
+      data: {
+        phone_number: state.residentPhone,
+        password: state.residentPassword,
+        society_code: state.societyCode,
+      },
+    });
+    if (pwRes.ok()) {
+      const pwJson = await pwRes.json();
+      const session = {
+        token: pwJson?.data?.access_token ?? "",
+        user: pwJson?.data?.user,
+      };
+      fs.writeFileSync(
+        sessionCachePath,
+        JSON.stringify({ phone: state.residentPhone, ...session }, null, 2)
+      );
+      return session;
+    }
+  }
+
+  let targetPhone = state.residentPhone;
+  let otpRes = await request.post(`${apiBase}/api/auth/otp/send`, {
+    data: { phone_number: targetPhone, purpose: "MEMBER_LOGIN" },
+  });
+
+  // If rate-limited on primary residentPhone, provision a fresh resident on same flat via Admin API
+  if (!otpRes.ok() && state.adminPhone && state.adminPassword) {
+    const adminLoginRes = await request.post(`${apiBase}/api/auth/login`, {
+      data: {
+        phone_number: state.adminPhone,
+        password: state.adminPassword,
+      },
+    });
+    if (adminLoginRes.ok()) {
+      const adminToken = (await adminLoginRes.json())?.data?.access_token;
+      const freshPhone = `9444${String(Date.now()).slice(-6)}`;
+      const createRes = await request.post(`${apiBase}/api/admin/residents`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+        data: {
+          full_name: `E2E Member ${freshPhone}`,
+          phone_number: freshPhone,
+          wing_name: "A",
+          flat_number: "A-102",
+          resident_type: "FAMILY_MEMBER",
+        },
+      });
+      if (createRes.ok()) {
+        const createdUserId = (await createRes.json())?.data?.user_id;
+        targetPhone = freshPhone;
+        saveRunState({
+          ...state,
+          residentPhone: freshPhone,
+          residentUserId: createdUserId ?? state.residentUserId,
+        });
+        otpRes = await request.post(`${apiBase}/api/auth/otp/send`, {
+          data: { phone_number: targetPhone, purpose: "MEMBER_LOGIN" },
+        });
+      }
+    }
+  }
+
+  const debugOtp = (await otpRes.json().catch(() => ({})))?.data?.debug_otp;
+  expect(debugOtp).toBeTruthy();
+
+  const loginRes = await request.post(`${apiBase}/api/auth/member/login-otp`, {
+    data: { phone_number: targetPhone, otp_code: debugOtp },
+  });
+  expect(loginRes.ok()).toBeTruthy();
+  const loginJson = await loginRes.json();
+  const session = {
+    token: loginJson?.data?.access_token ?? "",
+    user: loginJson?.data?.user,
+  };
+  fs.writeFileSync(
+    sessionCachePath,
+    JSON.stringify({ phone: targetPhone, ...session }, null, 2)
+  );
+  return session;
 }

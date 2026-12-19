@@ -7,6 +7,7 @@ interface LegacyRunStateFallback {
   adminPhone?: string;
   adminPassword?: string;
   residentPhone?: string;
+  residentPassword?: string;
   guardPasscode?: string;
 }
 
@@ -56,7 +57,7 @@ export async function authenticateSuperAdminViaApi(
     "E2eSuperAdmin@2026!";
 
   const loginResponse = await request.post(`${apiBaseUrl}/api/auth/login`, {
-    data: { identifier: phone, password },
+    data: { phone_number: phone, password },
   });
   expect(loginResponse.ok()).toBeTruthy();
 
@@ -91,7 +92,7 @@ export async function authenticateSocietyAdminViaApi(
   }
 
   const loginResponse = await request.post(`${apiBaseUrl}/api/auth/login`, {
-    data: { identifier: phone, password },
+    data: { phone_number: phone, password },
   });
   expect(loginResponse.ok()).toBeTruthy();
 
@@ -152,8 +153,56 @@ export async function authenticateMemberViaOtpApi(
     process.env.E2E_RESIDENT_PHONE ||
     fallbackState.residentPhone ||
     "";
+  const targetPassword =
+    process.env.E2E_RESIDENT_PASSWORD || fallbackState.residentPassword || "";
+
   if (!targetPhone) {
     throw new Error("Missing E2E_RESIDENT_PHONE in tests/e2e/.env");
+  }
+
+  const memberCachePath = path.resolve(
+    __dirname,
+    "../../../../e2e/.auth/member-session.json"
+  );
+  if (fs.existsSync(memberCachePath)) {
+    try {
+      const cached = JSON.parse(fs.readFileSync(memberCachePath, "utf-8"));
+      if (cached?.token) {
+        const meResponse = await request.get(`${apiBaseUrl}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${cached.token}` },
+        });
+        if (meResponse.ok()) {
+          return {
+            accessToken: cached.token,
+            userRecord: cached.user,
+          };
+        }
+      }
+    } catch {
+      // ignore stale cache
+    }
+  }
+
+  // Prefer password login when available to avoid OTP rate-limiting under parallel workers
+  if (targetPassword) {
+    const passwordLoginResponse = await request.post(
+      `${apiBaseUrl}/api/auth/login`,
+      {
+        data: {
+          phone_number: targetPhone,
+          password: targetPassword,
+          society_code:
+            process.env.E2E_SOCIETY_CODE || fallbackState.societyCode,
+        },
+      }
+    );
+    if (passwordLoginResponse.ok()) {
+      const loginBody = await passwordLoginResponse.json();
+      return {
+        accessToken: loginBody.data.access_token,
+        userRecord: loginBody.data.user,
+      };
+    }
   }
 
   const otpResponse = await request.post(`${apiBaseUrl}/api/auth/otp/send`, {
@@ -173,6 +222,19 @@ export async function authenticateMemberViaOtpApi(
   expect(loginResponse.ok()).toBeTruthy();
 
   const loginBody = await loginResponse.json();
+  fs.mkdirSync(path.dirname(memberCachePath), { recursive: true });
+  fs.writeFileSync(
+    memberCachePath,
+    JSON.stringify(
+      {
+        phone: targetPhone,
+        token: loginBody.data.access_token,
+        user: loginBody.data.user,
+      },
+      null,
+      2
+    )
+  );
   return {
     accessToken: loginBody.data.access_token,
     userRecord: loginBody.data.user,
