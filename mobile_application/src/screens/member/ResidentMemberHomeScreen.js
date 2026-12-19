@@ -106,6 +106,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const [vehicles, setVehicles] = useState([]);
   const [visitorParkingPasses, setVisitorParkingPasses] = useState([]);
   const [pollVotes, setPollVotes] = useState({});
+  const [societyAds, setSocietyAds] = useState([]);
   const [quickTabLoading, setQuickTabLoading] = useState(false);
 
   // Pre-approval state (existing)
@@ -243,6 +244,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   // Initial & flat-scoped API loads
   useEffect(() => {
     fetchDashboardSummary();
+    fetchSocietyAds();
   }, []);
 
   useEffect(() => {
@@ -255,6 +257,49 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     }
     fetchHelpdesk();
   }, [flatId]);
+
+  const fetchSocietyAds = async () => {
+    const adsResponse = await mobileApiRequest("/api/member/ads");
+    if (adsResponse.ok && Array.isArray(adsResponse.data?.advertisements)) {
+      setSocietyAds(adsResponse.data.advertisements);
+    }
+  };
+
+  const handleTrackAdEvent = async (adId, eventType) => {
+    await mobileApiRequest(`/api/member/ads/${adId}/track`, {
+      method: "POST",
+      body: JSON.stringify({ event_type: eventType }),
+    });
+  };
+
+  const handleSubmitAdFeedback = async (adId, feedbackType) => {
+    const feedbackResponse = await mobileApiRequest(`/api/member/ads/${adId}/feedback`, {
+      method: "POST",
+      body: JSON.stringify({ feedback_type: feedbackType }),
+    });
+    if (feedbackResponse.ok && feedbackResponse.data?.data) {
+      const updatedFeedback = feedbackResponse.data.data;
+      setSocietyAds((previousAds) =>
+        previousAds.map((adItem) =>
+          adItem.ad_id === adId
+            ? {
+                ...adItem,
+                useful_count: updatedFeedback.useful_count,
+                not_useful_count: updatedFeedback.not_useful_count,
+                my_feedback: updatedFeedback.my_feedback,
+              }
+            : adItem
+        )
+      );
+      showToast({
+        type: "success",
+        message:
+          feedbackType === "USEFUL"
+            ? "Marked as useful. Thank you!"
+            : "Feedback recorded. Thank you!",
+      });
+    }
+  };
 
   const fetchDashboardSummary = async () => {
     const res = await mobileApiRequest("/api/member/dashboard-summary");
@@ -982,6 +1027,9 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             activeComplaintsCount={activeComplaintsCount}
             liveHelpers={Object.values(liveStaffMap)}
             recentVisits={history.visits || []}
+            societyAds={societyAds}
+            onTrackAdEvent={handleTrackAdEvent}
+            onSubmitAdFeedback={handleSubmitAdFeedback}
             onPayNow={() => {
               fetchBills(flatId);
               setAutoOpenPaymentSignal((s) => s + 1);

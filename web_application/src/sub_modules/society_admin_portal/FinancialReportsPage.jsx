@@ -18,10 +18,11 @@ import {
   ShieldCheck,
   ChevronRight,
   ExternalLink,
+  BadgeIndianRupee,
 } from "lucide-react";
 
 export function FinancialReportsPage() {
-  const [activeReportTab, setActiveReportTab] = useState("DEFAULTERS"); // DEFAULTERS | COLLECTIONS | GST
+  const [activeReportTab, setActiveReportTab] = useState("DEFAULTERS"); // DEFAULTERS | COLLECTIONS | GST | AD_REVENUE
 
   // Date filters
   const today = new Date().toISOString().split("T")[0];
@@ -35,6 +36,7 @@ export function FinancialReportsPage() {
   const [defaultersData, setDefaultersData] = useState(null);
   const [collectionData, setCollectionData] = useState(null);
   const [gstData, setGstData] = useState(null);
+  const [adRevenueData, setAdRevenueData] = useState(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -64,6 +66,11 @@ export function FinancialReportsPage() {
         const json = await res.json();
         if (json.success) setGstData(json.data);
         else setErrorMessage(json.message);
+      } else if (activeReportTab === "AD_REVENUE") {
+        const adReportResponse = await fetch(`/api/admin/ads/reports/revenue?start_date=${startDate}&end_date=${endDate}`, { headers });
+        const adReportJson = await adReportResponse.json();
+        if (adReportJson.success) setAdRevenueData(adReportJson.data);
+        else setErrorMessage(adReportJson.message);
       }
     } catch (err) {
       setErrorMessage("Network error fetching report data.");
@@ -157,6 +164,7 @@ export function FinancialReportsPage() {
             { id: "DEFAULTERS", label: "Defaulters & Aging", icon: Clock },
             { id: "COLLECTIONS", label: "Collection Register", icon: ArrowDownLeft },
             { id: "GST", label: "GST Output Statement", icon: Receipt },
+            { id: "AD_REVENUE", label: "Ad Revenue", icon: BadgeIndianRupee },
           ].map((tabItem) => {
             const IconComponent = tabItem.icon;
             const isActive = activeReportTab === tabItem.id;
@@ -209,6 +217,17 @@ export function FinancialReportsPage() {
             >
               <Download className="w-3.5 h-3.5 text-indigo-600" />
               <span>Download GSTR-1 Register CSV</span>
+            </button>
+          )}
+
+          {activeReportTab === "AD_REVENUE" && adRevenueData?.rows?.length > 0 && (
+            <button
+              type="button"
+              onClick={() => exportToCSV("society_ad_revenue_report", adRevenueData.rows)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Download Ad Revenue CSV</span>
             </button>
           )}
         </div>
@@ -766,6 +785,138 @@ export function FinancialReportsPage() {
                           </td>
                         </tr>
                       ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* TAB 4: ADVERTISEMENT REVENUE REPORT                                   */}
+      {/* ===================================================================== */}
+      {activeReportTab === "AD_REVENUE" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                Total Ad Earnings
+              </span>
+              <p className="text-xl font-bold text-[#0F172A] font-heading mt-1">
+                ₹{Number(adRevenueData?.summary?.total_earning_inr || 0).toLocaleString("en-IN")}
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                Received Amount
+              </span>
+              <p className="text-xl font-bold text-emerald-700 font-heading mt-1">
+                ₹{Number(adRevenueData?.summary?.received_earning_inr || 0).toLocaleString("en-IN")}
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                Pending / Partial
+              </span>
+              <p className="text-xl font-bold text-amber-700 font-heading mt-1">
+                ₹{Number(adRevenueData?.summary?.pending_earning_inr || 0).toLocaleString("en-IN")}
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                Campaigns in Period
+              </span>
+              <p className="text-xl font-bold text-[#2563EB] font-heading mt-1">
+                {adRevenueData?.summary?.total_ads_count || 0}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#F7F9FB] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                    <th className="py-3 px-4">Sponsor / Advertiser</th>
+                    <th className="py-3 px-4">Campaign Title</th>
+                    <th className="py-3 px-4">Schedule</th>
+                    <th className="py-3 px-4">Payment Status</th>
+                    <th className="py-3 px-4">Reference / Date</th>
+                    <th className="py-3 px-4 text-right">Received (₹)</th>
+                    <th className="py-3 px-4 text-right">Total (₹)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0] text-xs">
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan="7" className="py-10 text-center text-[#64748B]">
+                        Loading ad revenue report...
+                      </td>
+                    </tr>
+                  ) : !adRevenueData?.rows?.length ? (
+                    <tr>
+                      <td colSpan="7" className="py-10 text-center text-[#64748B]">
+                        No advertisements found in this date range.
+                      </td>
+                    </tr>
+                  ) : (
+                    adRevenueData.rows
+                      .filter((adRow) => {
+                        const normalizedFilter = searchFilter.trim().toLowerCase();
+                        if (!normalizedFilter) return true;
+                        return (
+                          (adRow.advertiser_name || "").toLowerCase().includes(normalizedFilter) ||
+                          (adRow.ad_title || "").toLowerCase().includes(normalizedFilter)
+                        );
+                      })
+                      .map((adRow) => {
+                        const resolvedReceivedInr =
+                          adRow.payment_status === "RECEIVED"
+                            ? Number(adRow.earning_amount_inr || 0)
+                            : adRow.payment_status === "PARTIAL"
+                            ? Number(adRow.received_amount_inr || 0)
+                            : 0;
+                        return (
+                          <tr key={adRow.ad_id} className="hover:bg-slate-50/70">
+                            <td className="py-3 px-4 font-semibold text-[#0F172A]">
+                              <div>{adRow.advertiser_name}</div>
+                              {adRow.contact_email && (
+                                <div className="text-[11px] font-normal text-[#64748B]">
+                                  {adRow.contact_email}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-[#334155]">{adRow.ad_title}</td>
+                            <td className="py-3 px-4 font-mono text-[#64748B]">
+                              {adRow.start_date} → {adRow.end_date}
+                            </td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  adRow.payment_status === "RECEIVED"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : adRow.payment_status === "PARTIAL"
+                                    ? "bg-amber-50 text-amber-700"
+                                    : "bg-rose-50 text-rose-700"
+                                }`}
+                              >
+                                {adRow.payment_status}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 font-mono text-[#64748B]">
+                              {adRow.payment_reference || "—"}
+                              {adRow.payment_received_date ? ` (${adRow.payment_received_date})` : ""}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono font-semibold text-emerald-700">
+                              ₹{resolvedReceivedInr.toLocaleString("en-IN")}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono font-bold text-[#0F172A]">
+                              ₹{Number(adRow.earning_amount_inr || 0).toLocaleString("en-IN")}
+                            </td>
+                          </tr>
+                        );
+                      })
                   )}
                 </tbody>
               </table>

@@ -74,6 +74,11 @@ WEB_PERMISSION_CATALOG: List[Dict[str, str]] = [
         "description": "Publish and manage official society circulars",
     },
     {
+        "key": "advertisements",
+        "label": "Advertisements & Revenue",
+        "description": "Manage society sponsor ads and track ad earnings",
+    },
+    {
         "key": "committee_roles",
         "label": "Committee & Role Access",
         "description": "Manage committee portfolios, roles, and user permissions",

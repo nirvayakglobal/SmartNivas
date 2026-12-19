@@ -14,6 +14,7 @@ import { COLORS, SHADOWS } from "../../../theme/enterpriseTheme";
 import { MetricCard, StatusBadge } from "../../../components/member";
 import { EMERGENCY_CONTACTS } from "../../../services/memberFeatureData";
 import { formatFlatLabel } from "../../../services/memberStorageService";
+import { BASE_API_URL } from "../../../services/apiClient";
 
 const QUICK_ACTIONS = [
   { key: "bills", label: "Pay Maintenance", icon: "card-outline", color: "#2563EB", bg: "#EFF6FF", border: "#DBEAFE" },
@@ -36,11 +37,60 @@ export default function HomeDashboardSection({
   activeComplaintsCount = 0,
   liveHelpers = [],
   recentVisits = [],
+  societyAds = [],
+  onTrackAdEvent,
+  onSubmitAdFeedback,
   onPayNow,
   onNavigate,
 }) {
   const [flatSheetOpen, setFlatSheetOpen] = useState(false);
   const [emergencyDrawerOpen, setEmergencyDrawerOpen] = useState(false);
+  const [selectedAdDetail, setSelectedAdDetail] = useState(null);
+
+  const resolveAdBannerUri = (rawImageUrl) => {
+    if (!rawImageUrl) return null;
+    if (rawImageUrl.startsWith("http://") || rawImageUrl.startsWith("https://") || rawImageUrl.startsWith("data:")) {
+      return rawImageUrl;
+    }
+    return `${BASE_API_URL}${rawImageUrl.startsWith("/") ? "" : "/"}${rawImageUrl}`;
+  };
+
+  const handleOpenAdDetail = (adItem) => {
+    setSelectedAdDetail(adItem);
+    if (onTrackAdEvent) {
+      onTrackAdEvent(adItem.ad_id, "CLICK");
+    }
+  };
+
+  const handleFeedbackPress = async (adId, feedbackType) => {
+    if (!onSubmitAdFeedback) return;
+    await onSubmitAdFeedback(adId, feedbackType);
+    setSelectedAdDetail((previousDetail) => {
+      if (!previousDetail || previousDetail.ad_id !== adId) return previousDetail;
+      const wasSameFeedback = previousDetail.my_feedback === feedbackType;
+      if (wasSameFeedback) return previousDetail;
+      const previousFeedback = previousDetail.my_feedback;
+      let nextUsefulCount = Number(previousDetail.useful_count || 0);
+      let nextNotUsefulCount = Number(previousDetail.not_useful_count || 0);
+      if (feedbackType === "USEFUL") {
+        nextUsefulCount += 1;
+        if (previousFeedback === "NOT_USEFUL" && nextNotUsefulCount > 0) {
+          nextNotUsefulCount -= 1;
+        }
+      } else {
+        nextNotUsefulCount += 1;
+        if (previousFeedback === "USEFUL" && nextUsefulCount > 0) {
+          nextUsefulCount -= 1;
+        }
+      }
+      return {
+        ...previousDetail,
+        useful_count: nextUsefulCount,
+        not_useful_count: nextNotUsefulCount,
+        my_feedback: feedbackType,
+      };
+    });
+  };
 
   const handleCallEmergency = (phone) => {
     Linking.openURL(`tel:${phone}`).catch(() => {});
@@ -230,7 +280,56 @@ export default function HomeDashboardSection({
         </TouchableOpacity>
       </View>
 
-      {/* 6. "Helpers Inside" Mini-Feed */}
+      {/* 6. Sponsored Society Partners Carousel */}
+      {societyAds.length > 0 && (
+        <View style={[styles.sectionCard, SHADOWS.card]}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.sectionHeading}>SOCIETY PARTNERS &amp; OFFERS</Text>
+            <View style={styles.sponsoredBadge}>
+              <Text style={styles.sponsoredBadgeText}>SPONSORED</Text>
+            </View>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.adsCarouselRow}
+          >
+            {societyAds.map((adItem) => {
+              const bannerImageUri = resolveAdBannerUri(adItem.banner_image_url);
+              return (
+                <TouchableOpacity
+                  key={String(adItem.ad_id)}
+                  style={styles.adCard}
+                  activeOpacity={0.85}
+                  onPress={() => handleOpenAdDetail(adItem)}
+                >
+                  {bannerImageUri ? (
+                    <Image source={{ uri: bannerImageUri }} style={styles.adCardImage} />
+                  ) : (
+                    <View style={styles.adCardImagePlaceholder}>
+                      <Ionicons name="megaphone-outline" size={26} color={COLORS.primary} />
+                    </View>
+                  )}
+                  <View style={styles.adCardBody}>
+                    <Text style={styles.adAdvertiserText} numberOfLines={1}>
+                      {adItem.advertiser_name}
+                    </Text>
+                    <Text style={styles.adTitleText} numberOfLines={2}>
+                      {adItem.ad_title}
+                    </Text>
+                    <View style={styles.adCardFooterRow}>
+                      <Text style={styles.adTapDetailText}>Tap for details</Text>
+                      <Ionicons name="chevron-forward" size={14} color={COLORS.primary} />
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* 7. "Helpers Inside" Mini-Feed */}
       <View style={[styles.sectionCard, SHADOWS.card]}>
         <View style={styles.cardHeaderRow}>
           <Text style={styles.sectionHeading}>HELPERS INSIDE PREMISES</Text>
@@ -324,6 +423,176 @@ export default function HomeDashboardSection({
           </Text>
         )}
       </View>
+
+      {/* Flat Switcher Bottom Sheet Modal */}
+      <Modal
+        visible={Boolean(selectedAdDetail)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedAdDetail(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.adDetailModalSheet}>
+            <View style={styles.sheetHeader}>
+              <View style={styles.sponsoredBadge}>
+                <Text style={styles.sponsoredBadgeText}>SPONSORED PARTNER</Text>
+              </View>
+              <TouchableOpacity onPress={() => setSelectedAdDetail(null)}>
+                <Ionicons name="close" size={22} color={COLORS.inkMuted} />
+              </TouchableOpacity>
+            </View>
+
+            {selectedAdDetail ? (
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {resolveAdBannerUri(selectedAdDetail.banner_image_url) ? (
+                  <Image
+                    source={{ uri: resolveAdBannerUri(selectedAdDetail.banner_image_url) }}
+                    style={styles.adDetailBannerImage}
+                  />
+                ) : null}
+
+                <Text style={styles.adDetailSponsorName}>
+                  {selectedAdDetail.advertiser_name}
+                </Text>
+                <Text style={styles.adDetailTitle}>{selectedAdDetail.ad_title}</Text>
+
+                {selectedAdDetail.ad_description ? (
+                  <Text style={styles.adDetailDescription}>
+                    {selectedAdDetail.ad_description}
+                  </Text>
+                ) : null}
+
+                <View style={styles.adDetailContactBox}>
+                  {selectedAdDetail.contact_phone ? (
+                    <TouchableOpacity
+                      style={styles.adContactRow}
+                      onPress={() =>
+                        Linking.openURL(`tel:${selectedAdDetail.contact_phone}`).catch(() => {})
+                      }
+                    >
+                      <Ionicons name="call-outline" size={16} color={COLORS.primary} />
+                      <Text style={styles.adContactLinkText}>
+                        {selectedAdDetail.contact_phone}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {selectedAdDetail.contact_email ? (
+                    <TouchableOpacity
+                      style={styles.adContactRow}
+                      onPress={() =>
+                        Linking.openURL(`mailto:${selectedAdDetail.contact_email}`).catch(() => {})
+                      }
+                    >
+                      <Ionicons name="mail-outline" size={16} color={COLORS.primary} />
+                      <Text style={styles.adContactLinkText}>
+                        {selectedAdDetail.contact_email}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {selectedAdDetail.end_date ? (
+                    <View style={styles.adContactRow}>
+                      <Ionicons name="calendar-outline" size={16} color={COLORS.inkMuted} />
+                      <Text style={styles.adValidityText}>
+                        Valid until {selectedAdDetail.end_date}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                {selectedAdDetail.target_url ? (
+                  <TouchableOpacity
+                    style={styles.adPrimaryCtaBtn}
+                    onPress={() =>
+                      Linking.openURL(selectedAdDetail.target_url).catch(() => {})
+                    }
+                  >
+                    <Text style={styles.adPrimaryCtaText}>
+                      {selectedAdDetail.cta_label || "Learn More"}
+                    </Text>
+                    <Ionicons name="open-outline" size={16} color="#FFFFFF" />
+                  </TouchableOpacity>
+                ) : null}
+
+                {/* Useful / Not Useful CTA */}
+                <View style={styles.adFeedbackContainer}>
+                  <Text style={styles.adFeedbackPrompt}>Was this ad useful to you?</Text>
+                  <View style={styles.adFeedbackButtonsRow}>
+                    <TouchableOpacity
+                      style={[
+                        styles.adFeedbackBtn,
+                        selectedAdDetail.my_feedback === "USEFUL" &&
+                          styles.adFeedbackUsefulActive,
+                      ]}
+                      onPress={() =>
+                        handleFeedbackPress(selectedAdDetail.ad_id, "USEFUL")
+                      }
+                    >
+                      <Ionicons
+                        name={
+                          selectedAdDetail.my_feedback === "USEFUL"
+                            ? "thumbs-up"
+                            : "thumbs-up-outline"
+                        }
+                        size={16}
+                        color={
+                          selectedAdDetail.my_feedback === "USEFUL"
+                            ? "#047857"
+                            : COLORS.inkSecondary
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.adFeedbackBtnText,
+                          selectedAdDetail.my_feedback === "USEFUL" && {
+                            color: "#047857",
+                          },
+                        ]}
+                      >
+                        Useful ({selectedAdDetail.useful_count || 0})
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[
+                        styles.adFeedbackBtn,
+                        selectedAdDetail.my_feedback === "NOT_USEFUL" &&
+                          styles.adFeedbackNotUsefulActive,
+                      ]}
+                      onPress={() =>
+                        handleFeedbackPress(selectedAdDetail.ad_id, "NOT_USEFUL")
+                      }
+                    >
+                      <Ionicons
+                        name={
+                          selectedAdDetail.my_feedback === "NOT_USEFUL"
+                            ? "thumbs-down"
+                            : "thumbs-down-outline"
+                        }
+                        size={16}
+                        color={
+                          selectedAdDetail.my_feedback === "NOT_USEFUL"
+                            ? "#BE123C"
+                            : COLORS.inkSecondary
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.adFeedbackBtnText,
+                          selectedAdDetail.my_feedback === "NOT_USEFUL" && {
+                            color: "#BE123C",
+                          },
+                        ]}
+                      >
+                        Not Useful ({selectedAdDetail.not_useful_count || 0})
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </ScrollView>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
 
       {/* Flat Switcher Bottom Sheet Modal */}
       <Modal
@@ -790,5 +1059,185 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "800",
+  },
+  sponsoredBadge: {
+    backgroundColor: COLORS.primaryTint,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  sponsoredBadgeText: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: COLORS.primary,
+    letterSpacing: 0.5,
+  },
+  adsCarouselRow: {
+    gap: 12,
+    paddingVertical: 2,
+  },
+  adCard: {
+    width: 220,
+    backgroundColor: COLORS.surfaceBase,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    overflow: "hidden",
+  },
+  adCardImage: {
+    width: "100%",
+    height: 105,
+    resizeMode: "cover",
+    backgroundColor: COLORS.surfaceMuted,
+  },
+  adCardImagePlaceholder: {
+    width: "100%",
+    height: 105,
+    backgroundColor: COLORS.primaryTint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  adCardBody: {
+    padding: 10,
+  },
+  adAdvertiserText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: COLORS.inkMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  adTitleText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: COLORS.inkPrimary,
+    marginTop: 2,
+    minHeight: 34,
+  },
+  adCardFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 6,
+  },
+  adTapDetailText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: COLORS.primary,
+  },
+  adDetailModalSheet: {
+    backgroundColor: COLORS.surfaceCanvas,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    padding: 18,
+    maxHeight: "88%",
+  },
+  adDetailBannerImage: {
+    width: "100%",
+    height: 170,
+    borderRadius: 14,
+    resizeMode: "cover",
+    marginBottom: 12,
+    backgroundColor: COLORS.surfaceMuted,
+  },
+  adDetailSponsorName: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: COLORS.primary,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+  },
+  adDetailTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: COLORS.inkPrimary,
+    marginTop: 4,
+  },
+  adDetailDescription: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: COLORS.inkSecondary,
+    marginTop: 8,
+  },
+  adDetailContactBox: {
+    marginTop: 14,
+    padding: 12,
+    backgroundColor: COLORS.surfaceBase,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    gap: 8,
+  },
+  adContactRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  adContactLinkText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: COLORS.primary,
+  },
+  adValidityText: {
+    fontSize: 12,
+    color: COLORS.inkMuted,
+  },
+  adPrimaryCtaBtn: {
+    marginTop: 14,
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  adPrimaryCtaText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  adFeedbackContainer: {
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderSubtle,
+  },
+  adFeedbackPrompt: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: COLORS.inkMuted,
+    marginBottom: 8,
+  },
+  adFeedbackButtonsRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  adFeedbackBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    backgroundColor: COLORS.surfaceBase,
+  },
+  adFeedbackUsefulActive: {
+    backgroundColor: "#ECFDF5",
+    borderColor: "#A7F3D0",
+  },
+  adFeedbackNotUsefulActive: {
+    backgroundColor: "#FFF1F2",
+    borderColor: "#FECDD3",
+  },
+  adFeedbackBtnText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: COLORS.inkSecondary,
   },
 });

@@ -93,6 +93,24 @@ class ApplicationEnvironmentConfiguration:
     ).strip()
     smtp_use_tls: bool = os.environ.get("SMTP_USE_TLS", "true").lower() == "true"
 
+    # Mobile App Force Update configuration
+    mobile_android_min_version: str = os.environ.get("MOBILE_ANDROID_MIN_VERSION", "1.0.0")
+    mobile_android_latest_version: str = os.environ.get("MOBILE_ANDROID_LATEST_VERSION", "1.0.0")
+    mobile_android_store_url: str = os.environ.get(
+        "MOBILE_ANDROID_STORE_URL",
+        "https://play.google.com/store/apps/details?id=com.smartnivas.app",
+    )
+    mobile_ios_min_version: str = os.environ.get("MOBILE_IOS_MIN_VERSION", "1.0.0")
+    mobile_ios_latest_version: str = os.environ.get("MOBILE_IOS_LATEST_VERSION", "1.0.0")
+    mobile_ios_store_url: str = os.environ.get(
+        "MOBILE_IOS_STORE_URL",
+        "https://apps.apple.com",
+    )
+    mobile_force_update_message: str = os.environ.get(
+        "MOBILE_FORCE_UPDATE_MESSAGE",
+        "A newer version of Smart Nivas is required to continue. Please update the app.",
+    )
+
 
 # Global singleton configuration instance
 global_application_configuration = ApplicationEnvironmentConfiguration()
