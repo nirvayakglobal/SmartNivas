@@ -12,7 +12,7 @@ from typing import List, Dict, Any, Optional
 import datetime
 import io
 import csv
-import random
+import secrets
 from backend_api.repositories.society_daily_staff_repository import SocietyDailyStaffRepository
 from backend_api.services.file_storage_service import save_data_url_or_keep_url
 
@@ -95,10 +95,10 @@ class SocietyDailyStaffService:
 
     def _generate_unique_pass_code(self, society_id: str) -> str:
         for _ in range(30):
-            candidate = str(random.randint(1000, 9999))
+            candidate = str(1000 + secrets.randbelow(9000))
             if not self.repository.pass_code_exists(society_id, candidate):
                 return candidate
-        return str(random.randint(1000, 9999))
+        return str(1000 + secrets.randbelow(9000))
 
     def approve_staff_member(self, society_id: str, staff_id: str) -> Dict[str, Any]:
         existing = self.repository.get_staff_by_id(society_id, staff_id)

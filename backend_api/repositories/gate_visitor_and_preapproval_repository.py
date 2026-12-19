@@ -32,7 +32,6 @@ class GateVisitorAndPreapprovalRepository:
                        w.wing_name,
                        u.user_id AS resident_user_id,
                        u.full_name AS resident_name,
-                       u.phone_number AS resident_phone,
                        u.resident_type
                 FROM flats f
                 JOIN wings w ON f.wing_id = w.wing_id
@@ -58,25 +57,6 @@ class GateVisitorAndPreapprovalRepository:
             cursor.execute(sql, (society_id,))
             return cursor.fetchall()
 
-    def get_frequent_past_visitors_for_flat(self, flat_id: int, limit: int = 6) -> List[Dict[str, Any]]:
-        """
-        Retrieves recent distinct past visitors for a flat so guards can 1-tap re-select them.
-        """
-        with database_read_scope() as cursor:
-            sql = """
-                SELECT visitor_full_name, visitor_phone_number, visitor_category,
-                       company_brand_name, vehicle_registration_number, visitor_photo_url,
-                       MAX(created_at) as last_seen
-                FROM visit_logs
-                WHERE flat_id = %s
-                GROUP BY visitor_full_name, visitor_phone_number, visitor_category,
-                         company_brand_name, vehicle_registration_number, visitor_photo_url
-                ORDER BY last_seen DESC
-                LIMIT %s
-            """
-            cursor.execute(sql, (flat_id, limit))
-            return cursor.fetchall()
-
     def create_walkin_visit_log(
         self,
         society_id: int,
@@ -95,6 +75,13 @@ class GateVisitorAndPreapprovalRepository:
         Also updates or inserts into society_visitors cache.
         """
         with database_transaction_scope() as cursor:
+            cursor.execute(
+                "SELECT flat_id FROM flats WHERE flat_id = %s AND society_id = %s LIMIT 1",
+                (flat_id, society_id),
+            )
+            if not cursor.fetchone():
+                raise ValueError("Selected flat does not belong to this society.")
+
             # Cache or update visitor profile
             upsert_visitor_sql = """
                 INSERT INTO society_visitors (society_id, visitor_phone_number, visitor_full_name, latest_photo_url)
@@ -140,11 +127,13 @@ class GateVisitorAndPreapprovalRepository:
             visit_log_id: int = cursor.lastrowid
             return visit_log_id
 
-    def get_visit_log_by_id(self, visit_log_id: int) -> Optional[Dict[str, Any]]:
+    def get_visit_log_by_id(
+        self, visit_log_id: int, society_id: Optional[int] = None
+    ) -> Optional[Dict[str, Any]]:
         with database_read_scope() as cursor:
             sql = """
                 SELECT vl.*, f.flat_number, w.wing_name,
-                       u.full_name AS resident_name, u.phone_number AS resident_phone,
+                       u.full_name AS resident_name,
                        decider.full_name AS decided_by_name,
                        decider.relationship_type AS decided_by_relation,
                        decider.resident_type AS decided_by_resident_type
@@ -167,7 +156,11 @@ class GateVisitorAndPreapprovalRepository:
                 LEFT JOIN users decider ON vl.decided_by_resident_user_id = decider.user_id
                 WHERE vl.visit_log_id = %s
             """
-            cursor.execute(sql, (visit_log_id,))
+            params: List[Any] = [visit_log_id]
+            if society_id is not None:
+                sql += " AND vl.society_id = %s"
+                params.append(society_id)
+            cursor.execute(sql, tuple(params))
             return cursor.fetchone()
 
     def update_visit_approval_status(
@@ -176,38 +169,50 @@ class GateVisitorAndPreapprovalRepository:
         status: str,
         decided_by_resident_user_id: int,
         parcel_otp: Optional[str] = None,
+        flat_id: Optional[int] = None,
+        society_id: Optional[int] = None,
     ) -> bool:
         """
         Updates the approval status (APPROVED, DENIED, LEAVE_AT_GATE).
-        If APPROVED, sets entry_timestamp to CURRENT_TIMESTAMP.
+        Enforces flat_id & society_id ownership when provided.
         """
+        scope_clauses = ["visit_log_id = %s", "approval_status = 'PENDING'"]
+        scope_params: List[Any] = [visit_log_id]
+        if flat_id is not None:
+            scope_clauses.append("flat_id = %s")
+            scope_params.append(flat_id)
+        if society_id is not None:
+            scope_clauses.append("society_id = %s")
+            scope_params.append(society_id)
+        where_clause = " AND ".join(scope_clauses)
+
         with database_transaction_scope() as cursor:
             if status == "APPROVED":
-                sql = """
+                sql = f"""
                     UPDATE visit_logs
                     SET approval_status = %s,
                         decided_by_resident_user_id = %s,
                         entry_timestamp = CURRENT_TIMESTAMP
-                    WHERE visit_log_id = %s AND approval_status = 'PENDING'
+                    WHERE {where_clause}
                 """
-                cursor.execute(sql, (status, decided_by_resident_user_id, visit_log_id))
+                cursor.execute(sql, tuple([status, decided_by_resident_user_id] + scope_params))
             elif status == "LEAVE_AT_GATE":
-                sql = """
+                sql = f"""
                     UPDATE visit_logs
                     SET approval_status = %s,
                         decided_by_resident_user_id = %s,
                         parcel_pickup_otp = %s
-                    WHERE visit_log_id = %s AND approval_status = 'PENDING'
+                    WHERE {where_clause}
                 """
-                cursor.execute(sql, (status, decided_by_resident_user_id, parcel_otp, visit_log_id))
+                cursor.execute(sql, tuple([status, decided_by_resident_user_id, parcel_otp] + scope_params))
             else:
-                sql = """
+                sql = f"""
                     UPDATE visit_logs
                     SET approval_status = %s,
                         decided_by_resident_user_id = %s
-                    WHERE visit_log_id = %s AND approval_status = 'PENDING'
+                    WHERE {where_clause}
                 """
-                cursor.execute(sql, (status, decided_by_resident_user_id, visit_log_id))
+                cursor.execute(sql, tuple([status, decided_by_resident_user_id] + scope_params))
             return cursor.rowcount > 0
 
     def verify_and_consume_preapproval_passcode(
@@ -322,7 +327,7 @@ class GateVisitorAndPreapprovalRepository:
         with database_read_scope() as cursor:
             sql = """
                 SELECT vl.*, f.flat_number, w.wing_name,
-                       u.full_name AS resident_name, u.phone_number AS resident_phone,
+                       u.full_name AS resident_name,
                        decider.full_name AS decided_by_name,
                        decider.relationship_type AS decided_by_relation
                 FROM visit_logs vl
@@ -350,9 +355,11 @@ class GateVisitorAndPreapprovalRepository:
             cursor.execute(sql, (society_id,))
             return cursor.fetchall()
 
-    def get_frequent_past_visitors_for_flat(self, flat_id: int, limit: int = 6) -> List[Dict[str, Any]]:
+    def get_frequent_past_visitors_for_flat(
+        self, flat_id: int, society_id: Optional[int] = None, limit: int = 6
+    ) -> List[Dict[str, Any]]:
         """
-        Retrieves recent distinct past visitors for a flat so guards can 1-tap re-select them.
+        Retrieves recent distinct past visitors for a flat within the society so guards can 1-tap re-select them.
         """
         with database_read_scope() as cursor:
             sql = """
@@ -361,15 +368,24 @@ class GateVisitorAndPreapprovalRepository:
                        MAX(created_at) as last_seen
                 FROM visit_logs
                 WHERE flat_id = %s
+            """
+            params: List[Any] = [flat_id]
+            if society_id is not None:
+                sql += " AND society_id = %s"
+                params.append(society_id)
+            sql += """
                 GROUP BY visitor_full_name, visitor_phone_number, visitor_category,
                          company_brand_name, vehicle_registration_number, visitor_photo_url
                 ORDER BY last_seen DESC
                 LIMIT %s
             """
-            cursor.execute(sql, (flat_id, limit))
+            params.append(limit)
+            cursor.execute(sql, tuple(params))
             return cursor.fetchall()
 
-    def checkout_visitor(self, visit_log_id: int, guard_user_id: int) -> bool:
+    def checkout_visitor(
+        self, visit_log_id: int, guard_user_id: int, society_id: Optional[int] = None
+    ) -> bool:
         with database_transaction_scope() as cursor:
             sql = """
                 UPDATE visit_logs
@@ -377,7 +393,11 @@ class GateVisitorAndPreapprovalRepository:
                     exit_guard_user_id = %s
                 WHERE visit_log_id = %s AND exit_timestamp IS NULL
             """
-            cursor.execute(sql, (guard_user_id, visit_log_id))
+            params: List[Any] = [guard_user_id, visit_log_id]
+            if society_id is not None:
+                sql += " AND society_id = %s"
+                params.append(society_id)
+            cursor.execute(sql, tuple(params))
             return cursor.rowcount > 0
 
     def get_flat_visit_history(self, flat_id: int, limit: int = 50) -> List[Dict[str, Any]]:

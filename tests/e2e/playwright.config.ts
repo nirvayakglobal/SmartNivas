@@ -62,5 +62,27 @@ export default defineConfig({
         baseURL: API_BASE_URL,
       },
     },
+    {
+      name: "security",
+      testMatch: /.*(security-pii-and-idor|api-contracts).*\.spec\.ts/,
+      use: {
+        baseURL: API_BASE_URL,
+      },
+    },
+    {
+      name: "features",
+      testMatch: /.*(features-completion|admin-advertisements|mobile-web-member-and-guard).*\.spec\.ts/,
+      use: {
+        ...devices["Pixel 7"],
+        baseURL: MOBILE_WEB_BASE_URL,
+      },
+    },
+    {
+      name: "mobile-compat",
+      testMatch: /.*mobile-os-and-viewport-compat.*\.spec\.ts/,
+      use: {
+        baseURL: MOBILE_WEB_BASE_URL,
+      },
+    },
   ],
 });

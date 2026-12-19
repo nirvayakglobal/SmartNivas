@@ -11,7 +11,7 @@ Business logic layer for:
 from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime, timedelta, timezone
 import logging
-import random
+import secrets
 
 from backend_api.repositories.device_fcm_token_repository import (
     DeviceFcmTokenRepository,
@@ -59,8 +59,12 @@ class GateSecurityOperationsService:
     def get_flats_directory(self, society_id: int) -> List[Dict[str, Any]]:
         return self.gate_repository.get_flats_with_residents_for_society(society_id)
 
-    def get_past_visitors_for_flat(self, flat_id: int) -> List[Dict[str, Any]]:
-        return self.gate_repository.get_frequent_past_visitors_for_flat(flat_id)
+    def get_past_visitors_for_flat(
+        self, flat_id: int, society_id: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        return self.gate_repository.get_frequent_past_visitors_for_flat(
+            flat_id, society_id=society_id
+        )
 
     def register_walkin_visitor(
         self,
@@ -90,18 +94,21 @@ class GateSecurityOperationsService:
             filename_prefix="visitor",
         )
 
-        visit_log_id = self.gate_repository.create_walkin_visit_log(
-            society_id=society_id,
-            flat_id=flat_id,
-            entry_guard_user_id=guard_user_id,
-            visitor_full_name=visitor_full_name.strip(),
-            visitor_phone_number=visitor_phone_number.strip(),
-            visitor_category=category_clean,
-            company_brand_name=company_brand_name,
-            vehicle_registration_number=vehicle_registration_number,
-            visitor_photo_url=stored_photo_url,
-            entry_gate_id=entry_gate_id,
-        )
+        try:
+            visit_log_id = self.gate_repository.create_walkin_visit_log(
+                society_id=society_id,
+                flat_id=flat_id,
+                entry_guard_user_id=guard_user_id,
+                visitor_full_name=visitor_full_name.strip(),
+                visitor_phone_number=visitor_phone_number.strip(),
+                visitor_category=category_clean,
+                company_brand_name=company_brand_name,
+                vehicle_registration_number=vehicle_registration_number,
+                visitor_photo_url=stored_photo_url,
+                entry_gate_id=entry_gate_id,
+            )
+        except ValueError as validation_error:
+            return False, str(validation_error), None
 
         log = self.gate_repository.get_visit_log_by_id(visit_log_id)
         self._notify_residents_of_walkin(
@@ -113,8 +120,12 @@ class GateSecurityOperationsService:
         )
         return True, "Walk-in visitor recorded; waiting for resident approval.", log
 
-    def check_visit_status(self, visit_log_id: int) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
-        log = self.gate_repository.get_visit_log_by_id(visit_log_id)
+    def check_visit_status(
+        self, visit_log_id: int, society_id: Optional[int] = None
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        log = self.gate_repository.get_visit_log_by_id(
+            visit_log_id, society_id=society_id
+        )
         if not log:
             return False, "Visit record not found.", None
         return True, "Visit status retrieved.", log
@@ -144,8 +155,12 @@ class GateSecurityOperationsService:
     def get_live_campus_visitors(self, society_id: int) -> List[Dict[str, Any]]:
         return self.gate_repository.get_active_campus_visitors(society_id)
 
-    def checkout_visitor(self, visit_log_id: int, guard_user_id: int) -> Tuple[bool, str]:
-        success = self.gate_repository.checkout_visitor(visit_log_id, guard_user_id)
+    def checkout_visitor(
+        self, visit_log_id: int, guard_user_id: int, society_id: Optional[int] = None
+    ) -> Tuple[bool, str]:
+        success = self.gate_repository.checkout_visitor(
+            visit_log_id, guard_user_id, society_id=society_id
+        )
         if not success:
             return False, "Unable to check out visitor or already checked out."
         return True, "Visitor exit recorded successfully."
@@ -160,6 +175,8 @@ class GateSecurityOperationsService:
         visit_log_id: int,
         resident_user_id: int,
         decision: str,
+        flat_id: Optional[int] = None,
+        society_id: Optional[int] = None,
     ) -> Tuple[bool, str]:
         decision_clean = decision.upper().strip()
         if decision_clean not in {"APPROVED", "DENIED", "LEAVE_AT_GATE"}:
@@ -167,13 +184,15 @@ class GateSecurityOperationsService:
 
         parcel_otp = None
         if decision_clean == "LEAVE_AT_GATE":
-            parcel_otp = f"{random.randint(1000, 9999)}"
+            parcel_otp = f"{1000 + secrets.randbelow(9000)}"
 
         success = self.gate_repository.update_visit_approval_status(
             visit_log_id=visit_log_id,
             status=decision_clean,
             decided_by_resident_user_id=resident_user_id,
             parcel_otp=parcel_otp,
+            flat_id=flat_id,
+            society_id=society_id,
         )
         if not success:
             return False, "Visitor request not pending or already resolved."
@@ -305,7 +324,7 @@ class GateSecurityOperationsService:
         if not expected_visitor_name:
             return False, "Visitor name is required.", None
 
-        six_digit = f"{random.randint(100000, 999999)}"
+        six_digit = f"{100000 + secrets.randbelow(900000)}"
         # Use UTC timestamp to align with MySQL server UTC timestamp
         valid_from = datetime.now(timezone.utc).replace(tzinfo=None)
         valid_until = valid_from + timedelta(hours=max(1, min(valid_hours, 72)))

@@ -42,7 +42,7 @@ export default function VehicleParkingSection({
       plate_number: plateNumber.trim().toUpperCase(),
       assigned_bay: requestedSlot.trim().toUpperCase() || "PENDING",
       rfid_status: "PENDING_VERIFICATION",
-      rc_photo: rcAttachments[0]?.uri || null,
+      rc_photo: rcAttachments[0]?.dataUrl || rcAttachments[0]?.uri || null,
     });
     setMakeModel("");
     setPlateNumber("");

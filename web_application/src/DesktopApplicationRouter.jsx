@@ -25,6 +25,8 @@ import { HelpdeskAndComplaintManagementPage } from "./sub_modules/society_admin_
 import { DailyStaffAndHelperManagementPage } from "./sub_modules/society_admin_portal/DailyStaffAndHelperManagementPage";
 import { CommitteeManagementPage } from "./sub_modules/society_admin_portal/CommitteeManagementPage";
 import { RolesAndAccessMatrixPage } from "./sub_modules/society_admin_portal/RolesAndAccessMatrixPage";
+import { AmenitiesAndVehiclesManagementPage } from "./sub_modules/society_admin_portal/AmenitiesAndVehiclesManagementPage";
+import { PollsAndDocumentsManagementPage } from "./sub_modules/society_admin_portal/PollsAndDocumentsManagementPage";
 import { SocietyAdminLoginPage } from "./sub_modules/society_admin_portal/SocietyAdminLoginPage";
 import { SocietyAdminBootstrapActivationPage } from "./sub_modules/society_admin_portal/SocietyAdminBootstrapActivationPage";
 import { UnifiedPortalLoginPage } from "./sub_modules/auth/UnifiedPortalLoginPage";
@@ -46,6 +48,8 @@ import {
   UserCheck,
   Crown,
   BadgeIndianRupee,
+  Car,
+  Vote,
 } from "lucide-react";
 
 const PERMISSION_KEY_TO_ROUTE_PATH = {
@@ -229,6 +233,18 @@ export function DesktopApplicationRouter() {
       iconComponent: BadgeIndianRupee,
       permissionKey: "advertisements",
     },
+    {
+      targetPath: "/Society/Admin/amenities-vehicles",
+      displayLabel: "Amenities & Vehicles",
+      iconComponent: Car,
+      permissionKey: "residents",
+    },
+    {
+      targetPath: "/Society/Admin/polls-documents",
+      displayLabel: "Polls, Vault & Contacts",
+      iconComponent: Vote,
+      permissionKey: "notices",
+    },
   ];
 
   if (isNoticeBoardEnabledForSociety) {
@@ -251,8 +267,8 @@ export function DesktopApplicationRouter() {
           <UnifiedPortalLoginPage
             portalTitle="Resident Member Portal"
             portalSubtitle="Housing Society Resident Access"
-            defaultIdentifier="9825100001"
-            defaultPassword="Member@Pass2026!"
+            defaultIdentifier={import.meta.env.DEV ? "9825100001" : ""}
+            defaultPassword={import.meta.env.DEV ? "Member@Pass2026!" : ""}
             targetRedirect="/Society/Admin/dashboard"
           />
         }
@@ -263,8 +279,8 @@ export function DesktopApplicationRouter() {
           <UnifiedPortalLoginPage
             portalTitle="Resident Member Portal"
             portalSubtitle="Housing Society Resident Access"
-            defaultIdentifier="9825100001"
-            defaultPassword="Member@Pass2026!"
+            defaultIdentifier={import.meta.env.DEV ? "9825100001" : ""}
+            defaultPassword={import.meta.env.DEV ? "Member@Pass2026!" : ""}
             targetRedirect="/Society/Admin/dashboard"
           />
         }
@@ -275,8 +291,8 @@ export function DesktopApplicationRouter() {
           <UnifiedPortalLoginPage
             portalTitle="Security Guard Portal"
             portalSubtitle="Gate & Visitor Check-In Access"
-            defaultIdentifier="9800000001"
-            defaultPassword="Guard@Gate2026!"
+            defaultIdentifier={import.meta.env.DEV ? "9800000001" : ""}
+            defaultPassword={import.meta.env.DEV ? "Guard@Gate2026!" : ""}
             targetRedirect="/Society/Admin/visitor-logs"
           />
         }
@@ -462,6 +478,24 @@ export function DesktopApplicationRouter() {
               <Route
                 path="committee-roles"
                 element={<Navigate to="/Society/Admin/committee" replace />}
+              />
+              <Route
+                path="amenities-vehicles"
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="residents"
+                    element={<AmenitiesAndVehiclesManagementPage />}
+                  />
+                }
+              />
+              <Route
+                path="polls-documents"
+                element={
+                  <PermittedSocietyRoute
+                    permissionKey="notices"
+                    element={<PollsAndDocumentsManagementPage />}
+                  />
+                }
               />
               <Route path="*" element={<Navigate to={resolveFirstPermittedSocietyPath()} replace />} />
             </Routes>

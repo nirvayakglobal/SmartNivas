@@ -7,10 +7,21 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.smartnivas.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Allow Smart Nivas to access your camera to capture visitor photos and scan QR passes.",
+        "NSPhotoLibraryUsageDescription": "Allow Smart Nivas to access your photo library to upload payment proofs, vehicle RC, and complaint attachments.",
+        "NSLocationWhenInUseUsageDescription": "Allow Smart Nivas Gate to verify you are within the society perimeter during your shift.",
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
+      }
     },
     "android": {
       "package": "com.smartnivas.app",
+      "versionCode": 1,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0A1F3F",
@@ -33,6 +44,13 @@
         "expo-camera",
         {
           "cameraPermission": "Allow Smart Nivas Gate to access your camera to scan visitor QR passes and take photos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Smart Nivas to access your photos to upload payment proofs, RC, and helpdesk attachments.",
+          "cameraPermission": "Allow Smart Nivas to access your camera to take photos."
         }
       ],
       [

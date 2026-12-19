@@ -87,56 +87,69 @@ set "E2E_WEB_BASE_URL=http://127.0.0.1:5002"
 set "E2E_API_BASE_URL=http://127.0.0.1:5002"
 set "E2E_MOBILE_WEB_URL=http://localhost:8081"
 
-REM 4. Choose test mode (supports CLI arg: watch | full | ui | admin | mobile | isolated)
+REM 4. Choose test mode (supports CLI arg: all | security | features | mobile-compat | ui)
 set "CHOICE=%~1"
 if "%CHOICE%"=="" (
     echo.
     echo [4/5] Select E2E Mode:
-    echo   1. Full E2E Suite ^(Lifecycle 01-12 + Isolated POM/API^) - Live Watch [Default]
-    echo   2. Full E2E Suite ^(Lifecycle 01-12 + Isolated POM/API^) - Fast Headless
-    echo   3. Interactive Playwright UI Mode
-    echo   4. Society Admin Smoke only
-    echo   5. Mobile App ^(Expo Web^) Smoke only
-    echo   6. Isolated POM ^& API Contracts Suite only ^(tests\e2e^)
+    echo   1. Complete End-to-End Suite ^(All 4 Phases in Sequence: Security -^> Features -^> Mobile Compat -^> Lifecycle^) [Default]
+    echo   2. Security, PII/KYC ^& IDOR Suite only
+    echo   3. Feature Completion Suite only ^(CRM, Admin, Member, Guard^)
+    echo   4. Android ^& iOS Compatibility Suite only
+    echo   5. Interactive Playwright UI Mode
     echo.
-    set /p CHOICE="Enter choice [1-6, default 1]: "
+    set /p CHOICE="Enter choice [1-5, default 1]: "
     if "!CHOICE!"=="" set "CHOICE=1"
 )
 
 set "RUN_ISOLATED=0"
-set "RUN_PRIMARY=1"
-set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+set "ISOLATED_PROJECT="
+set "RUN_PRIMARY=0"
+set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+
 if /i "%CHOICE%"=="1" (
-    set "E2E_SLOW_MO=300"
-    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+    set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
 )
-if /i "%CHOICE%"=="watch" (
-    set "E2E_SLOW_MO=300"
-    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
-    set "RUN_ISOLATED=1"
-)
-if /i "%CHOICE%"=="2" (
-    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+if /i "%CHOICE%"=="all" (
+    set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
 )
 if /i "%CHOICE%"=="full" (
-    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+    set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
 )
-if /i "%CHOICE%"=="3" set "PW_CMD=npx.cmd playwright test --ui"
-if /i "%CHOICE%"=="ui" set "PW_CMD=npx.cmd playwright test --ui"
-if /i "%CHOICE%"=="4" set "PW_CMD=npx.cmd playwright test --project=society-admin"
-if /i "%CHOICE%"=="admin" set "PW_CMD=npx.cmd playwright test --project=society-admin"
-if /i "%CHOICE%"=="5" set "PW_CMD=npx.cmd playwright test --project=mobile-web"
-if /i "%CHOICE%"=="mobile" set "PW_CMD=npx.cmd playwright test --project=mobile-web"
-if /i "%CHOICE%"=="6" (
-    set "RUN_PRIMARY=0"
+if /i "%CHOICE%"=="2" (
     set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=--project=security"
 )
-if /i "%CHOICE%"=="isolated" (
-    set "RUN_PRIMARY=0"
+if /i "%CHOICE%"=="security" (
     set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=--project=security"
+)
+if /i "%CHOICE%"=="3" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=--project=features"
+)
+if /i "%CHOICE%"=="features" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=--project=features"
+)
+if /i "%CHOICE%"=="4" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=--project=mobile-compat"
+)
+if /i "%CHOICE%"=="mobile-compat" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=--project=mobile-compat"
+)
+if /i "%CHOICE%"=="5" (
+    set "RUN_PRIMARY=1"
+    set "PW_CMD=npx.cmd playwright test --ui"
+)
+if /i "%CHOICE%"=="ui" (
+    set "RUN_PRIMARY=1"
+    set "PW_CMD=npx.cmd playwright test --ui"
 )
 
 set "TEST_EXIT=0"
@@ -151,10 +164,14 @@ if "%RUN_PRIMARY%"=="1" (
 if "%RUN_ISOLATED%"=="1" (
     if exist "%ISOLATED_E2E_DIR%\playwright.config.ts" (
         echo.
-        echo [5/5] Running isolated POM ^& API suite ^(tests\e2e^)...
+        echo [5/5] Running isolated POM ^& API suite ^(tests\e2e %ISOLATED_PROJECT%^)...
         echo =====================================================================
         pushd "%ISOLATED_E2E_DIR%"
-        call npx.cmd playwright test
+        if "%ISOLATED_PROJECT%"=="" (
+            call npx.cmd playwright test --project=security --project=features --project=mobile-compat --project=web-crm --project=web-admin
+        ) else (
+            call npx.cmd playwright test %ISOLATED_PROJECT%
+        )
         if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
         popd
     )

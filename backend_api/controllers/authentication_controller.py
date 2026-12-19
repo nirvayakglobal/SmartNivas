@@ -101,15 +101,16 @@ def create_authentication_blueprint(
         )
 
         if not is_successful:
+            status_code = 429 if "Too many" in response_message else 401
             return (
                 jsonify(
                     {
                         "success": False,
-                        "error_code": "AUTHENTICATION_FAILED",
+                        "error_code": "RATE_LIMIT_EXCEEDED" if status_code == 429 else "AUTHENTICATION_FAILED",
                         "message": response_message,
                     }
                 ),
-                401,
+                status_code,
             )
 
         return (
@@ -637,15 +638,16 @@ def create_authentication_blueprint(
             )
         )
         if not is_successful:
+            status_code = 429 if "Too many" in response_message else 401
             return (
                 jsonify(
                     {
                         "success": False,
-                        "error_code": "AUTHENTICATION_FAILED",
+                        "error_code": "RATE_LIMIT_EXCEEDED" if status_code == 429 else "AUTHENTICATION_FAILED",
                         "message": response_message,
                     }
                 ),
-                401,
+                status_code,
             )
 
         return (
@@ -710,15 +712,16 @@ def create_authentication_blueprint(
             )
         )
         if not is_successful:
+            status_code = 429 if "Too many" in response_message else 401
             return (
                 jsonify(
                     {
                         "success": False,
-                        "error_code": "AUTHENTICATION_FAILED",
+                        "error_code": "RATE_LIMIT_EXCEEDED" if status_code == 429 else "AUTHENTICATION_FAILED",
                         "message": response_message,
                     }
                 ),
-                401,
+                status_code,
             )
 
         return (

@@ -411,7 +411,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
     }
 
     const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsEditing: false,
       quality: 0.6,
       base64: true,

@@ -14,6 +14,7 @@ from backend_api.environment_configuration import (
     global_application_configuration,
     ApplicationEnvironmentConfiguration,
 )
+from backend_api.database.mysql_connection_pool_manager import database_read_scope
 
 
 class AuthenticatedUserContext:
@@ -158,6 +159,27 @@ def require_jwt_authentication(
             authenticated_user_context: AuthenticatedUserContext = (
                 decode_and_verify_jwt_token(extracted_jwt_token_string)
             )
+            with database_read_scope() as database_cursor:
+                database_cursor.execute(
+                    "SELECT is_active, approval_status FROM users WHERE user_id = %s LIMIT 1",
+                    (authenticated_user_context.user_id,),
+                )
+                user_status_row = database_cursor.fetchone()
+            if (
+                not user_status_row
+                or not bool(user_status_row.get("is_active"))
+                or str(user_status_row.get("approval_status", "APPROVED")).upper() != "APPROVED"
+            ):
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "error_code": "ACCOUNT_INACTIVE_OR_UNAPPROVED",
+                            "message": "Your account is deactivated or pending approval. Please sign in again.",
+                        }
+                    ),
+                    401,
+                )
             flask_global_context.authenticated_user_context = authenticated_user_context
         except jwt.ExpiredSignatureError:
             return (

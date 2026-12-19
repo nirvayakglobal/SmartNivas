@@ -21,7 +21,11 @@ import * as Notifications from "expo-notifications";
 import { File, Paths } from "expo-file-system";
 import { captureRef } from "react-native-view-shot";
 
-import { mobileApiRequest } from "../../services/apiClient";
+import {
+  mobileApiRequest,
+  setMobileActiveFlatId,
+  registerUnauthorizedHandler,
+} from "../../services/apiClient";
 import { COLORS } from "../../theme/enterpriseTheme";
 import { ToastBanner } from "../../components/member";
 import { useOptimisticMutation } from "../../hooks/useOptimisticMutation";
@@ -106,6 +110,8 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   const [vehicles, setVehicles] = useState([]);
   const [visitorParkingPasses, setVisitorParkingPasses] = useState([]);
   const [pollVotes, setPollVotes] = useState({});
+  const [societyPolls, setSocietyPolls] = useState([]);
+  const [societyDocuments, setSocietyDocuments] = useState([]);
   const [societyAds, setSocietyAds] = useState([]);
   const [quickTabLoading, setQuickTabLoading] = useState(false);
 
@@ -254,8 +260,20 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     };
   }, [societyId, flatId]);
 
+  useEffect(() => {
+    setMobileActiveFlatId(flatId || null);
+  }, [flatId]);
+
+  useEffect(() => {
+    registerUnauthorizedHandler(() => {
+      onLogout?.();
+    });
+    return () => registerUnauthorizedHandler(null);
+  }, [onLogout]);
+
   const handleSelectFlat = async (flat) => {
     setActiveFlat(flat);
+    setMobileActiveFlatId(flat.flat_id);
     await setSocietyItem(societyId, "active_flat_id", flat.flat_id);
     showToast({
       type: "success",
@@ -268,7 +286,21 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   useEffect(() => {
     fetchDashboardSummary();
     fetchSocietyAds();
+    fetchCommunityEngagement();
   }, []);
+
+  const fetchCommunityEngagement = async () => {
+    const [pollsRes, docsRes] = await Promise.all([
+      mobileApiRequest("/api/community/polls"),
+      mobileApiRequest("/api/community/documents"),
+    ]);
+    if (pollsRes?.ok && Array.isArray(pollsRes.data?.data)) {
+      setSocietyPolls(pollsRes.data.data);
+    }
+    if (docsRes?.ok && Array.isArray(docsRes.data?.data)) {
+      setSocietyDocuments(docsRes.data.data);
+    }
+  };
 
   useEffect(() => {
     fetchPendingVisitors();
@@ -697,6 +729,24 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   };
 
   const handleCastPollVote = async (pollId, selectedOptionIds) => {
+    const numericPollId = Number(pollId);
+    const isBackendPoll = Number.isInteger(numericPollId) && numericPollId > 0;
+    if (isBackendPoll) {
+      const voteRes = await mobileApiRequest(`/api/community/polls/${numericPollId}/vote`, {
+        method: "POST",
+        body: JSON.stringify({
+          option_ids: selectedOptionIds.map((id) => Number(id)),
+        }),
+      });
+      if (!voteRes?.ok || !voteRes.data?.success) {
+        showToast({
+          type: "error",
+          message: voteRes?.data?.message || "Could not record vote.",
+        });
+        return;
+      }
+      await fetchCommunityEngagement();
+    }
     const next = { ...pollVotes, [pollId]: selectedOptionIds };
     setPollVotes(next);
     await setTenantItem(societyId, flatId, "poll_votes", next);
@@ -1174,6 +1224,9 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
           <NoticesPollsDocsSection
             initialSection={communityInitialSection}
             societyNotices={committeeNotices}
+            societyPolls={societyPolls}
+            societyDocuments={societyDocuments}
+            residentType={currentUser?.resident_type || "OWNER"}
             pollVotes={pollVotes}
             onCastVote={handleCastPollVote}
             activeFlatLabel={`${activeFlat.wing_name}-${activeFlat.flat_number}`}

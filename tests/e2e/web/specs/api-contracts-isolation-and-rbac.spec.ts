@@ -52,6 +52,7 @@ test.describe("API Contracts — Zero-Knowledge Isolation, Guard Privacy & RBAC"
     const flatsBody = await flatsResponse.json();
     const serializedPayload = JSON.stringify(flatsBody);
     expect(serializedPayload).not.toContain("phone_number");
+    expect(serializedPayload).not.toContain("resident_phone");
   });
 
   test("enforces bifurcated Committee RBAC permissions on mobile endpoints", async ({

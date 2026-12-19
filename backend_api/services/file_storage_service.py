@@ -9,11 +9,20 @@ And returns a relative web URL:
 """
 
 import base64
+import hashlib
+import hmac
 import os
 import re
+import time
+import urllib.parse
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
+
+from backend_api.environment_configuration import global_application_configuration
+
+_MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+_MAX_DOCUMENT_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 
 _MIME_EXTENSION_MAP = {
     "image/jpeg": ".jpg",
@@ -21,7 +30,6 @@ _MIME_EXTENSION_MAP = {
     "image/png": ".png",
     "image/webp": ".webp",
     "image/gif": ".gif",
-    "image/svg+xml": ".svg",
     "application/pdf": ".pdf",
     "text/csv": ".csv",
     "text/plain": ".txt",
@@ -102,15 +110,26 @@ def save_data_url_or_keep_url(
 
     match = _DATA_URL_PATTERN.match(trimmed)
     if not match:
-        # Already a regular URL or relative path
+        # Strip any ephemeral query signature if a previously signed /uploads/ URL is re-submitted
+        if trimmed.startswith("/uploads/"):
+            return trimmed.split("?", 1)[0]
         return trimmed
 
-    mime_type = match.group("mime")
+    mime_type = match.group("mime").strip().lower()
+    if mime_type == "image/svg+xml":
+        raise ValueError("SVG image uploads are not permitted for security reasons.")
     b64_data = match.group("data").strip()
     try:
         binary_bytes = base64.b64decode(b64_data, validate=False)
     except Exception as decode_error:
         raise ValueError(f"Invalid Base64 upload payload: {decode_error}") from decode_error
+
+    max_allowed_bytes = (
+        _MAX_IMAGE_UPLOAD_BYTES if mime_type.startswith("image/") else _MAX_DOCUMENT_UPLOAD_BYTES
+    )
+    if len(binary_bytes) > max_allowed_bytes:
+        max_mb = max_allowed_bytes // (1024 * 1024)
+        raise ValueError(f"Uploaded file exceeds maximum allowed size of {max_mb} MB.")
 
     society_folder = f"Society_{_sanitize_segment(str(society_id), '0')}"
     category_folder = _sanitize_segment(category, "general").lower()
@@ -153,3 +172,77 @@ def delete_uploaded_file_if_local(file_url: Optional[str]) -> bool:
         os.remove(candidate_path)
         return True
     return False
+
+
+def _compute_upload_signature(
+    normalized_subpath: str,
+    expires_at_epoch: int,
+    society_scope: str,
+) -> str:
+    signing_secret = global_application_configuration.flask_secret_key.encode("utf-8")
+    message = f"{normalized_subpath}|{expires_at_epoch}|{society_scope}".encode("utf-8")
+    return hmac.new(signing_secret, message, hashlib.sha256).hexdigest()
+
+
+def sign_upload_url_if_local(
+    raw_value: str,
+    ttl_seconds: int = 43200,
+) -> str:
+    """
+    Appends a short-lived HMAC signature to local `/uploads/...` paths so
+    browser <img>/<a href>/<iframe> and mobile <Image> can load authorized files
+    without leaving /uploads/* publicly enumerable.
+    """
+    if not isinstance(raw_value, str) or not raw_value.startswith("/uploads/"):
+        return raw_value
+    clean_path = raw_value.split("?", 1)[0]
+    subpath = clean_path[len("/uploads/"):].lstrip("/")
+    if not subpath:
+        return raw_value
+    first_segment = subpath.split("/", 1)[0]
+    expires_at_epoch = int(time.time()) + ttl_seconds
+    signature = _compute_upload_signature(subpath, expires_at_epoch, first_segment)
+    query = urllib.parse.urlencode(
+        {"exp": expires_at_epoch, "sid": first_segment, "sig": signature}
+    )
+    return f"{clean_path}?{query}"
+
+
+def verify_signed_upload_url(
+    upload_subpath: str,
+    expires_at_raw: Optional[str],
+    society_scope_raw: Optional[str],
+    signature_raw: Optional[str],
+) -> bool:
+    if not upload_subpath or not expires_at_raw or not society_scope_raw or not signature_raw:
+        return False
+    try:
+        expires_at_epoch = int(expires_at_raw)
+    except (TypeError, ValueError):
+        return False
+    if expires_at_epoch < int(time.time()):
+        return False
+    normalized_subpath = upload_subpath.replace("\\", "/").lstrip("/")
+    expected_scope = normalized_subpath.split("/", 1)[0]
+    if society_scope_raw != expected_scope:
+        return False
+    expected_signature = _compute_upload_signature(
+        normalized_subpath, expires_at_epoch, expected_scope
+    )
+    return hmac.compare_digest(expected_signature, str(signature_raw).strip())
+
+
+def sign_upload_urls_in_payload(payload_node: Any) -> Any:
+    """
+    Recursively signs any `/uploads/...` string values inside a JSON-serializable structure.
+    """
+    if isinstance(payload_node, str):
+        return sign_upload_url_if_local(payload_node)
+    if isinstance(payload_node, list):
+        return [sign_upload_urls_in_payload(item) for item in payload_node]
+    if isinstance(payload_node, dict):
+        return {
+            key: sign_upload_urls_in_payload(value)
+            for key, value in payload_node.items()
+        }
+    return payload_node

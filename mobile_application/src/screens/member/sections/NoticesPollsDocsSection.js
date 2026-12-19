@@ -5,10 +5,12 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../../theme/enterpriseTheme";
 import { StatusBadge } from "../../../components/member";
+import { BASE_API_URL } from "../../../services/apiClient";
 import {
   DEFAULT_POLLS,
   DEFAULT_DOCUMENTS,
@@ -47,12 +49,28 @@ const DEFAULT_NOTICES = [
 export default function NoticesPollsDocsSection({
   initialSection = "notices", // notices | polls | documents
   societyNotices = [],
+  societyPolls = [],
+  societyDocuments = [],
+  residentType = "OWNER",
   pollVotes = {},
   onCastVote,
   activeFlatLabel = "A-101",
 }) {
   const [subTab, setSubTab] = useState(initialSection);
   const [draftSelections, setDraftSelections] = useState({});
+
+  const openRemoteAttachment = async (rawUrl, fallbackTitle) => {
+    if (!rawUrl) {
+      Alert.alert("Attachment", `No file URL available for ${fallbackTitle}.`);
+      return;
+    }
+    const resolvedUrl = rawUrl.startsWith("http") ? rawUrl : `${BASE_API_URL}${rawUrl}`;
+    try {
+      await Linking.openURL(resolvedUrl);
+    } catch (err) {
+      Alert.alert("Unable to Open", `Could not open ${fallbackTitle}.`);
+    }
+  };
 
   useEffect(() => {
     if (initialSection) {
@@ -70,8 +88,24 @@ export default function NoticesPollsDocsSection({
           title: n.notice_title || n.title,
           body: n.notice_body_content || n.body,
           pdfName: n.attachments?.[0]?.file_name || null,
+          pdfUrl: n.attachments?.[0]?.file_path_or_url || null,
         }))
       : DEFAULT_NOTICES;
+
+  const activePolls = societyPolls.length > 0 ? societyPolls : DEFAULT_POLLS;
+  const isTenantUser = String(residentType || "").toUpperCase().includes("TENANT");
+  const visibleDocuments = (societyDocuments.length > 0
+    ? societyDocuments.map((d) => ({
+        id: String(d.document_id || d.id),
+        folder: d.folder_name || d.folder || "General",
+        title: d.document_title || d.title,
+        updatedAt: d.created_at ? new Date(d.created_at).toLocaleDateString() : "Recent",
+        fileSize: d.file_size_label || d.fileSize || "Document",
+        accessScope: d.access_scope || d.accessScope || "RESIDENT_TENANT",
+        fileUrl: d.file_url || null,
+      }))
+    : DEFAULT_DOCUMENTS
+  ).filter((doc) => !(isTenantUser && doc.accessScope === "OWNER_ONLY"));
 
   const toggleOption = (poll, optId) => {
     if (pollVotes[poll.id]) return;
@@ -141,9 +175,7 @@ export default function NoticesPollsDocsSection({
               {notice.pdfName && (
                 <TouchableOpacity
                   style={styles.pdfBtn}
-                  onPress={() =>
-                    Alert.alert("Inline PDF Viewer", `Opening ${notice.pdfName}...`)
-                  }
+                  onPress={() => openRemoteAttachment(notice.pdfUrl, notice.pdfName)}
                 >
                   <Ionicons name="document-text-outline" size={15} color={COLORS.primary} />
                   <Text style={styles.pdfBtnText}>View {notice.pdfName}</Text>
@@ -157,8 +189,11 @@ export default function NoticesPollsDocsSection({
       {/* 2. Polling / Voting Cards */}
       {subTab === "polls" && (
         <View>
-          {DEFAULT_POLLS.map((poll) => {
-            const castVoteIds = pollVotes[poll.id];
+          {activePolls.map((poll) => {
+            const castVoteIds =
+              (Array.isArray(poll.my_flat_votes) && poll.my_flat_votes.length > 0
+                ? poll.my_flat_votes
+                : pollVotes[poll.id]);
             const hasVoted = Array.isArray(castVoteIds) && castVoteIds.length > 0;
             const selected = hasVoted ? castVoteIds : draftSelections[poll.id] || [];
             const totalVotes = poll.options.reduce(
@@ -270,13 +305,11 @@ export default function NoticesPollsDocsSection({
       {/* 3. Society Document Vault */}
       {subTab === "documents" && (
         <View>
-          {DEFAULT_DOCUMENTS.map((doc) => (
+          {visibleDocuments.map((doc) => (
             <TouchableOpacity
               key={doc.id}
               style={[styles.docCard, SHADOWS.card]}
-              onPress={() =>
-                Alert.alert("Society Document Vault", `Opening "${doc.title}" (${doc.fileSize})`)
-              }
+              onPress={() => openRemoteAttachment(doc.fileUrl, doc.title)}
             >
               <View style={styles.docIconBox}>
                 <Ionicons name="folder-open" size={20} color={COLORS.primary} />

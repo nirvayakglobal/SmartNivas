@@ -106,6 +106,24 @@ export async function registerDeviceForFcmPushNotifications() {
       return null;
     }
 
+    // On native iOS builds with @react-native-firebase/messaging installed, fetch FCM token;
+    // in Expo Go manual testing or Android, fall back to Notifications.getDevicePushTokenAsync().
+    if (Platform.OS === "ios") {
+      try {
+        // eslint-disable-next-line global-require
+        const firebaseMessaging = require("@react-native-firebase/messaging").default;
+        if (firebaseMessaging) {
+          await firebaseMessaging().registerDeviceForRemoteMessages();
+          const iosFcmToken = await firebaseMessaging().getToken();
+          if (iosFcmToken) {
+            return await persistAndUploadDeviceToken(iosFcmToken);
+          }
+        }
+      } catch (firebaseLoadErr) {
+        console.warn("Firebase iOS messaging SDK unavailable in current runtime:", firebaseLoadErr);
+      }
+    }
+
     const nativeDeviceTokenResponse =
       await Notifications.getDevicePushTokenAsync();
     const nativeDeviceToken = nativeDeviceTokenResponse?.data;

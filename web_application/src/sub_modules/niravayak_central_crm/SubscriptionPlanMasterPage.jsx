@@ -5,6 +5,7 @@ import {
   CheckCircle,
   XCircle,
   Sparkles,
+  Pencil,
 } from "lucide-react";
 
 export function SubscriptionPlanMasterPage() {
@@ -13,6 +14,7 @@ export function SubscriptionPlanMasterPage() {
     useState(true);
   const [isCreatingNewPlanModalOpen, setIsCreatingNewPlanModalOpen] =
     useState(false);
+  const [editingPlanId, setEditingPlanId] = useState(null);
 
   // New Plan Form State
   const [planName, setPlanName] = useState("");
@@ -49,14 +51,48 @@ export function SubscriptionPlanMasterPage() {
     fetchSubscriptionPlans();
   }, []);
 
+  const openCreatePlanModal = () => {
+    setEditingPlanId(null);
+    setPlanName("");
+    setBillingCycle("YEARLY");
+    setBasePriceInr("19999");
+    setMaxGatesAllowed(2);
+    setPhotoRetentionDays(60);
+    setEnableWalkinApproval(true);
+    setEnablePreapprovalPasscode(true);
+    setEnableVisitorPhoto(true);
+    setEnableLeaveAtGate(true);
+    setEnableNoticeBoard(true);
+    setIsCreatingNewPlanModalOpen(true);
+  };
+
+  const openEditPlanModal = (planItem) => {
+    setEditingPlanId(planItem.plan_id);
+    setPlanName(planItem.plan_name || "");
+    setBillingCycle(planItem.billing_cycle || "YEARLY");
+    setBasePriceInr(String(planItem.base_price_inr ?? "0"));
+    setMaxGatesAllowed(planItem.max_gates_allowed ?? 2);
+    setPhotoRetentionDays(planItem.photo_retention_days ?? 45);
+    setEnableWalkinApproval(Boolean(planItem.enable_walkin_approval));
+    setEnablePreapprovalPasscode(Boolean(planItem.enable_preapproval_passcode));
+    setEnableVisitorPhoto(Boolean(planItem.enable_visitor_photo));
+    setEnableLeaveAtGate(Boolean(planItem.enable_leave_at_gate));
+    setEnableNoticeBoard(Boolean(planItem.enable_notice_board));
+    setIsCreatingNewPlanModalOpen(true);
+  };
+
   const handleCreatePlanSubmit = async (formSubmitEvent) => {
     formSubmitEvent.preventDefault();
     setIsSubmittingPlan(true);
 
     try {
       const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
-      const httpApiResponse = await fetch("/api/central/plans", {
-        method: "POST",
+      const endpointUrl = editingPlanId
+        ? `/api/central/plans/${editingPlanId}`
+        : "/api/central/plans";
+      const httpMethod = editingPlanId ? "PUT" : "POST";
+      const httpApiResponse = await fetch(endpointUrl, {
+        method: httpMethod,
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${storedAuthToken}`,
@@ -78,11 +114,12 @@ export function SubscriptionPlanMasterPage() {
       const responseJsonData = await httpApiResponse.json();
       if (responseJsonData.success) {
         setIsCreatingNewPlanModalOpen(false);
+        setEditingPlanId(null);
         setPlanName("");
         fetchSubscriptionPlans();
       }
     } catch (createPlanError) {
-      console.error("Failed to create plan:", createPlanError);
+      console.error("Failed to save plan:", createPlanError);
     } finally {
       setIsSubmittingPlan(false);
     }
@@ -103,7 +140,8 @@ export function SubscriptionPlanMasterPage() {
         </div>
 
         <button
-          onClick={() => setIsCreatingNewPlanModalOpen(true)}
+          onClick={openCreatePlanModal}
+          data-testid="create-plan-btn"
           className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-md shadow-sm transition-all text-sm active:scale-[0.98]"
         >
           <PlusCircle className="w-4 h-4" />
@@ -195,10 +233,19 @@ export function SubscriptionPlanMasterPage() {
                 </div>
               </div>
 
-              <div className="pt-4 mt-6 border-t border-[#E2E8F0]">
-                <span className="text-[11px] text-[#64748B] font-mono block">
+              <div className="pt-4 mt-6 border-t border-[#E2E8F0] flex items-center justify-between">
+                <span className="text-[11px] text-[#64748B] font-mono">
                   Plan Master ID: #{planItem.plan_id}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => openEditPlanModal(planItem)}
+                  data-testid={`edit-plan-${planItem.plan_id}`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit Plan
+                </button>
               </div>
             </div>
           );

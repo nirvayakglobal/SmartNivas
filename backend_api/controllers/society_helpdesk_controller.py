@@ -24,8 +24,14 @@ def create_society_helpdesk_blueprint(
     if helpdesk_service is None:
         helpdesk_service = SocietyHelpdeskService()
 
-    require_admin = require_society_permission(allowed_roles=["SOCIETY_ADMIN"])
-    require_member_or_admin = require_society_permission(allowed_roles=["SOCIETY_ADMIN", "RESIDENT"])
+    require_admin = require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN"],
+        required_permission="helpdesk",
+    )
+    require_member_or_admin = require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN", "RESIDENT"],
+        required_permission="helpdesk",
+    )
 
     # -------------------------------------------------------------------------
     # Categories & SLA Configuration Endpoints
@@ -80,6 +86,9 @@ def create_society_helpdesk_blueprint(
     @blueprint.route("/categories/<category_id>", methods=["PUT"])
     @require_admin
     def handle_update_category(category_id: str):
+        user_context: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         payload = request.get_json() or {}
         try:
             category = helpdesk_service.update_category(
@@ -90,6 +99,7 @@ def create_society_helpdesk_blueprint(
                 icon_name=payload.get("icon_name", "Wrench"),
                 badge_color=payload.get("badge_color", "blue"),
                 is_active=payload.get("is_active", True),
+                society_id=user_context.society_id,
             )
             if not category:
                 return (
@@ -202,13 +212,31 @@ def create_society_helpdesk_blueprint(
     @blueprint.route("/tickets/<ticket_id>", methods=["GET"])
     @require_member_or_admin
     def handle_get_ticket_details(ticket_id: str):
+        user_context: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         try:
-            ticket = helpdesk_service.get_ticket_details(ticket_id)
+            is_resident = user_context.user_role == "RESIDENT"
+            ticket = helpdesk_service.get_ticket_details(
+                ticket_id,
+                society_id=user_context.society_id,
+                include_internal_notes=not is_resident,
+            )
             if not ticket:
                 return (
                     jsonify({"success": False, "error_message": "Ticket not found"}),
                     404,
                 )
+            if is_resident:
+                owns_ticket = (
+                    (ticket.get("resident_id") and ticket.get("resident_id") == user_context.user_id)
+                    or (ticket.get("flat_id") and ticket.get("flat_id") == user_context.flat_id)
+                )
+                if not owns_ticket:
+                    return (
+                        jsonify({"success": False, "error_message": "Not authorized to view this ticket."}),
+                        403,
+                    )
             return jsonify({"success": True, "ticket": ticket}), 200
         except Exception as server_error:
             return jsonify({"success": False, "error_message": str(server_error)}), 500
@@ -233,7 +261,9 @@ def create_society_helpdesk_blueprint(
                     jsonify({"success": False, "error_message": "Residents can only close resolved tickets."}),
                     403,
                 )
-            existing_ticket = helpdesk_service.get_ticket_details(ticket_id)
+            existing_ticket = helpdesk_service.get_ticket_details(
+                ticket_id, society_id=user_context.society_id
+            )
             if not existing_ticket:
                 return (
                     jsonify({"success": False, "error_message": "Ticket not found"}),
@@ -250,7 +280,9 @@ def create_society_helpdesk_blueprint(
                 )
 
         try:
-            ticket = helpdesk_service.update_ticket_status(ticket_id, new_status)
+            ticket = helpdesk_service.update_ticket_status(
+                ticket_id, new_status, society_id=user_context.society_id
+            )
             if not ticket:
                 return (
                     jsonify({"success": False, "error_message": "Ticket not found"}),
@@ -263,6 +295,9 @@ def create_society_helpdesk_blueprint(
     @blueprint.route("/tickets/<ticket_id>/assign", methods=["PUT"])
     @require_admin
     def handle_assign_ticket(ticket_id: str):
+        user_context: AuthenticatedUserContext = (
+            flask_global_context.authenticated_user_context
+        )
         payload = request.get_json() or {}
         assigned_to_type = payload.get("assigned_to_type", "STAFF")
         assigned_to_id = payload.get("assigned_to_id")
@@ -285,6 +320,7 @@ def create_society_helpdesk_blueprint(
                 assigned_to_type=assigned_to_type,
                 assigned_to_id=assigned_to_id,
                 assigned_to_name=assigned_to_name,
+                society_id=user_context.society_id,
             )
             if not ticket:
                 return (
@@ -305,6 +341,22 @@ def create_society_helpdesk_blueprint(
         user_context: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
+        existing_ticket = helpdesk_service.get_ticket_details(
+            ticket_id, society_id=user_context.society_id
+        )
+        if not existing_ticket:
+            return jsonify({"success": False, "error_message": "Ticket not found"}), 404
+        if user_context.user_role == "RESIDENT":
+            owns_ticket = (
+                (existing_ticket.get("resident_id") and existing_ticket.get("resident_id") == user_context.user_id)
+                or (existing_ticket.get("flat_id") and existing_ticket.get("flat_id") == user_context.flat_id)
+            )
+            if not owns_ticket:
+                return (
+                    jsonify({"success": False, "error_message": "Not authorized to comment on this ticket."}),
+                    403,
+                )
+
         payload = request.get_json() or {}
         note_text = payload.get("note_text")
         if not note_text or not note_text.strip():
@@ -313,10 +365,14 @@ def create_society_helpdesk_blueprint(
                 400,
             )
 
-        author_name = payload.get("author_name") or "Society Admin"
+        author_name = (
+            user_context.full_name
+            if user_context.user_role == "RESIDENT"
+            else (payload.get("author_name") or user_context.full_name or "Society Admin")
+        )
         author_id = str(user_context.user_id)
-        author_role = getattr(user_context, "role_name", "ADMIN")
-        is_internal = payload.get("is_internal", True)
+        author_role = "RESIDENT" if user_context.user_role == "RESIDENT" else getattr(user_context, "role_name", "ADMIN")
+        is_internal = False if user_context.user_role == "RESIDENT" else bool(payload.get("is_internal", True))
 
         try:
             note = helpdesk_service.add_internal_note(

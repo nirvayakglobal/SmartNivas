@@ -88,6 +88,50 @@ def create_society_daily_staff_blueprint(
             status=status,
             search_query=search,
         )
+        if user_context.user_role == "RESIDENT":
+            redacted_roster = []
+            for staff_item in roster:
+                sanitized_assignments = [
+                    {
+                        "assignment_id": assignment.get("assignment_id"),
+                        "flat_id": assignment.get("flat_id"),
+                        "flat_number": assignment.get("flat_number"),
+                        "start_date": assignment.get("start_date"),
+                    }
+                    for assignment in (staff_item.get("assigned_flats") or [])
+                ]
+                redacted_roster.append(
+                    {
+                        "staff_id": staff_item.get("staff_id"),
+                        "society_id": staff_item.get("society_id"),
+                        "full_name": staff_item.get("full_name"),
+                        "phone_number": staff_item.get("phone_number"),
+                        "role_category": staff_item.get("role_category"),
+                        "gender": staff_item.get("gender"),
+                        "photo_url": staff_item.get("photo_url"),
+                        "is_id_proof_verified": staff_item.get("is_id_proof_verified"),
+                        "police_verification_status": staff_item.get("police_verification_status"),
+                        "status": staff_item.get("status"),
+                        "assigned_flats": sanitized_assignments,
+                        "is_currently_inside": staff_item.get("is_currently_inside"),
+                        "current_entry_timestamp": staff_item.get("current_entry_timestamp"),
+                        "current_entry_gate": staff_item.get("current_entry_gate"),
+                        "active_log_id": staff_item.get("active_log_id"),
+                    }
+                )
+            roster = redacted_roster
+        elif user_context.user_role in {"GUARD", "GATE_SECURITY_GUARD"}:
+            for staff_item in roster:
+                staff_item["assigned_flats"] = [
+                    {
+                        "assignment_id": assignment.get("assignment_id"),
+                        "flat_id": assignment.get("flat_id"),
+                        "flat_number": assignment.get("flat_number"),
+                        "resident_name": assignment.get("resident_name"),
+                        "start_date": assignment.get("start_date"),
+                    }
+                    for assignment in (staff_item.get("assigned_flats") or [])
+                ]
         return jsonify({"success": True, "data": roster, "count": len(roster)}), 200
 
     @blueprint.route("/<staff_id>", methods=["GET"])
@@ -171,8 +215,14 @@ def create_society_daily_staff_blueprint(
             flask_global_context.authenticated_user_context
         )
         payload = request.get_json() or {}
-        flat_id = payload.get("flat_id") or user_context.flat_id
-        flat_number = payload.get("flat_number") or str(flat_id or "")
+        if user_context.user_role == "RESIDENT":
+            flat_id = user_context.flat_id
+            flat_number = str(payload.get("flat_number") or flat_id or "")
+            if not flat_id:
+                return jsonify({"success": False, "message": "No flat associated with user."}), 400
+        else:
+            flat_id = payload.get("flat_id") or user_context.flat_id
+            flat_number = payload.get("flat_number") or str(flat_id or "")
         if not flat_number:
             return jsonify({"success": False, "message": "flat_number is required."}), 400
         try:
@@ -197,7 +247,24 @@ def create_society_daily_staff_blueprint(
             flask_global_context.authenticated_user_context
         )
         payload = request.get_json(silent=True) or {}
-        flat_number = payload.get("flat_number") or request.args.get("flat_number") or str(user_context.flat_id or "")
+        if user_context.user_role == "RESIDENT":
+            if not user_context.flat_id:
+                return jsonify({"success": False, "message": "No flat associated with user."}), 400
+            flat_number = str(user_context.flat_id)
+            roster = staff_service.get_staff_roster(society_id=user_context.society_id)
+            matching_staff = next((s for s in roster if str(s.get("staff_id")) == str(staff_id)), None)
+            if matching_staff:
+                own_assignment = next(
+                    (
+                        a for a in (matching_staff.get("assigned_flats") or [])
+                        if str(a.get("flat_id")) == str(user_context.flat_id)
+                    ),
+                    None,
+                )
+                if own_assignment and own_assignment.get("flat_number"):
+                    flat_number = str(own_assignment["flat_number"])
+        else:
+            flat_number = payload.get("flat_number") or request.args.get("flat_number") or str(user_context.flat_id or "")
         if not flat_number:
             return jsonify({"success": False, "message": "flat_number is required."}), 400
         try:
@@ -467,6 +534,8 @@ def create_society_daily_staff_blueprint(
         export_format = request.args.get("format", "json")
 
         if export_format == "csv":
+            if user_context.user_role == "RESIDENT":
+                return jsonify({"success": False, "message": "CSV export is restricted to Society Admins."}), 403
             csv_data = staff_service.export_attendance_csv(
                 society_id, start_date, end_date, category
             )
@@ -481,6 +550,17 @@ def create_society_daily_staff_blueprint(
         logs = staff_service.get_attendance_timesheet_report(
             society_id, start_date, end_date, category
         )
+        if user_context.user_role == "RESIDENT" and user_context.flat_id:
+            roster = staff_service.get_staff_roster(society_id=society_id)
+            linked_staff_ids = {
+                str(staff_item.get("staff_id"))
+                for staff_item in roster
+                if any(
+                    str(assign.get("flat_id")) == str(user_context.flat_id)
+                    for assign in (staff_item.get("assigned_flats") or [])
+                )
+            }
+            logs = [log for log in logs if str(log.get("staff_id")) in linked_staff_ids]
         return jsonify({"success": True, "data": logs, "count": len(logs)}), 200
 
     @blueprint.route("/reports/blacklist-audit", methods=["GET"])

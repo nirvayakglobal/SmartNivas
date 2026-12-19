@@ -47,24 +47,50 @@ def create_resident_member_blueprint(
     family_member_service = FlatFamilyMemberService(society_topology_repository=topo_repo)
     amenity_vehicle_service = AmenityAndVehicleService()
 
+    def _resolve_effective_flat_id(user: AuthenticatedUserContext) -> Optional[int]:
+        """Resolves active flat_id, validating X-Flat-Id or ?flat_id= against user's flats."""
+        raw_override = request.headers.get("X-Flat-Id") or request.args.get("flat_id")
+        if raw_override is not None and str(raw_override).strip() != "":
+            try:
+                requested_flat_id = int(raw_override)
+            except (TypeError, ValueError):
+                return user.flat_id
+            if user.society_id is not None:
+                with database_read_scope() as database_cursor:
+                    user_flats = topo_repo.get_user_flats_with_wings(
+                        database_cursor=database_cursor,
+                        user_id=user.user_id,
+                        society_id=user.society_id,
+                        primary_flat_id=user.flat_id,
+                    )
+                allowed_ids = {int(f["flat_id"]) for f in user_flats if f.get("flat_id") is not None}
+                if requested_flat_id in allowed_ids:
+                    return requested_flat_id
+                return None
+        return user.flat_id
+
     @member_blueprint.route("/pending-visitors", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_pending_visitors():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if not user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
-        pending = service.get_pending_visitor_approvals(user.flat_id)
+        pending = service.get_pending_visitor_approvals(effective_flat_id)
         return jsonify({"success": True, "data": pending}), 200
 
     @member_blueprint.route("/decide-visitor", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_decide_visitor():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not effective_flat_id:
+            return jsonify({"success": False, "message": "No flat associated with user."}), 400
         data = request.get_json(silent=True) or {}
         visit_log_id = data.get("visit_log_id")
         decision = data.get("decision")  # APPROVED, DENIED, LEAVE_AT_GATE
@@ -76,6 +102,8 @@ def create_resident_member_blueprint(
             visit_log_id=int(visit_log_id),
             resident_user_id=user.user_id,
             decision=str(decision),
+            flat_id=effective_flat_id,
+            society_id=user.society_id,
         )
 
         if not success:
@@ -84,12 +112,13 @@ def create_resident_member_blueprint(
         return jsonify({"success": True, "message": msg}), 200
 
     @member_blueprint.route("/pre-approve-guest", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"], required_feature_flag="enable_preapproval_passcode")
     def handle_pre_approve_guest():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if not user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
         data = request.get_json(silent=True) or {}
@@ -100,7 +129,7 @@ def create_resident_member_blueprint(
 
         success, msg, result = service.create_guest_preapproval(
             society_id=user.society_id,
-            flat_id=user.flat_id,
+            flat_id=effective_flat_id,
             resident_user_id=user.user_id,
             expected_visitor_name=visitor_name,
             visitor_category=visitor_category,
@@ -114,15 +143,16 @@ def create_resident_member_blueprint(
         return jsonify({"success": True, "message": msg, "data": result}), 201
 
     @member_blueprint.route("/activity-history", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_activity_history():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if not user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
-        history = service.get_resident_activity_history(user.flat_id)
+        history = service.get_resident_activity_history(effective_flat_id)
         return jsonify({"success": True, "data": history}), 200
 
     @member_blueprint.route("/dashboard-summary", methods=["GET"])
@@ -334,19 +364,20 @@ def create_resident_member_blueprint(
         return jsonify({"success": success, "message": message}), (200 if success else 400)
 
     @member_blueprint.route("/family-members", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_list_flat_family_members():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if not authenticated_user.society_id or not authenticated_user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(authenticated_user)
+        if not authenticated_user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
         is_successful, response_message, response_data = (
             family_member_service.list_flat_members(
                 actor_user_id=authenticated_user.user_id,
                 society_id=authenticated_user.society_id,
-                flat_id=authenticated_user.flat_id,
+                flat_id=effective_flat_id,
             )
         )
         return (
@@ -361,12 +392,13 @@ def create_resident_member_blueprint(
         )
 
     @member_blueprint.route("/family-members", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_add_flat_family_member():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if not authenticated_user.society_id or not authenticated_user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(authenticated_user)
+        if not authenticated_user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
         request_payload: Dict[str, Any] = request.get_json(silent=True) or {}
@@ -378,7 +410,7 @@ def create_resident_member_blueprint(
             family_member_service.add_flat_family_member(
                 actor_user_id=authenticated_user.user_id,
                 society_id=authenticated_user.society_id,
-                flat_id=authenticated_user.flat_id,
+                flat_id=effective_flat_id,
                 full_name=full_name,
                 phone_number=request_payload.get("phone_number"),
                 relationship_type=str(request_payload.get("relationship_type") or "OTHER"),
@@ -400,12 +432,13 @@ def create_resident_member_blueprint(
         )
 
     @member_blueprint.route("/family-members/<int:member_user_id>", methods=["PUT"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_update_flat_family_member(member_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if not authenticated_user.society_id or not authenticated_user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(authenticated_user)
+        if not authenticated_user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
         request_payload: Dict[str, Any] = request.get_json(silent=True) or {}
@@ -417,7 +450,7 @@ def create_resident_member_blueprint(
             family_member_service.update_flat_family_member(
                 actor_user_id=authenticated_user.user_id,
                 society_id=authenticated_user.society_id,
-                flat_id=authenticated_user.flat_id,
+                flat_id=effective_flat_id,
                 member_user_id=member_user_id,
                 full_name=full_name,
                 phone_number=request_payload.get("phone_number"),
@@ -440,19 +473,20 @@ def create_resident_member_blueprint(
         )
 
     @member_blueprint.route("/family-members/<int:member_user_id>", methods=["DELETE"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_remove_flat_family_member(member_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
         )
-        if not authenticated_user.society_id or not authenticated_user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(authenticated_user)
+        if not authenticated_user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
 
         is_successful, response_message = (
             family_member_service.remove_flat_family_member(
                 actor_user_id=authenticated_user.user_id,
                 society_id=authenticated_user.society_id,
-                flat_id=authenticated_user.flat_id,
+                flat_id=effective_flat_id,
                 member_user_id=member_user_id,
             )
         )
@@ -462,70 +496,76 @@ def create_resident_member_blueprint(
         )
 
     @member_blueprint.route("/amenities/bookings", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_member_amenity_bookings():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
-        if not user.society_id or not user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
-        rows = amenity_vehicle_service.get_flat_amenity_bookings(user.society_id, user.flat_id)
+        rows = amenity_vehicle_service.get_flat_amenity_bookings(user.society_id, effective_flat_id)
         return jsonify({"success": True, "data": rows}), 200
 
     @member_blueprint.route("/amenities/bookings", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_create_member_amenity_booking():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
-        if not user.society_id or not user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
         payload: Dict[str, Any] = request.get_json(silent=True) or {}
         ok, msg, data = amenity_vehicle_service.book_amenity(
-            user.society_id, user.flat_id, user.user_id, payload
+            user.society_id, effective_flat_id, user.user_id, payload
         )
         return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
 
     @member_blueprint.route("/vehicles", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_member_vehicles():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
-        if not user.society_id or not user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
-        rows = amenity_vehicle_service.get_flat_vehicles(user.society_id, user.flat_id)
+        rows = amenity_vehicle_service.get_flat_vehicles(user.society_id, effective_flat_id)
         return jsonify({"success": True, "data": rows}), 200
 
     @member_blueprint.route("/vehicles", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_create_member_vehicle():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
-        if not user.society_id or not user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
         payload: Dict[str, Any] = request.get_json(silent=True) or {}
         ok, msg, data = amenity_vehicle_service.register_vehicle(
-            user.society_id, user.flat_id, user.user_id, payload
+            user.society_id, effective_flat_id, user.user_id, payload
         )
         return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
 
     @member_blueprint.route("/visitor-parking", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_member_visitor_parking():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
-        if not user.society_id or not user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
-        rows = amenity_vehicle_service.get_visitor_parking_passes(user.society_id, user.flat_id)
+        rows = amenity_vehicle_service.get_visitor_parking_passes(user.society_id, effective_flat_id)
         return jsonify({"success": True, "data": rows}), 200
 
     @member_blueprint.route("/visitor-parking", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_create_member_visitor_parking():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
-        if not user.society_id or not user.flat_id:
+        effective_flat_id = _resolve_effective_flat_id(user)
+        if not user.society_id or not effective_flat_id:
             return jsonify({"success": False, "message": "No flat associated with user."}), 400
         payload: Dict[str, Any] = request.get_json(silent=True) or {}
         ok, msg, data = amenity_vehicle_service.reserve_visitor_parking(
-            user.society_id, user.flat_id, user.user_id, payload
+            user.society_id, effective_flat_id, user.user_id, payload
         )
         return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
 
     @member_blueprint.route("/ads", methods=["GET"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_member_active_ads():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -548,7 +588,7 @@ def create_resident_member_blueprint(
             return jsonify({"success": False, "message": str(server_error)}), 500
 
     @member_blueprint.route("/ads/<int:ad_id>/track", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_track_member_ad_event(ad_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -578,7 +618,7 @@ def create_resident_member_blueprint(
             return jsonify({"success": False, "message": str(server_error)}), 500
 
     @member_blueprint.route("/ads/<int:ad_id>/feedback", methods=["POST"])
-    @require_jwt_authentication
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_submit_member_ad_feedback(ad_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context

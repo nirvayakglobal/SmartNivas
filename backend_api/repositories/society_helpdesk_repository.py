@@ -98,6 +98,7 @@ class SocietyHelpdeskRepository:
         icon_name: str,
         badge_color: str,
         is_active: bool,
+        society_id: Optional[int] = None,
     ) -> Optional[Dict[str, Any]]:
         query = """
             UPDATE helpdesk_categories
@@ -109,19 +110,22 @@ class SocietyHelpdeskRepository:
                 is_active = %s
             WHERE category_id = %s
         """
+        params = [
+            category_name,
+            description,
+            sla_resolution_hours,
+            icon_name,
+            badge_color,
+            is_active,
+            category_id,
+        ]
+        if society_id is not None:
+            query += " AND society_id = %s"
+            params.append(society_id)
         with self._database_connection_manager.database_transaction_scope() as cursor:
-            cursor.execute(
-                query,
-                (
-                    category_name,
-                    description,
-                    sla_resolution_hours,
-                    icon_name,
-                    badge_color,
-                    is_active,
-                    category_id,
-                ),
-            )
+            cursor.execute(query, tuple(params))
+            if cursor.rowcount == 0:
+                return None
         return self.get_category_by_id(category_id)
 
     # -------------------------------------------------------------------------
