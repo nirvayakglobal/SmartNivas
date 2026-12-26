@@ -224,9 +224,19 @@ export function UnifiedPortalLoginPage({
         </form>
 
         {/* Security Footer */}
-        <div className="pt-2 border-t border-slate-100 flex items-center justify-center space-x-2 text-[11px] text-slate-400 font-medium">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span>Enterprise Zero-Knowledge Architecture</span>
+        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+          <div className="flex items-center space-x-2">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>Enterprise Zero-Knowledge Architecture</span>
+          </div>
+          <a
+            href="/privacy-policy.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 hover:text-blue-700 hover:underline transition"
+          >
+            Privacy Policy
+          </a>
         </div>
       </div>
     </div>
