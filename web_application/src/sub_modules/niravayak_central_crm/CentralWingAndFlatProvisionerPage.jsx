@@ -526,7 +526,7 @@ export function CentralWingAndFlatProvisionerPage() {
         <div className="space-y-1 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Niravayak Commercial Engine</span>
+            <span>Nirvayak Commercial Engine</span>
           </div>
           <h1 className="text-2xl font-black text-[#0F172A] tracking-tight font-heading flex items-center gap-2.5">
             <Layers className="w-7 h-7 text-blue-600" />

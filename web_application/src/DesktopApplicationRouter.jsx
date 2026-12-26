@@ -314,9 +314,9 @@ export function DesktopApplicationRouter() {
         path="/CRM/*"
         element={
           <DesktopWebPortalLayout
-            portalTitle="Niravayak Global CRM"
-            portalSubtitle="Niravayak Global Super Administration"
-            currentOperatorBadge="Niravayak Global HQ"
+            portalTitle="Nirvayak Global CRM"
+            portalSubtitle="Nirvayak Global Super Administration"
+            currentOperatorBadge="Nirvayak Global HQ"
             portalType="central"
             navigationItems={centralCrmNavigationItems}
           >
