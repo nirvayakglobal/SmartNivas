@@ -74,9 +74,12 @@ export function SocietyVisitorLogRegisterPage() {
     }
   };
 
-  const activeCampusCount = visitorLogRecords.filter(
-    (logItem) => !logItem.exit_timestamp
-  ).length;
+  const isEntryOnCampus = (logItem) =>
+    !logItem.exit_timestamp &&
+    (logItem.approval_status === "APPROVED" ||
+      logItem.approval_status === "PASSCODE_VERIFIED");
+
+  const activeCampusCount = visitorLogRecords.filter(isEntryOnCampus).length;
   const checkedOutCount = visitorLogRecords.filter(
     (logItem) => !!logItem.exit_timestamp
   ).length;
@@ -94,7 +97,7 @@ export function SocietyVisitorLogRegisterPage() {
 
     const matchesStatus =
       selectedStatusFilter === "ALL" ||
-      (selectedStatusFilter === "ON_CAMPUS" && !logItem.exit_timestamp) ||
+      (selectedStatusFilter === "ON_CAMPUS" && isEntryOnCampus(logItem)) ||
       (selectedStatusFilter === "CHECKED_OUT" && !!logItem.exit_timestamp) ||
       logItem.approval_status === selectedStatusFilter;
 
@@ -117,7 +120,7 @@ export function SocietyVisitorLogRegisterPage() {
     if (category === "DELIVERY") {
       return "bg-amber-50 text-amber-800 border-amber-200";
     }
-    if (category === "CAB_SERVICE") {
+    if (category === "CAB" || category === "SERVICE") {
       return "bg-indigo-50 text-indigo-700 border-indigo-200";
     }
     return "bg-blue-50 text-blue-700 border-blue-200";
@@ -335,7 +338,8 @@ export function SocietyVisitorLogRegisterPage() {
               <option value="ALL">All Categories</option>
               <option value="DELIVERY">Delivery</option>
               <option value="GUEST">Guest</option>
-              <option value="CAB_SERVICE">Cab</option>
+              <option value="CAB">Cab</option>
+              <option value="SERVICE">Service</option>
             </select>
           </div>
 
@@ -384,7 +388,7 @@ export function SocietyVisitorLogRegisterPage() {
                 </tr>
               ) : (
                 filteredLogsList.map((logItem) => {
-                  const isOnCampus = !logItem.exit_timestamp;
+                  const isOnCampus = isEntryOnCampus(logItem);
                   const isCheckingOut = checkingOutId === logItem.visit_log_id;
 
                   return (
@@ -456,15 +460,29 @@ export function SocietyVisitorLogRegisterPage() {
                             className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
                               isOnCampus
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                : "bg-slate-100 text-slate-600 border-slate-200"
+                                : logItem.exit_timestamp
+                                ? "bg-slate-100 text-slate-600 border-slate-200"
+                                : "bg-amber-50 text-amber-700 border-amber-200"
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
-                                isOnCampus ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                                isOnCampus
+                                  ? "bg-emerald-500 animate-pulse"
+                                  : logItem.exit_timestamp
+                                  ? "bg-slate-400"
+                                  : "bg-amber-500"
                               }`}
                             />
-                            {isOnCampus ? "On Campus" : "Checked Out"}
+                            {isOnCampus
+                              ? "On Campus"
+                              : logItem.exit_timestamp
+                              ? "Checked Out"
+                              : logItem.approval_status === "LEAVE_AT_GATE"
+                              ? "Leave at Gate"
+                              : logItem.approval_status === "DENIED"
+                              ? "Denied"
+                              : "Pending"}
                           </span>
                         </div>
                         <div className="text-[11px] text-[#64748B] font-mono">

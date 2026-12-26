@@ -663,15 +663,21 @@ export function HelpdeskAndComplaintManagementPage() {
                 className="bg-white border border-[#E2E8F0] rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#334155] focus:outline-none focus:border-blue-600 cursor-pointer"
               >
                 <option value="ALL">All Wings</option>
-                <option value="Wing A">Wing A</option>
-                <option value="Wing B">Wing B</option>
-                <option value="Wing C">Wing C</option>
+                {Array.from(new Set(["Wing A", "Wing B", "Wing C", ...tickets.map((ticketItem) => ticketItem.wing_name).filter(Boolean)])).map((wingLabel) => (
+                  <option key={wingLabel} value={wingLabel}>{wingLabel}</option>
+                ))}
               </select>
             </div>
           </div>
 
+          {errorMessage && (
+            <div className="mx-5 mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+              {errorMessage}
+            </div>
+          )}
+
           {/* Complaints Table */}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto pb-28">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#F8FAFC] text-[#64748B] border-b border-[#E2E8F0] text-[11px] uppercase font-semibold tracking-wider">
                 <tr>

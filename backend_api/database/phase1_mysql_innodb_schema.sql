@@ -155,7 +155,7 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     is_password_set BOOLEAN NOT NULL DEFAULT TRUE,
     user_role ENUM('SUPER_ADMIN', 'SOCIETY_ADMIN', 'GUARD', 'RESIDENT') NOT NULL,
-    resident_type ENUM('OWNER', 'TENANT', 'OWNER_FAMILY', 'TENANT_FAMILY', 'FAMILY_MEMBER') NULL,
+    resident_type ENUM('OWNER', 'TENANT', 'OWNER_FAMILY', 'TENANT_FAMILY', 'FAMILY_MEMBER', 'PAST_OWNER') NULL,
     relationship_type VARCHAR(40) NULL,
     stays_regularly BOOLEAN NOT NULL DEFAULT TRUE,
     receive_security_alerts BOOLEAN NOT NULL DEFAULT TRUE,

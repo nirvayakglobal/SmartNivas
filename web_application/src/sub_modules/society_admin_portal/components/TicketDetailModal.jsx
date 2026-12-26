@@ -354,7 +354,7 @@ export function TicketDetailModal({
       {/* Lightbox Photo Preview Modal */}
       {selectedPhoto && (
         <div
-          className="fixed inset-0 z-60 bg-black/80 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4"
           onClick={() => setSelectedPhoto(null)}
         >
           <div className="relative max-w-3xl max-h-[90vh]">

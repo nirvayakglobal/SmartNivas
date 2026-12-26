@@ -43,6 +43,10 @@ def create_society_billing_blueprint(
         allowed_roles=["SOCIETY_ADMIN"],
         required_permission="billing",
     )
+    require_reports_admin = require_society_permission(
+        allowed_roles=["SOCIETY_ADMIN"],
+        required_permission="reports",
+    )
     require_resident_or_admin = require_society_permission(
         allowed_roles=["SOCIETY_ADMIN", "RESIDENT"]
     )
@@ -353,7 +357,7 @@ def create_society_billing_blueprint(
     # =========================================================================
 
     @billing_blueprint.route("/reports/defaulters-aging", methods=["GET"])
-    @require_admin
+    @require_reports_admin
     def handle_get_defaulters_aging_report():
         user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         as_of_date = request.args.get("as_of_date")
@@ -363,7 +367,7 @@ def create_society_billing_blueprint(
         return jsonify({"success": True, "data": report_data}), 200
 
     @billing_blueprint.route("/reports/collections", methods=["GET"])
-    @require_admin
+    @require_reports_admin
     def handle_get_collections_report():
         user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         start_date = request.args.get("start_date")
@@ -379,7 +383,7 @@ def create_society_billing_blueprint(
         return jsonify({"success": True, "data": report_data}), 200
 
     @billing_blueprint.route("/reports/tax-gst-output", methods=["GET"])
-    @require_admin
+    @require_reports_admin
     def handle_get_tax_gst_report():
         user_context: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         start_date = request.args.get("start_date")

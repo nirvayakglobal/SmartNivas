@@ -22,8 +22,9 @@ function build7DayRibbon() {
   for (let i = 0; i < 7; i += 1) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
+    const localIsoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     days.push({
-      iso: d.toISOString().slice(0, 10),
+      iso: localIsoDate,
       dayName: i === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short" }),
       dayNum: d.getDate(),
       month: d.toLocaleDateString("en-US", { month: "short" }),

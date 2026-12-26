@@ -16,9 +16,9 @@ export function MaintenanceNoticeCircularModal({
   onClose,
   noticeData,
 }) {
-  if (!isOpen || !noticeData) return null;
-
   const printAreaRef = useRef(null);
+
+  if (!isOpen || !noticeData) return null;
 
   const handlePrint = () => {
     window.print();

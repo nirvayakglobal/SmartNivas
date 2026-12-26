@@ -237,7 +237,7 @@ export default function NoticesPollsDocsSection({
                   {poll.options.map((opt) => {
                     const isChecked = selected.includes(opt.id);
                     const optVotes =
-                      opt.votes + (hasVoted && castVoteIds.includes(opt.id) ? 1 : 0);
+                      opt.votes + (hasVoted && !poll.hasVoted && castVoteIds.includes(opt.id) ? 1 : 0);
                     const pct =
                       totalVotes > 0 ? Math.round((optVotes / totalVotes) * 100) : 0;
 

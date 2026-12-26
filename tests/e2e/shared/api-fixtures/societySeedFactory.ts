@@ -22,6 +22,9 @@ export async function seedAdvertisementViaApi(
   const apiBaseUrl = resolveApiBaseUrl();
   const uniqueSuffix = `${Date.now()}_${Math.floor(Math.random() * 1000)}`;
   const todayIso = new Date().toISOString().slice(0, 10);
+  const yesterdayIso = new Date(Date.now() - 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
   const endIso = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
@@ -45,7 +48,7 @@ export async function seedAdvertisementViaApi(
       payment_status: overrides?.payment_status ?? "RECEIVED",
       payment_reference: `UTR-SEED-${uniqueSuffix}`,
       payment_received_date: todayIso,
-      start_date: todayIso,
+      start_date: yesterdayIso,
       end_date: endIso,
       is_active: overrides?.is_active ?? true,
     },

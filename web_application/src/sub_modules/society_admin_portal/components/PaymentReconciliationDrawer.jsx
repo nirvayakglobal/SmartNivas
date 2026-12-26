@@ -18,8 +18,6 @@ export function PaymentReconciliationDrawer({
   preselectedFlatId,
   onPaymentRecorded,
 }) {
-  if (!isOpen) return null;
-
   const [selectedFlatId, setSelectedFlatId] = useState(preselectedFlatId || "");
   const [flatUnpaidInvoices, setFlatUnpaidInvoices] = useState([]);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState("");
@@ -40,7 +38,7 @@ export function PaymentReconciliationDrawer({
 
   // Load unpaid invoices when flat changes
   useEffect(() => {
-    if (!selectedFlatId) {
+    if (!isOpen || !selectedFlatId) {
       setFlatUnpaidInvoices([]);
       setSelectedInvoiceId("");
       return;
@@ -73,7 +71,9 @@ export function PaymentReconciliationDrawer({
     };
 
     fetchFlatStatement();
-  }, [selectedFlatId]);
+  }, [isOpen, selectedFlatId]);
+
+  if (!isOpen) return null;
 
   const handleInvoiceChange = (invId) => {
     setSelectedInvoiceId(invId);

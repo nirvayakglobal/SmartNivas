@@ -1,0 +1,30 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Maintenance Bills & Payment Sheet (UPI / NEFT_IMPS)
+- tapOn: "Bills"
+- assertVisible: "Maintenance"
+- tapOn:
+    text: "Pay Now|Pay"
+    index: 0
+    optional: true
+- tapOn:
+    text: "NEFT|IMPS|UPI"
+    optional: true
+- back
+
+# 2. Committee Mobile Desk (RBAC-gated)
+- tapOn:
+    text: "Committee|Admin"
+    optional: true
+- assertVisible:
+    text: ".*pending resident payment proof.*"
+    optional: true
+- tapOn:
+    text: "Approve|Reject"
+    index: 0
+    optional: true

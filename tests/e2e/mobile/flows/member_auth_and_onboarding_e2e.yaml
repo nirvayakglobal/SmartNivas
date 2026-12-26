@@ -1,0 +1,41 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# 1. Member Self-Registration Screen & Validation
+- launchApp:
+    clearState: true
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "New Member? Register & Verify Email"
+- assertVisible: "Member Registration"
+- tapOn: "10-digit mobile number"
+- inputText: "123"
+- tapOn: "you@example.com"
+- inputText: "invalid-email"
+- tapOn:
+    text: ".*Send.*OTP.*"
+    optional: true
+- assertVisible:
+    text: ".*valid 10-digit mobile number.*"
+    optional: true
+- back
+
+# 2. Member OTP Login & Forgot Password Toggles
+- tapOn: "OTP Login"
+- assertVisible: "Send Login OTP"
+- tapOn: "Password"
+- tapOn: "Forgot / Change Password?"
+- assertVisible: "Back to Sign In"
+- tapOn: "Back to Sign In"
+
+# 3. Signed-in Member Change Password Modal
+- runFlow: ../subflows/login_member.yaml
+- tapOn:
+    text: ".*Change Password.*|.*Create Your Password.*"
+    optional: true
+- assertVisible:
+    text: ".*Change Password.*|.*Create Your Password.*"
+    optional: true

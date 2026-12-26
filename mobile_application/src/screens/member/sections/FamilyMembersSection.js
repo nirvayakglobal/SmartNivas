@@ -9,6 +9,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  Platform,
   ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -186,7 +187,39 @@ export default function FamilyMembersSection({
     }
   };
 
-  const handleRemoveMember = (memberRecord) => {
+  const handleRemoveMember = async (memberRecord) => {
+    const executeRemove = async () => {
+      const apiResponse = await mobileApiRequest(
+        `/api/member/family-members/${memberRecord.user_id}`,
+        { method: "DELETE" }
+      );
+      if (apiResponse.ok && apiResponse.data?.success) {
+        if (showToast) {
+          showToast({
+            type: "success",
+            message: `${memberRecord.full_name} removed from flat.`,
+          });
+        }
+        await loadFamilyMembers();
+      } else if (showToast) {
+        showToast({
+          type: "error",
+          message: apiResponse.data?.message || "Could not remove member.",
+        });
+      }
+    };
+
+    if (Platform.OS === "web") {
+      if (
+        window.confirm(
+          `Remove ${memberRecord.full_name} from this flat? They will no longer be able to log in or receive gate alerts.`
+        )
+      ) {
+        await executeRemove();
+      }
+      return;
+    }
+
     Alert.alert(
       "Remove Family Member",
       `Remove ${memberRecord.full_name} from this flat? They will no longer be able to log in or receive gate alerts.`,
@@ -195,26 +228,7 @@ export default function FamilyMembersSection({
         {
           text: "Remove",
           style: "destructive",
-          onPress: async () => {
-            const apiResponse = await mobileApiRequest(
-              `/api/member/family-members/${memberRecord.user_id}`,
-              { method: "DELETE" }
-            );
-            if (apiResponse.ok && apiResponse.data?.success) {
-              if (showToast) {
-                showToast({
-                  type: "success",
-                  message: `${memberRecord.full_name} removed from flat.`,
-                });
-              }
-              await loadFamilyMembers();
-            } else if (showToast) {
-              showToast({
-                type: "error",
-                message: apiResponse.data?.message || "Could not remove member.",
-              });
-            }
-          },
+          onPress: executeRemove,
         },
       ]
     );
@@ -274,7 +288,7 @@ export default function FamilyMembersSection({
         <EmptyStateWidget
           icon="people-outline"
           title="No Family Members Added"
-          subtitle="Add family members so they can log in via OTP and approve visitors."
+          description="Add family members so they can log in via OTP and approve visitors."
         />
       ) : (
         <View style={styles.listWrapper}>

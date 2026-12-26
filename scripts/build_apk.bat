@@ -6,7 +6,8 @@ echo  SMART NIVAS - LOCAL ANDROID APK BUILD
 echo =====================================================================
 echo.
 
-cd /d "%~dp0mobile_application"
+for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI"
+cd /d "%ROOT_DIR%\mobile_application"
 
 if "%ANDROID_HOME%"=="" (
     if exist "%LOCALAPPDATA%\Android\Sdk" (
@@ -48,7 +49,7 @@ call gradlew.bat assembleRelease
 if errorlevel 1 goto :error
 cd ..
 
-set APK_DIR=%~dp0apk
+set "APK_DIR=%ROOT_DIR%\apk"
 if not exist "%APK_DIR%" mkdir "%APK_DIR%"
 set APK_SRC=android\app\build\outputs\apk\release\app-release.apk
 set APK_DEST=%APK_DIR%\SmartNivas-v%APP_VERSION%.apk

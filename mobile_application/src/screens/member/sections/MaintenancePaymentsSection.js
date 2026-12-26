@@ -30,7 +30,13 @@ function normalizeBillHeads(invoice) {
       amount: Number(item.amount_inr ?? item.amount ?? 0),
     }));
   }
-  const total = Number(invoice?.total_amount ?? invoice?.amount ?? 0);
+  const total = Number(
+    invoice?.total_invoice_amount_inr ??
+      invoice?.outstanding_balance_inr ??
+      invoice?.total_amount ??
+      invoice?.amount ??
+      0
+  );
   const sinking = Math.round(total * 0.2);
   const waterElec = Math.round(total * 0.25);
   const repair = Math.round(total * 0.35);
@@ -164,6 +170,8 @@ export default function MaintenancePaymentsSection({
     setSubmittingProof(true);
     const amountDue = Number(
       paymentSheetInvoice.outstanding_balance_inr ??
+        paymentSheetInvoice.total_invoice_amount_inr ??
+        paymentSheetInvoice.outstanding_balance_inr ??
         paymentSheetInvoice.total_invoice_amount_inr ??
         paymentSheetInvoice.total_amount ??
         paymentSheetInvoice.amount ??
@@ -418,7 +426,9 @@ export default function MaintenancePaymentsSection({
                     {Number(
                       paymentSheetInvoice?.outstanding_balance_inr ??
                         paymentSheetInvoice?.total_invoice_amount_inr ??
-                        paymentSheetInvoice?.total_amount ??
+                        paymentSheetInvoice?.outstanding_balance_inr ??
+                  paymentSheetInvoice?.total_invoice_amount_inr ??
+                  paymentSheetInvoice?.total_amount ??
                         paymentSheetInvoice?.amount ??
                         0
                     ).toLocaleString("en-IN")}

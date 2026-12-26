@@ -153,6 +153,17 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
   // Edit Entitlements Drawer/Modal State
   const [editingSocietyRecord, setEditingSocietyRecord] = useState(null);
   const [isUpdatingEntitlements, setIsUpdatingEntitlements] = useState(false);
+  const [entitlementsErrorMessage, setEntitlementsErrorMessage] = useState("");
+
+  const formatDateForInput = (rawDateValue) => {
+    if (!rawDateValue) return "";
+    if (/^\d{4}-\d{2}-\d{2}/.test(String(rawDateValue))) {
+      return String(rawDateValue).slice(0, 10);
+    }
+    const parsedDate = new Date(rawDateValue);
+    if (Number.isNaN(parsedDate.getTime())) return "";
+    return parsedDate.toISOString().slice(0, 10);
+  };
 
   const fetchSocietiesAndPlans = async () => {
     setIsLoadingSocietyClients(true);
@@ -453,8 +464,14 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
               .filter((wingRow) => (wingRow.wing_name || "").trim().length > 0)
               .map((wingRow) => ({
                 wing_name: wingRow.wing_name.trim().toUpperCase(),
-                start_floor_number: Number(wingRow.start_floor_number) || 1,
-                end_floor_number: Number(wingRow.end_floor_number) || 1,
+                start_floor_number:
+                  wingRow.start_floor_number === "" || wingRow.start_floor_number === undefined
+                    ? 1
+                    : Number(wingRow.start_floor_number),
+                end_floor_number:
+                  wingRow.end_floor_number === "" || wingRow.end_floor_number === undefined
+                    ? 1
+                    : Number(wingRow.end_floor_number),
                 flats_per_floor_count: Number(wingRow.flats_per_floor_count) || 1,
                 total_flats: wingRow.total_flats ? Number(wingRow.total_flats) : null,
                 floor_flats_map: wingRow.floor_flats_map || {},
@@ -501,6 +518,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
     formSubmitEvent.preventDefault();
     if (!editingSocietyRecord) return;
     setIsUpdatingEntitlements(true);
+    setEntitlementsErrorMessage("");
 
     try {
       const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
@@ -521,7 +539,9 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
             enable_leave_at_gate: Boolean(editingSocietyRecord.enable_leave_at_gate),
             enable_notice_board: Boolean(editingSocietyRecord.enable_notice_board),
             license_status: editingSocietyRecord.license_status,
-            subscription_expiry_date: editingSocietyRecord.subscription_expiry_date,
+            subscription_expiry_date: formatDateForInput(
+              editingSocietyRecord.subscription_expiry_date
+            ),
           }),
         }
       );
@@ -530,9 +550,14 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
       if (responseJson.success) {
         setEditingSocietyRecord(null);
         fetchSocietiesAndPlans();
+      } else {
+        setEntitlementsErrorMessage(
+          responseJson.message || "Failed to update society entitlements."
+        );
       }
     } catch (updateError) {
       console.error("Failed to update entitlements:", updateError);
+      setEntitlementsErrorMessage("Network error updating society entitlements.");
     } finally {
       setIsUpdatingEntitlements(false);
     }
@@ -1404,6 +1429,11 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
             </div>
 
             <form onSubmit={handleUpdateEntitlementsSubmit} className="space-y-4">
+              {entitlementsErrorMessage && (
+                <div className="p-2.5 rounded-sm bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                  {entitlementsErrorMessage}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
@@ -1472,7 +1502,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                   </label>
                   <input
                     type="date"
-                    value={editingSocietyRecord.subscription_expiry_date}
+                    value={formatDateForInput(editingSocietyRecord.subscription_expiry_date)}
                     onChange={(inputEvent) =>
                       setEditingSocietyRecord({
                         ...editingSocietyRecord,

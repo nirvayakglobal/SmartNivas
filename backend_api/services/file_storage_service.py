@@ -112,7 +112,11 @@ def save_data_url_or_keep_url(
     if not match:
         # Strip any ephemeral query signature if a previously signed /uploads/ URL is re-submitted
         if trimmed.startswith("/uploads/"):
-            return trimmed.split("?", 1)[0]
+            clean_upload_path = trimmed.split("?", 1)[0]
+            expected_society_prefix = f"/uploads/Society_{_sanitize_segment(str(society_id), '0')}/"
+            if ".." in clean_upload_path or not clean_upload_path.startswith(expected_society_prefix):
+                raise ValueError("Cross-society or invalid upload URL reference is not permitted.")
+            return clean_upload_path
         return trimmed
 
     mime_type = match.group("mime").strip().lower()

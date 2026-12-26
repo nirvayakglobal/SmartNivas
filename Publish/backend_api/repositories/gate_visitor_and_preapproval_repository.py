@@ -82,6 +82,14 @@ class GateVisitorAndPreapprovalRepository:
             if not cursor.fetchone():
                 raise ValueError("Selected flat does not belong to this society.")
 
+            if entry_gate_id is not None:
+                cursor.execute(
+                    "SELECT gate_id FROM gates WHERE gate_id = %s AND society_id = %s LIMIT 1",
+                    (entry_gate_id, society_id),
+                )
+                if not cursor.fetchone():
+                    raise ValueError("Selected entry gate does not belong to this society.")
+
             # Cache or update visitor profile
             upsert_visitor_sql = """
                 INSERT INTO society_visitors (society_id, visitor_phone_number, visitor_full_name, latest_photo_url)

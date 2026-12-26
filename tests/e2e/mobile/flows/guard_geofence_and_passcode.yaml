@@ -7,12 +7,44 @@ env:
     latitude: 23.0225
     longitude: 72.5714
 - runFlow: ../subflows/login_guard.yaml
+- assertVisible: "GATE SECURITY"
 - tapOn: "हिं"
 - assertVisible: "गेट सुरक्षा"
 - tapOn: "ગુ"
 - assertVisible: "ગેટ સુરક્ષા"
 - tapOn: "EN"
+- assertVisible: "Destination Flat & Resident"
+- tapOn: "Tap to search flat or resident..."
 - tapOn:
-    text: ".*Passcode.*"
-- assertVisible:
-    text: ".*6-digit.*|.*Passcode.*"
+    text: ".*-.*"
+    index: 0
+    optional: true
+- tapOn:
+    text: "e.g. Ramesh Patel"
+    optional: true
+- inputText: "Maestro Guard Walkin"
+- tapOn:
+    text: "10-digit number"
+    optional: true
+- inputText: "9876501111"
+- tapOn: "DELIVERY"
+- assertVisible: "Delivery Company / App"
+- tapOn: "GUEST"
+- tapOn: "Passcode"
+- assertVisible: "Verify Pre-Approved Passcode / QR"
+- assertVisible: "Scan Visitor QR Pass"
+- assertVisible: "Verify & Grant Entry"
+- tapOn: "Inside"
+- assertVisible: "Active Visitors & Staff Inside"
+- tapOn:
+    text: "Check Out"
+    index: 0
+    optional: true
+- tapOn: "Staff"
+- assertVisible: "Daily Staff & Helpers"
+- tapOn:
+    text: "Search staff by name, role, or phone..."
+    optional: true
+- inputText: "Ramesh"
+- tapOn: "Walk-in"
+- assertVisible: "Notify Resident & Request Entry"

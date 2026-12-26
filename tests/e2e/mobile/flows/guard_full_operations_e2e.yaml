@@ -1,0 +1,77 @@
+appId: com.smartnivas.app
+env:
+  E2E_API_BASE_URL: ${E2E_API_BASE_URL}
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- runFlow: ../subflows/login_guard.yaml
+
+# 1. Hardware Back Button closes Flat Modal & returns to Walk-in tab
+- tapOn: "Tap to search flat or resident..."
+- assertVisible: "Select Destination Flat"
+- back
+- assertNotVisible: "Select Destination Flat"
+- tapOn: "Passcode"
+- back
+- assertVisible: "Destination Flat & Resident"
+
+# 2. Pre-Approved 6-Digit Passcode Positive Entry + QR Scanner Modal -> Inside -> Check Out
+- runScript: ../scripts/create_preapproval_and_passcode.js
+- tapOn: "Passcode"
+- tapOn: "Scan Visitor QR Pass"
+- tapOn:
+    text: "Allow|While using the app|Only this time"
+    optional: true
+- back
+- tapOn:
+    text: ".*6-digit.*|.*000000.*|.*PIN.*"
+    optional: true
+- inputText: "${output.passcode}"
+- tapOn: "Verify & Grant Entry"
+- tapOn: "Inside"
+- assertVisible:
+    text: ".*Maestro PIN Guest.*"
+    optional: true
+- tapOn:
+    text: "Check Out"
+    index: 0
+    optional: true
+
+# 3. Walk-in Frequent Visitor 1-Tap AutoFill, Camera Photo Launch & Back Recovery
+- tapOn: "Walk-in"
+- tapOn: "Tap to search flat or resident..."
+- tapOn:
+    text: ".*-.*"
+    index: 0
+    optional: true
+- tapOn:
+    text: ".*Frequent.*"
+    index: 0
+    optional: true
+- tapOn:
+    text: "Open Camera"
+    optional: true
+- tapOn:
+    text: "Allow|While using the app|Only this time"
+    optional: true
+- back
+
+# 4. Staff Tab: Invalid 4-Digit Staff Code Negative Case & Check-In/Out
+- tapOn: "Staff"
+- tapOn: "4-Digit Staff Code"
+- inputText: "9999"
+- tapOn:
+    text: ".*Verify.*"
+    optional: true
+- assertVisible:
+    text: ".*Invalid 4-digit staff code.*|.*Invalid.*"
+    optional: true
+- tapOn:
+    text: "Check In|Check Out"
+    index: 0
+    optional: true

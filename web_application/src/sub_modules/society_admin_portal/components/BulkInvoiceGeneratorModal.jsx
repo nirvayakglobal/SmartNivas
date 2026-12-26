@@ -18,8 +18,6 @@ export function BulkInvoiceGeneratorModal({
   availableHeads,
   onInvoicesGenerated,
 }) {
-  if (!isOpen) return null;
-
   const today = new Date();
   const currentYear = today.getFullYear();
   const currentMonth = today.getMonth() + 1; // 1-12
@@ -38,7 +36,7 @@ export function BulkInvoiceGeneratorModal({
   );
   const [billingPeriodLabel, setBillingPeriodLabel] = useState(
     billingConfig?.billing_cycle === "QUARTERLY"
-      ? "વર્ષ ૨૦૨૬-૨૭ Q3: ઓક્ટોબર-૨૬ થી ડીસેમ્બર-૨૬ મેઈન્ટેનન્સ"
+      ? defaultQuarterLabel
       : today.toLocaleDateString("en-US", { month: "long", year: "numeric" })
   );
 
@@ -66,6 +64,8 @@ export function BulkInvoiceGeneratorModal({
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  if (!isOpen) return null;
 
   const toggleHead = (headName) => {
     setSelectedHeadsMap((prev) => ({
@@ -166,7 +166,7 @@ export function BulkInvoiceGeneratorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div

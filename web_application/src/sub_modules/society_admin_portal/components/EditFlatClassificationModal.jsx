@@ -15,14 +15,14 @@ export function EditFlatClassificationModal({
   availableCategories = [],
   onSaved,
 }) {
-  if (!isOpen || !flat) return null;
-
-  const [flatType, setFlatType] = useState(flat.flat_type || "REGULAR");
+  const [flatType, setFlatType] = useState(flat?.flat_type || "REGULAR");
   const [occupancyStatus, setOccupancyStatus] = useState(
-    flat.occupancy_status || "OWNER_OCCUPIED"
+    flat?.occupancy_status || "OWNER_OCCUPIED"
   );
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  if (!isOpen || !flat) return null;
 
   const combinedCategories = Array.from(
     new Set([

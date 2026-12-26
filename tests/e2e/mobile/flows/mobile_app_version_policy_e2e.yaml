@@ -1,0 +1,8 @@
+appId: com.smartnivas.app
+env:
+  E2E_API_BASE_URL: ${E2E_API_BASE_URL}
+---
+- runScript: ../scripts/verify_force_update_policy.js
+- launchApp:
+    clearState: true
+- assertNotVisible: "Update Required"

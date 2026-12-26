@@ -126,9 +126,13 @@ class FcmPushNotificationService:
         notification_body: str,
         data_payload: Optional[Dict[str, Any]] = None,
         android_channel_id: str = DEFAULT_ANDROID_NOTIFICATION_CHANNEL_ID,
+        data_only: bool = False,
+        ttl_seconds: Optional[int] = None,
     ) -> Dict[str, int]:
         """
         Dispatches a high-priority FCM notification to each device token.
+        When data_only=True, omits the top-level 'notification' block so Android wakes
+        the app's background handler (even when killed) to render rich/full-screen UI.
         Automatically prunes permanently unregistered tokens from MySQL.
         """
         delivery_summary: Dict[str, int] = {
@@ -157,28 +161,51 @@ class FcmPushNotificationService:
             for payload_key, payload_value in (data_payload or {}).items()
             if payload_value is not None
         }
+        if data_only:
+            stringified_data.setdefault("notification_title", notification_title)
+            stringified_data.setdefault("notification_body", notification_body)
+            stringified_data.setdefault("android_channel_id", android_channel_id)
 
         unique_tokens: List[str] = list(dict.fromkeys(device_tokens))
         delivery_summary["requested"] = len(unique_tokens)
 
         for target_device_token in unique_tokens:
-            message_envelope: Dict[str, Any] = {
-                "message": {
-                    "token": target_device_token,
-                    "notification": {
-                        "title": notification_title,
-                        "body": notification_body,
-                    },
-                    "data": stringified_data,
-                    "android": {
-                        "priority": "HIGH",
-                        "notification": {
-                            "channel_id": android_channel_id,
+            android_config: Dict[str, Any] = {
+                "priority": "HIGH",
+            }
+            if ttl_seconds is not None and ttl_seconds > 0:
+                android_config["ttl"] = f"{int(ttl_seconds)}s"
+
+            message_body: Dict[str, Any] = {
+                "token": target_device_token,
+                "data": stringified_data,
+                "android": android_config,
+            }
+            if not data_only:
+                android_config["notification"] = {
+                    "channel_id": android_channel_id,
+                    "sound": "default",
+                }
+                message_body["notification"] = {
+                    "title": notification_title,
+                    "body": notification_body,
+                }
+            else:
+                message_body["apns"] = {
+                    "headers": {"apns-priority": "10"},
+                    "payload": {
+                        "aps": {
+                            "content-available": 1,
                             "sound": "default",
-                        },
+                            "alert": {
+                                "title": notification_title,
+                                "body": notification_body,
+                            },
+                        }
                     },
                 }
-            }
+
+            message_envelope: Dict[str, Any] = {"message": message_body}
 
             try:
                 fcm_http_response: requests.Response = self._http_post_callable(

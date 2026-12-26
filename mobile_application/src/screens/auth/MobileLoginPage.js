@@ -713,8 +713,27 @@ export default function MobileLoginPage({
                 </TouchableOpacity>
               </>
             ) : (
-              /* MEMBER PORTAL: USERNAME (MOBILE NUMBER) + PASSWORD LOGIN */
+              /* MEMBER PORTAL: USERNAME (MOBILE NUMBER) + PASSWORD OR OTP LOGIN */
               <>
+                <View style={{ flexDirection: "row", backgroundColor: "#F1F5F9", borderRadius: 10, padding: 3, marginBottom: 14 }}>
+                  <TouchableOpacity
+                    style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: "center", backgroundColor: memberLoginMethod === "PASSWORD" ? "#FFFFFF" : "transparent" }}
+                    onPress={() => { setMemberLoginMethod("PASSWORD"); setErrorMessage(""); }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: "700", color: memberLoginMethod === "PASSWORD" ? COLORS.primary : COLORS.inkMuted }}>
+                      Password
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: "center", backgroundColor: memberLoginMethod === "OTP" ? "#FFFFFF" : "transparent" }}
+                    onPress={() => { setMemberLoginMethod("OTP"); setErrorMessage(""); }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: "700", color: memberLoginMethod === "OTP" ? COLORS.primary : COLORS.inkMuted }}>
+                      OTP Login
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
                 {selectedSocietyContext?.society_legal_name ? (
                   <View style={styles.selectedSocietyChip}>
                     <Ionicons name="business" size={14} color={COLORS.primary} />
@@ -750,6 +769,43 @@ export default function MobileLoginPage({
                   </View>
                 </View>
 
+                {memberLoginMethod === "OTP" ? (
+                  <>
+                    {loginOtpSent ? (
+                      <View style={styles.inputGroup}>
+                        <Text style={styles.inputLabel}>6-Digit Login OTP</Text>
+                        <View style={styles.inputWrapper}>
+                          <Ionicons name="key-outline" size={18} color="#94a3b8" style={styles.inputIcon} />
+                          <TextInput
+                            style={styles.textInput}
+                            placeholder="Enter 6-digit OTP"
+                            placeholderTextColor="#94a3b8"
+                            keyboardType="number-pad"
+                            maxLength={6}
+                            value={loginOtpCode}
+                            onChangeText={setLoginOtpCode}
+                          />
+                        </View>
+                      </View>
+                    ) : null}
+
+                    <TouchableOpacity
+                      style={styles.signInButton}
+                      onPress={() => (loginOtpSent ? handleMemberOtpLogin() : handleSendMemberLoginOtp())}
+                      disabled={loading}
+                      activeOpacity={0.8}
+                    >
+                      {loading ? (
+                        <ActivityIndicator color="#fff" />
+                      ) : (
+                        <Text style={styles.signInButtonText}>
+                          {loginOtpSent ? "Verify OTP & Sign In" : "Send Login OTP"}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <>
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Password / PIN</Text>
                   <View style={styles.inputWrapper}>
@@ -813,6 +869,8 @@ export default function MobileLoginPage({
                     </View>
                   )}
                 </TouchableOpacity>
+                  </>
+                )}
 
                 {!portalSetupLocked ? (
                   <TouchableOpacity

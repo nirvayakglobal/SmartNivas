@@ -98,8 +98,22 @@ def create_resident_member_blueprint(
         if not visit_log_id or not decision:
             return jsonify({"success": False, "message": "visit_log_id and decision are required."}), 400
 
+        try:
+            parsed_visit_log_id = int(visit_log_id)
+        except (TypeError, ValueError):
+            return jsonify({"success": False, "message": "visit_log_id must be a valid integer."}), 400
+
+        if str(decision).upper().strip() == "LEAVE_AT_GATE":
+            entitlements = getattr(flask_global_context, "society_entitlements", None) or {}
+            if not entitlements.get("enable_leave_at_gate", False):
+                return jsonify({
+                    "success": False,
+                    "error_code": "FEATURE_DISABLED_BY_PLAN",
+                    "message": "Leave at Gate is disabled for your society's subscription plan.",
+                }), 403
+
         success, msg = service.decide_visitor_approval(
-            visit_log_id=int(visit_log_id),
+            visit_log_id=parsed_visit_log_id,
             resident_user_id=user.user_id,
             decision=str(decision),
             flat_id=effective_flat_id,
@@ -127,13 +141,18 @@ def create_resident_member_blueprint(
         valid_hours = data.get("valid_hours", 12)
         company_name = data.get("company_brand_name")
 
+        try:
+            parsed_valid_hours = int(valid_hours)
+        except (TypeError, ValueError):
+            return jsonify({"success": False, "message": "valid_hours must be a valid integer."}), 400
+
         success, msg, result = service.create_guest_preapproval(
             society_id=user.society_id,
             flat_id=effective_flat_id,
             resident_user_id=user.user_id,
             expected_visitor_name=visitor_name,
             visitor_category=visitor_category,
-            valid_hours=int(valid_hours),
+            valid_hours=parsed_valid_hours,
             company_brand_name=company_name,
         )
 

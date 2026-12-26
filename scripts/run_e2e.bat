@@ -1,0 +1,347 @@
+@echo off
+title Smart Nivas - Isolated E2E Test Runner
+setlocal EnableDelayedExpansion
+
+echo =====================================================================
+echo  SMART NIVAS - ISOLATED E2E AUTOMATION RUNNER
+echo  Local Test DB: smart_nivas_e2e (127.0.0.1:3306) ^| Flask: :5002
+echo  Production DB is NEVER modified.
+echo =====================================================================
+echo.
+
+for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI\"
+set "E2E_DIR=%ROOT_DIR%e2e"
+set "ISOLATED_E2E_DIR=%ROOT_DIR%tests\e2e"
+
+if not exist "%E2E_DIR%\package.json" (
+    echo [ERROR] e2e\package.json not found.
+    pause
+    exit /b 1
+)
+
+cd /d "%E2E_DIR%"
+
+REM 1. Ensure dependencies and Chromium browser are installed
+if not exist "node_modules\@playwright\test" (
+    echo [1/5] Installing E2E dependencies...
+    call npm.cmd install
+    if errorlevel 1 goto :error
+) else (
+    echo [1/5] E2E dependencies already installed.
+)
+
+if not exist "%LOCALAPPDATA%\ms-playwright\chromium*" (
+    echo [1/5] Installing Playwright Chromium browser...
+    call npx.cmd playwright install chromium
+    if errorlevel 1 goto :error
+)
+
+if exist "%ISOLATED_E2E_DIR%\package.json" (
+    if not exist "%ISOLATED_E2E_DIR%\node_modules\@playwright\test" (
+        echo [1/5] Installing isolated tests\e2e dependencies...
+        pushd "%ISOLATED_E2E_DIR%"
+        call npm.cmd install --no-audit --no-fund
+        popd
+        if errorlevel 1 goto :error
+    )
+)
+
+REM 2. Ensure local smart_nivas_e2e DB schema is synced with production (schema-only, 0 data copied)
+echo.
+echo [2/5] Checking schema parity between Production DB and local smart_nivas_e2e...
+python "%E2E_DIR%\scripts\sync_test_db.py" --diff >nul 2>&1
+if errorlevel 1 (
+    echo   -^> Syncing schema from production to local smart_nivas_e2e...
+    python "%E2E_DIR%\scripts\sync_test_db.py" --sync
+    if errorlevel 1 (
+        python -c "import pymysql, sys; c=pymysql.connect(host='127.0.0.1',user='root',password='',database='smart_nivas_e2e'); cur=c.cursor(); cur.execute('SHOW TABLES'); sys.exit(0 if len(cur.fetchall()) > 0 else 1)" >nul 2>&1
+        if errorlevel 1 goto :error
+        echo   -^> [WARN] Production DB unreachable/rate-limited; continuing with existing local smart_nivas_e2e schema.
+    )
+) else (
+    echo   -^> Local smart_nivas_e2e schema matches production.
+)
+
+REM 2.5. Build Web Application (web_application\dist) so Flask :5002 serves latest UI
+echo.
+echo [2.5/5] Building web_application bundle...
+pushd "%ROOT_DIR%web_application"
+call npm.cmd run build
+set "WEB_BUILD_EXIT=!ERRORLEVEL!"
+popd
+if not "%WEB_BUILD_EXIT%"=="0" goto :error
+
+REM 3. Start isolated E2E Flask (:5002 -> smart_nivas_e2e) and Expo Web (:8081)
+echo.
+echo [3/5] Starting isolated E2E servers (Flask :5002 + Expo Web :8081)...
+if not exist "%ROOT_DIR%logs" mkdir "%ROOT_DIR%logs"
+
+powershell -NoProfile -Command "if ((New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 5002).Wait(300)) { exit 0 } else { exit 1 }" >nul 2>&1
+if errorlevel 1 (
+    echo   -^> Starting E2E Flask ^(port 5002 -^> 127.0.0.1/smart_nivas_e2e^)...
+    start "" /b powershell -NoProfile -Command "Set-Location '%ROOT_DIR%'; python '%E2E_DIR%\scripts\run_e2e_flask.py' *> '%ROOT_DIR%logs\e2e_flask_5002.log'"
+) else (
+    echo   -^> E2E Flask ^(port 5002^) is already running.
+)
+
+powershell -NoProfile -Command "if ((New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 8081).Wait(300)) { exit 0 } else { exit 1 }" >nul 2>&1
+if errorlevel 1 (
+    echo   -^> Starting Mobile Expo Web ^(port 8081 -^> http://127.0.0.1:5002^)...
+    start "" /b powershell -NoProfile -Command "Set-Location '%ROOT_DIR%mobile_application'; $env:EXPO_PUBLIC_API_URL='http://127.0.0.1:5002'; npx.cmd expo start --web --port 8081 *> '%ROOT_DIR%logs\e2e_expo_8081.log'"
+) else (
+    echo   -^> Expo Web ^(port 8081^) is already running.
+)
+
+echo   -^> Waiting for ports 5002 and 8081 to be ready...
+powershell -NoProfile -Command "$deadline = (Get-Date).AddSeconds(90); while ((Get-Date) -lt $deadline) { $p1 = (New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 5002).Wait(300); $p2 = (New-Object System.Net.Sockets.TcpClient).ConnectAsync('127.0.0.1', 8081).Wait(300); if ($p1 -and $p2) { Write-Host '   -> Both E2E servers are ready.'; exit 0 }; Start-Sleep -Milliseconds 500 }; Write-Host '   -> [WARN] Timed out waiting for servers; proceeding anyway...'"
+
+set "E2E_ADMIN_BASE_URL=http://127.0.0.1:5002"
+set "E2E_WEB_BASE_URL=http://127.0.0.1:5002"
+set "E2E_API_BASE_URL=http://127.0.0.1:5002"
+set "E2E_MOBILE_WEB_URL=http://localhost:8081"
+
+REM 4. Choose test mode (supports CLI arg: 1/all | 2/visual | 3/mobile)
+set "CHOICE=%~1"
+if "%CHOICE%"=="" (
+    echo.
+    echo [4/5] Select E2E Mode:
+    echo   1. Complete End-to-End Suite ^(Headless Browser + Android Emulator + 100%% Verification^) [Default]
+    echo   2. Complete End-to-End Suite ^(Visible Browser + Android Emulator + 100%% Verification^)
+    echo   3. Mobile Application Functionality only ^(Expo Web + Android Emulator Maestro^)
+    echo.
+    set /p CHOICE="Enter choice [1-3, default 1]: "
+    if "!CHOICE!"=="" set "CHOICE=1"
+)
+
+set "CI_MODE=0"
+if /i "%~2"=="--ci" set "CI_MODE=1"
+if /i "%~1"=="--ci" (
+    set "CHOICE=all"
+    set "CI_MODE=1"
+)
+
+set "RUN_ISOLATED=0"
+set "ISOLATED_PROJECT="
+set "RUN_PRIMARY=0"
+set "RUN_PYTEST=1"
+set "HEADED_FLAG="
+set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+
+if /i "%CHOICE%"=="1" (
+    set "RUN_PRIMARY=1"
+    set "RUN_ISOLATED=1"
+)
+if /i "%CHOICE%"=="all" (
+    set "RUN_PRIMARY=1"
+    set "RUN_ISOLATED=1"
+)
+if /i "%CHOICE%"=="full" (
+    set "RUN_PRIMARY=1"
+    set "RUN_ISOLATED=1"
+)
+if /i "%CHOICE%"=="2" (
+    set "RUN_PRIMARY=1"
+    set "RUN_ISOLATED=1"
+    set "HEADED_FLAG=--headed"
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+)
+if /i "%CHOICE%"=="visual" (
+    set "RUN_PRIMARY=1"
+    set "RUN_ISOLATED=1"
+    set "HEADED_FLAG=--headed"
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+)
+if /i "%CHOICE%"=="headed" (
+    set "RUN_PRIMARY=1"
+    set "RUN_ISOLATED=1"
+    set "HEADED_FLAG=--headed"
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+)
+if /i "%CHOICE%"=="3" (
+    set "RUN_ISOLATED=1"
+    set "RUN_PYTEST=1"
+    set "ISOLATED_PROJECT=--project=mobile-expo-web --project=mobile-compat"
+)
+if /i "%CHOICE%"=="mobile" (
+    set "RUN_ISOLATED=1"
+    set "RUN_PYTEST=1"
+    set "ISOLATED_PROJECT=--project=mobile-expo-web --project=mobile-compat"
+)
+
+set "REPORT_DIR=%ROOT_DIR%logs\reports"
+if not exist "%REPORT_DIR%" mkdir "%REPORT_DIR%"
+
+set "TEST_EXIT=0"
+if "%RUN_PYTEST%"=="1" if exist "%ROOT_DIR%tests\test_gate_push_approval.py" (
+    echo.
+    echo [5/5] Running Gate Push ^& Decision backend tests ^(pytest^)...
+    echo =====================================================================
+    pushd "%ROOT_DIR%"
+    call pytest "%ROOT_DIR%tests\test_gate_push_approval.py" -v --junitxml="%REPORT_DIR%\pytest-gate-push.xml"
+    if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+    popd
+)
+
+if "%RUN_PRIMARY%"=="1" (
+    echo.
+    echo [5/5] Running e2e: %PW_CMD%
+    echo =====================================================================
+    call %PW_CMD%
+    if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+)
+
+if "%RUN_ISOLATED%"=="1" (
+    if exist "%ISOLATED_E2E_DIR%\playwright.config.ts" (
+        echo.
+        echo [5/5] Running isolated POM ^& API suite ^(tests\e2e %ISOLATED_PROJECT%^)...
+        echo =====================================================================
+        pushd "%ISOLATED_E2E_DIR%"
+        if "%ISOLATED_PROJECT%"=="" (
+            call npx.cmd playwright test --project=security --project=features --project=mobile-compat --project=web-crm --project=web-admin --project=full-coverage %HEADED_FLAG%
+        ) else (
+            call npx.cmd playwright test %ISOLATED_PROJECT% %HEADED_FLAG%
+        )
+        if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+        popd
+    )
+)
+
+where maestro >nul 2>&1
+if "%ERRORLEVEL%"=="0" (
+    if "%RUN_ISOLATED%"=="1" (
+        powershell -NoProfile -Command "$devs = (& adb devices 2>$null | Select-String '\tdevice$'); if ($devs) { exit 0 } else { exit 1 }" >nul 2>&1
+        if not "!ERRORLEVEL!"=="0" (
+            set "ANDROID_EMULATOR_EXE="
+            if exist "%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe" set "ANDROID_EMULATOR_EXE=%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe"
+            if "!ANDROID_EMULATOR_EXE!"=="" if defined ANDROID_HOME if exist "%ANDROID_HOME%\emulator\emulator.exe" set "ANDROID_EMULATOR_EXE=%ANDROID_HOME%\emulator\emulator.exe"
+            if "!ANDROID_EMULATOR_EXE!"=="" (
+                for /f "delims=" %%E in ('where emulator 2^>nul') do if "!ANDROID_EMULATOR_EXE!"=="" set "ANDROID_EMULATOR_EXE=%%E"
+            )
+            if not "!ANDROID_EMULATOR_EXE!"=="" (
+                set "TARGET_AVD=%E2E_AVD_NAME%"
+                if "!TARGET_AVD!"=="" (
+                    for /f "usebackq delims=" %%A in (`"!ANDROID_EMULATOR_EXE!" -list-avds 2^>nul`) do (
+                        if "!TARGET_AVD!"=="" set "TARGET_AVD=%%A"
+                    )
+                )
+                if not "!TARGET_AVD!"=="" (
+                    echo.
+                    echo [INFO] Starting Android Emulator AVD "!TARGET_AVD!" ^(timeout: 300s^)...
+                    start "" /b "!ANDROID_EMULATOR_EXE!" -avd "!TARGET_AVD!" -no-boot-anim -gpu auto > "%ROOT_DIR%logs\e2e_android_emulator.log" 2>&1
+                    powershell -NoProfile -Command "$timeoutSec = 300; $start = Get-Date; $deadline = $start.AddSeconds($timeoutSec); $lastPhase = ''; $lastReport = $start.AddSeconds(-10); while ((Get-Date) -lt $deadline) { $elapsed = [int]((Get-Date) - $start).TotalSeconds; $devLine = (& adb devices 2>$null | Select-String '^emulator-\d+\s+(\S+)' | Select-Object -First 1); $state = if ($devLine) { $devLine.Matches[0].Groups[1].Value } else { 'not_detected' }; $boot = ''; if ($state -eq 'device') { $boot = (& adb shell getprop sys.boot_completed 2>$null | Out-String).Trim() }; if ($boot -eq '1') { Write-Host ('   -> [' + $elapsed + 's/' + $timeoutSec + 's] Android Emulator booted and ready.'); exit 0 }; $phase = if ($state -eq 'not_detected') { 'Waiting for emulator process to register with ADB' } elseif ($state -eq 'offline') { 'Emulator detected (offline); booting Android kernel' } elseif ($state -eq 'device') { 'ADB online; waiting for Android sys.boot_completed' } else { 'Emulator state: ' + $state }; if ($phase -ne $lastPhase -or ((Get-Date) - $lastReport).TotalSeconds -ge 10) { Write-Host ('   -> [' + $elapsed + 's/' + $timeoutSec + 's] ' + $phase + '...'); $lastPhase = $phase; $lastReport = Get-Date }; Start-Sleep -Seconds 2 }; Write-Host ('   -> [WARN] Timed out after ' + $timeoutSec + 's waiting for Android Emulator boot (check logs\e2e_android_emulator.log).'); exit 1"
+                ) else (
+                    echo [INFO] No Android AVD found in "!ANDROID_EMULATOR_EXE!" -list-avds. Create one in Android Studio Device Manager.
+                )
+            ) else (
+                echo [INFO] Android Emulator binary not found; skipping auto-launch.
+            )
+        )
+        powershell -NoProfile -Command "$devs = (& adb devices 2>$null | Select-String '\tdevice$'); if ($devs) { exit 0 } else { exit 1 }" >nul 2>&1
+        if "!ERRORLEVEL!"=="0" (
+            adb reverse tcp:5002 tcp:5002 >nul 2>&1
+            echo.
+            echo [5/5] Building ^& installing Android APK ^(com.smartnivas.app^) on emulator...
+            set "APK_READY=0"
+            if not defined ANDROID_HOME if exist "%LOCALAPPDATA%\Android\Sdk" set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
+            if not defined ANDROID_SDK_ROOT if defined ANDROID_HOME set "ANDROID_SDK_ROOT=!ANDROID_HOME!"
+            if not exist "%ROOT_DIR%mobile_application\android\local.properties" if defined ANDROID_HOME (
+                powershell -NoProfile -Command "$p = '!ANDROID_HOME!'.Replace('\','\\'); Set-Content -Path '%ROOT_DIR%mobile_application\android\local.properties' -Value ('sdk.dir=' + $p) -Encoding ASCII"
+            )
+            pushd "%ROOT_DIR%mobile_application\android"
+            set "EXPO_PUBLIC_API_URL=http://10.0.2.2:5002"
+            set "GRADLE_NDK_ARG="
+            if defined ANDROID_HOME if not exist "!ANDROID_HOME!\ndk\27.1.12297006\source.properties" if exist "!ANDROID_HOME!\ndk\27.0.12077973\source.properties" set "GRADLE_NDK_ARG=-PndkVersionOverride=27.0.12077973"
+            call gradlew.bat assembleRelease !GRADLE_NDK_ARG!
+            if "!ERRORLEVEL!"=="0" (
+                if exist "app\build\outputs\apk\release\app-release.apk" (
+                    call adb install -r "app\build\outputs\apk\release\app-release.apk"
+                    if "!ERRORLEVEL!"=="0" (
+                        set "APK_READY=1"
+                    ) else (
+                        set "TEST_EXIT=!ERRORLEVEL!"
+                    )
+                ) else (
+                    echo [WARN] app-release.apk not found after Gradle build.
+                    set "TEST_EXIT=1"
+                )
+            ) else (
+                echo [FAIL] Android APK build failed.
+                set "TEST_EXIT=1"
+            )
+            popd
+            if "!APK_READY!"=="1" (
+                if exist "%ISOLATED_E2E_DIR%\mobile\test_gate_push_adb.ps1" (
+                    echo [INFO] Granting Android notification ^& Full-Screen Intent permissions on emulator...
+                    powershell -NoProfile -ExecutionPolicy Bypass -File "%ISOLATED_E2E_DIR%\mobile\test_gate_push_adb.ps1" -Mode Setup
+                )
+                for /f "usebackq delims=" %%L in (`python -c "import json, os; p=r'%E2E_DIR%\.auth\run-state.json'; d=json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}; print(f'E2E_SOCIETY_CODE={os.environ.get(\"E2E_SOCIETY_CODE\") or d.get(\"societyCode\",\"\")}'); print(f'E2E_GUARD_PASSCODE={os.environ.get(\"E2E_GUARD_PASSCODE\") or d.get(\"guardPasscode\",\"\")}'); print(f'E2E_RESIDENT_PHONE={os.environ.get(\"E2E_RESIDENT_PHONE\") or d.get(\"residentPhone\",\"\")}'); print(f'E2E_RESIDENT_PASSWORD={os.environ.get(\"E2E_RESIDENT_PASSWORD\") or d.get(\"residentPassword\",\"\")}'); print(f'E2E_FLAT_ID={os.environ.get(\"E2E_FLAT_ID\") or d.get(\"flatId\",\"\")}')" 2^>nul`) do set "%%L"
+                echo.
+                echo [5/5] Running Maestro mobile flows ^(tests\e2e\mobile\flows^)...
+                call maestro test --format HTML-DETAILED --output "%REPORT_DIR%\maestro-report.html" --test-output-dir "%REPORT_DIR%\maestro-artifacts" "%ISOLATED_E2E_DIR%\mobile\flows"
+                if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+            ) else (
+                echo [FAIL] Skipping Maestro flows because com.smartnivas.app APK build/install failed.
+            )
+        ) else (
+            echo [INFO] No Android emulator/device connected; skipping native Maestro flows ^(Expo Web already tested via Playwright^).
+        )
+    )
+) else (
+    echo [INFO] Maestro CLI not found on PATH; skipping native mobile YAML flows.
+)
+
+echo.
+if not "%TEST_EXIT%"=="0" (
+    echo [FAIL] Some E2E tests failed ^(exit code %TEST_EXIT%^).
+) else (
+    echo [PASS] All selected E2E tests passed!
+)
+
+echo.
+echo ---------------------------------------------------------------------
+echo  Generated Test Reports:
+if "%RUN_PYTEST%"=="1" if exist "%REPORT_DIR%\pytest-gate-push.xml" echo    Pytest JUnit XML:      %REPORT_DIR%\pytest-gate-push.xml
+if "%RUN_PRIMARY%"=="1" if exist "%E2E_DIR%\playwright-report\index.html" echo    Playwright (Primary):  %E2E_DIR%\playwright-report\index.html
+if "%RUN_ISOLATED%"=="1" if exist "%ISOLATED_E2E_DIR%\playwright-report\index.html" echo    Playwright (Isolated): %ISOLATED_E2E_DIR%\playwright-report\index.html
+if exist "%REPORT_DIR%\maestro-report.html" echo    Maestro Mobile HTML:   %REPORT_DIR%\maestro-report.html
+echo ---------------------------------------------------------------------
+
+if "%CI_MODE%"=="0" (
+    set "DEFAULT_RPT=N"
+    if not "%TEST_EXIT%"=="0" set "DEFAULT_RPT=Y"
+    set "SHOW_RPT="
+    set /p SHOW_RPT="Open generated HTML reports? (Y/N) [!DEFAULT_RPT!]: "
+    if "!SHOW_RPT!"=="" set "SHOW_RPT=!DEFAULT_RPT!"
+    if /i "!SHOW_RPT!"=="Y" (
+        if "%RUN_PRIMARY%"=="1" if exist "%E2E_DIR%\playwright-report\index.html" start "" "%E2E_DIR%\playwright-report\index.html"
+        if "%RUN_ISOLATED%"=="1" if exist "%ISOLATED_E2E_DIR%\playwright-report\index.html" start "" "%ISOLATED_E2E_DIR%\playwright-report\index.html"
+        if exist "%REPORT_DIR%\maestro-report.html" start "" "%REPORT_DIR%\maestro-report.html"
+    )
+)
+
+echo.
+echo ---------------------------------------------------------------------
+echo  Inspect live UI on E2E server:
+echo    CRM:           http://127.0.0.1:5002/CRM/login
+echo    Society Admin: http://127.0.0.1:5002/Society/Admin/login
+echo    Mobile Web:    http://localhost:8081
+echo ---------------------------------------------------------------------
+if "%CI_MODE%"=="0" (
+    set "KEEP_CHOICE="
+    set /p KEEP_CHOICE="Keep E2E test data in smart_nivas_e2e to inspect in UI, or remove it now? [K/r, default K]: "
+    if /i "!KEEP_CHOICE!"=="r" (
+        python "%E2E_DIR%\scripts\sync_test_db.py" --cleanup
+    ) else (
+        echo [INFO] E2E test data kept in local smart_nivas_e2e for UI inspection.
+    )
+    pause
+) else (
+    echo [INFO] CI mode: E2E test data kept in local smart_nivas_e2e.
+)
+exit /b %TEST_EXIT%
+
+:error
+echo.
+echo [ERROR] E2E setup failed. Check output above.
+if "%CI_MODE%"=="0" pause
+exit /b 1

@@ -100,7 +100,8 @@ export function AmenitiesAndVehiclesManagementPage() {
   const handleUpdateVehicleRfid = async (submitEvent) => {
     submitEvent.preventDefault();
     if (!editingVehicle) return;
-    const res = await fetch(`/api/admin/vehicles/${editingVehicle.vehicle_id}/rfid-status`, {
+    const targetVehicleId = editingVehicle.id ?? editingVehicle.vehicle_id;
+    const res = await fetch(`/api/admin/vehicles/${targetVehicleId}/rfid-status`, {
       method: "PATCH",
       headers: getAuthHeaders(),
       body: JSON.stringify({
@@ -229,33 +230,40 @@ export function AmenitiesAndVehiclesManagementPage() {
                     <td colSpan="6" className="py-8 text-center text-[#94A3B8]">No amenity bookings recorded yet.</td>
                   </tr>
                 ) : (
-                  bookingsList.map((booking) => (
-                    <tr key={booking.booking_id} className="hover:bg-[#F8FAFC]">
+                  bookingsList.map((booking) => {
+                    const bookingId = booking.id ?? booking.booking_id;
+                    const bookingStatus = booking.status ?? booking.booking_status;
+                    const bookingDate = booking.date_iso ?? booking.booking_date;
+                    const bookingSlot = booking.slot ?? booking.time_slot;
+                    const bookingFee = booking.rental_fee ?? booking.rental_fee_inr ?? 0;
+                    const bookedBy = booking.booked_by_name ?? booking.resident_name ?? "Resident";
+                    return (
+                    <tr key={bookingId} className="hover:bg-[#F8FAFC]">
                       <td className="px-4 py-3 font-semibold text-[#0F172A]">{booking.amenity_name}</td>
                       <td className="px-4 py-3">
-                        {booking.wing_name}-{booking.flat_number} · {booking.resident_name}
+                        {booking.wing_name ? `${booking.wing_name}-` : ""}{booking.flat_number} · {bookedBy}
                       </td>
-                      <td className="px-4 py-3 font-mono">{String(booking.booking_date).slice(0, 10)} · {booking.time_slot}</td>
-                      <td className="px-4 py-3">₹{Number(booking.rental_fee_inr || 0).toLocaleString("en-IN")}</td>
+                      <td className="px-4 py-3 font-mono">{String(bookingDate || "").slice(0, 10)} · {bookingSlot}</td>
+                      <td className="px-4 py-3">₹{Number(bookingFee).toLocaleString("en-IN")}</td>
                       <td className="px-4 py-3">
                         <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                          {booking.booking_status}
+                          {bookingStatus}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right space-x-2">
-                        {booking.booking_status !== "CONFIRMED" && (
+                        {bookingStatus !== "CONFIRMED" && (
                           <button
                             type="button"
-                            onClick={() => handleBookingStatusUpdate(booking.booking_id, "CONFIRMED")}
+                            onClick={() => handleBookingStatusUpdate(bookingId, "CONFIRMED")}
                             className="inline-flex items-center gap-1 text-emerald-700 hover:underline font-semibold"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" /> Confirm
                           </button>
                         )}
-                        {booking.booking_status !== "CANCELLED" && (
+                        {bookingStatus !== "CANCELLED" && (
                           <button
                             type="button"
-                            onClick={() => handleBookingStatusUpdate(booking.booking_id, "CANCELLED")}
+                            onClick={() => handleBookingStatusUpdate(bookingId, "CANCELLED")}
                             className="inline-flex items-center gap-1 text-rose-600 hover:underline font-semibold"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Cancel
@@ -263,7 +271,8 @@ export function AmenitiesAndVehiclesManagementPage() {
                         )}
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -290,11 +299,14 @@ export function AmenitiesAndVehiclesManagementPage() {
                   <td colSpan="6" className="py-8 text-center text-[#94A3B8]">No vehicles registered yet.</td>
                 </tr>
               ) : (
-                vehiclesList.map((veh) => (
-                  <tr key={veh.vehicle_id} className="hover:bg-[#F8FAFC]">
+                vehiclesList.map((veh) => {
+                  const vehicleId = veh.id ?? veh.vehicle_id;
+                  const ownerName = veh.owner_name ?? veh.resident_name ?? "Resident";
+                  return (
+                  <tr key={vehicleId} className="hover:bg-[#F8FAFC]">
                     <td className="px-4 py-3 font-mono font-bold text-[#0F172A]">{veh.plate_number}</td>
                     <td className="px-4 py-3">{veh.vehicle_type} · {veh.make_model}</td>
-                    <td className="px-4 py-3">{veh.wing_name}-{veh.flat_number} · {veh.resident_name}</td>
+                    <td className="px-4 py-3">{veh.wing_name ? `${veh.wing_name}-` : ""}{veh.flat_number} · {ownerName}</td>
                     <td className="px-4 py-3 font-mono">{veh.assigned_bay}</td>
                     <td className="px-4 py-3">
                       <span
@@ -317,14 +329,15 @@ export function AmenitiesAndVehiclesManagementPage() {
                           setRfidStatusInput(veh.rfid_status || "ISSUED");
                           setAssignedBayInput(veh.assigned_bay || "");
                         }}
-                        data-testid={`manage-rfid-${veh.vehicle_id}`}
+                        data-testid={`manage-rfid-${vehicleId}`}
                         className="inline-flex items-center gap-1 text-blue-600 font-semibold hover:underline"
                       >
                         <Tag className="w-3.5 h-3.5" /> Update RFID
                       </button>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

@@ -60,6 +60,15 @@ def create_security_guard_gate_blueprint(
         photo_url = data.get("visitor_photo_url")
         gate_id = data.get("entry_gate_id")
 
+        if photo_url:
+            entitlements = getattr(flask_global_context, "society_entitlements", None) or {}
+            if not entitlements.get("enable_visitor_photo", False):
+                return jsonify({
+                    "success": False,
+                    "error_code": "FEATURE_DISABLED_BY_PLAN",
+                    "message": "Visitor photo capture is disabled for your society's subscription plan.",
+                }), 403
+
         success, msg, log = service.register_walkin_visitor(
             society_id=user.society_id,
             guard_user_id=user.user_id,

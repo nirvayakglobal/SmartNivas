@@ -71,7 +71,7 @@ export default defineConfig({
     },
     {
       name: "features",
-      testMatch: /.*(features-completion|admin-advertisements|mobile-web-member-and-guard).*\.spec\.ts/,
+      testMatch: /.*(features-completion|mobile-web-member-and-guard).*\.spec\.ts/,
       use: {
         ...devices["Pixel 7"],
         baseURL: MOBILE_WEB_BASE_URL,
@@ -82,6 +82,14 @@ export default defineConfig({
       testMatch: /.*mobile-os-and-viewport-compat.*\.spec\.ts/,
       use: {
         baseURL: MOBILE_WEB_BASE_URL,
+      },
+    },
+    {
+      name: "full-coverage",
+      testMatch: /.*full-coverage-and-responsiveness.*\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: WEB_BASE_URL,
       },
     },
   ],

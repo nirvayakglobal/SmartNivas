@@ -1,14 +1,15 @@
 @echo off
 title Smart Nivas - Publish Production Package
 
-set "PUBLISH_DIR=%~dp0Publish"
+for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI"
+set "PUBLISH_DIR=%ROOT_DIR%\Publish"
 
 echo =====================================================================
 echo  SMART NIVAS - PUBLISH TO %PUBLISH_DIR%
 echo =====================================================================
 echo.
 
-cd /d "%~dp0"
+cd /d "%ROOT_DIR%"
 
 echo [1/4] Building Frontend (web_application)...
 cd web_application

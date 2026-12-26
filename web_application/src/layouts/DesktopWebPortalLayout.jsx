@@ -63,8 +63,9 @@ export function DesktopWebPortalLayout({
       (Boolean(parsedUserProfile?.is_admin_role) ||
         (parsedUserProfile?.web_permissions || []).length > 0));
   const isFullSocietyAdmin =
-    parsedUserProfile?.user_role === "SOCIETY_ADMIN" ||
-    Boolean(parsedUserProfile?.is_admin_role);
+    Boolean(parsedUserProfile?.is_admin_role) ||
+    (parsedUserProfile?.user_role === "SOCIETY_ADMIN" &&
+      parsedUserProfile?.web_permissions === undefined);
   const permittedWebKeys = parsedUserProfile?.web_permissions || [];
 
   const visibleNavigationItems = useMemo(() => {
@@ -149,7 +150,7 @@ export function DesktopWebPortalLayout({
             type="button"
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
             title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-            className="inline-flex p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-slate-100 border border-slate-200/80 transition-colors shrink-0 cursor-pointer"
+            className="hidden md:inline-flex p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-slate-100 border border-slate-200/80 transition-colors shrink-0 cursor-pointer"
           >
             {isSidebarCollapsed ? (
               <PanelLeftOpen className="w-4 h-4" />

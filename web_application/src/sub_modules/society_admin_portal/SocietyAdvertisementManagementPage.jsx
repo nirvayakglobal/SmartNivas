@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Plus,
   Search,
@@ -78,6 +78,8 @@ export function SocietyAdvertisementManagementPage() {
   const [adFormState, setAdFormState] = useState(INITIAL_AD_FORM_STATE);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formErrorMessage, setFormErrorMessage] = useState("");
+  const latestFetchIdRef = useRef(0);
+  const activeFetchControllerRef = useRef(null);
 
   const authToken = localStorage.getItem("smart_nivas_auth_token");
 
@@ -87,6 +89,13 @@ export function SocietyAdvertisementManagementPage() {
   };
 
   const fetchAdvertisements = useCallback(async () => {
+    const fetchId = ++latestFetchIdRef.current;
+    if (activeFetchControllerRef.current) {
+      activeFetchControllerRef.current.abort();
+    }
+    const abortController = new AbortController();
+    activeFetchControllerRef.current = abortController;
+
     setIsLoading(true);
     setErrorMessage("");
     try {
@@ -96,8 +105,10 @@ export function SocietyAdvertisementManagementPage() {
 
       const httpResponse = await fetch(`/api/admin/ads?${queryParams.toString()}`, {
         headers: { Authorization: `Bearer ${authToken}` },
+        signal: abortController.signal,
       });
       const responsePayload = await httpResponse.json();
+      if (fetchId !== latestFetchIdRef.current) return;
       if (responsePayload.success) {
         setAdvertisementsList(responsePayload.data?.advertisements || []);
         setRevenueSummary(responsePayload.data?.summary || {});
@@ -107,14 +118,27 @@ export function SocietyAdvertisementManagementPage() {
         );
       }
     } catch (networkError) {
+      if (
+        networkError?.name === "AbortError" ||
+        fetchId !== latestFetchIdRef.current
+      ) {
+        return;
+      }
       setErrorMessage("Network error while fetching advertisements.");
     } finally {
-      setIsLoading(false);
+      if (fetchId === latestFetchIdRef.current) {
+        setIsLoading(false);
+      }
     }
   }, [authToken, statusFilter, searchQuery]);
 
   useEffect(() => {
     fetchAdvertisements();
+    return () => {
+      if (activeFetchControllerRef.current) {
+        activeFetchControllerRef.current.abort();
+      }
+    };
   }, [fetchAdvertisements]);
 
   const openCreateModal = () => {

@@ -32,6 +32,28 @@ export function ExpenseVoucherFormModal({
   const [formValidationError, setFormValidationError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  React.useEffect(() => {
+    if (isOpen) {
+      setVoucherFormData({
+        voucher_date: new Date().toISOString().split("T")[0],
+        vendor_id: "",
+        expense_head_id: "",
+        amc_id: "",
+        gross_amount_inr: "",
+        tds_percentage: 0,
+        payment_mode: "BANK_TRANSFER",
+        payment_reference_number: "",
+        payment_date: new Date().toISOString().split("T")[0],
+        invoice_bill_number: "",
+        invoice_attachment_url: "",
+        invoice_attachment_filename: "",
+        payment_status: "PAID",
+        remarks: "",
+      });
+      setFormValidationError("");
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   // Handle Vendor Selection and Auto-populate TDS
@@ -285,7 +307,7 @@ export function ExpenseVoucherFormModal({
                 >
                   <option value="0">0% (No TDS)</option>
                   {tdsConfigurations.map((tdsRuleItem) => (
-                    <option key={tdsRuleItem.tds_config_id} value={tdsRuleItem.tds_percentage}>
+                    <option key={tdsRuleItem.tds_config_id} value={parseFloat(tdsRuleItem.tds_percentage)}>
                       {tdsRuleItem.tds_percentage}% ({tdsRuleItem.section_code} - {tdsRuleItem.vendor_type})
                     </option>
                   ))}

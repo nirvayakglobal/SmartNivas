@@ -230,8 +230,14 @@ export function CentralWingAndFlatProvisionerPage() {
                 .filter((wingRow) => (wingRow.wing_name || "").trim().length > 0)
                 .map((wingRow) => ({
                   wing_name: wingRow.wing_name.trim().toUpperCase(),
-                  start_floor_number: Number(wingRow.start_floor_number) || 1,
-                  end_floor_number: Number(wingRow.end_floor_number) || 1,
+                  start_floor_number:
+                    wingRow.start_floor_number === "" || wingRow.start_floor_number === undefined
+                      ? 1
+                      : Number(wingRow.start_floor_number),
+                  end_floor_number:
+                    wingRow.end_floor_number === "" || wingRow.end_floor_number === undefined
+                      ? 1
+                      : Number(wingRow.end_floor_number),
                   flats_per_floor_count: Number(wingRow.flats_per_floor_count) || 1,
                   floor_flats_map: wingRow.floor_flats_map || {},
                 })),

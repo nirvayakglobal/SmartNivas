@@ -87,14 +87,13 @@ class GateSecurityOperationsService:
         if category_clean not in valid_categories:
             return False, f"Category must be one of: {', '.join(valid_categories)}", None
 
-        stored_photo_url = save_data_url_or_keep_url(
-            value=visitor_photo_url,
-            society_id=society_id,
-            category="visitors",
-            filename_prefix="visitor",
-        )
-
         try:
+            stored_photo_url = save_data_url_or_keep_url(
+                value=visitor_photo_url,
+                society_id=society_id,
+                category="visitors",
+                filename_prefix="visitor",
+            )
             visit_log_id = self.gate_repository.create_walkin_visit_log(
                 society_id=society_id,
                 flat_id=flat_id,
@@ -226,6 +225,18 @@ class GateSecurityOperationsService:
             flat_label: str = (
                 f"{wing_name}-{flat_number}" if wing_name else str(flat_number)
             )
+            visitor_phone_number: str = (
+                (visit_log_record or {}).get("visitor_phone_number") or ""
+            )
+            visitor_photo_url: str = (
+                (visit_log_record or {}).get("visitor_photo_url") or ""
+            )
+            company_brand_name: str = (
+                (visit_log_record or {}).get("company_brand_name") or ""
+            )
+            vehicle_registration_number: str = (
+                (visit_log_record or {}).get("vehicle_registration_number") or ""
+            )
 
             self.fcm_notification_service.send_push_to_tokens(
                 device_tokens=resident_device_tokens,
@@ -238,9 +249,17 @@ class GateSecurityOperationsService:
                     "event_type": "WALKIN_APPROVAL_REQUEST",
                     "visit_log_id": str(visit_log_id),
                     "flat_id": str(flat_id),
+                    "flat_label": flat_label,
                     "visitor_full_name": visitor_full_name,
                     "visitor_category": visitor_category,
+                    "visitor_phone_number": visitor_phone_number,
+                    "visitor_photo_url": visitor_photo_url,
+                    "company_brand_name": company_brand_name,
+                    "vehicle_registration_number": vehicle_registration_number,
                 },
+                android_channel_id="visitor_gate_ring",
+                data_only=True,
+                ttl_seconds=60,
             )
         except Exception as notification_error:
             logger.warning(

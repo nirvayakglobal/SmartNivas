@@ -399,13 +399,26 @@ class NiravayakClientOnboardingService:
                     if count_val not in (None, ""):
                         parsed_floor_map[int(floor_key)] = int(count_val)
 
+            raw_start_floor = wing_item.get("start_floor_number")
+            parsed_start_floor: int = (
+                int(raw_start_floor) if raw_start_floor not in (None, "") else 1
+            )
+            raw_flats_per_floor = wing_item.get("flats_per_floor_count")
+            parsed_flats_per_floor: int = (
+                int(raw_flats_per_floor) if raw_flats_per_floor not in (None, "") else 4
+            )
+            raw_start_seq = wing_item.get("starting_sequence_number")
+            parsed_start_seq: int = (
+                int(raw_start_seq)
+                if raw_start_seq not in (None, "")
+                else starting_sequence_number
+            )
+
             flat_specs = self._generate_flat_specs_for_wing(
                 wing_name=raw_wing_name,
-                start_floor_number=int(wing_item.get("start_floor_number", 1) or 1),
+                start_floor_number=parsed_start_floor,
                 end_floor_number=parsed_end_floor,
-                flats_per_floor_count=int(
-                    wing_item.get("flats_per_floor_count", 4) or 4
-                ),
+                flats_per_floor_count=parsed_flats_per_floor,
                 numbering_format=str(
                     wing_item.get("numbering_format") or numbering_format
                 ),
@@ -413,10 +426,7 @@ class NiravayakClientOnboardingService:
                     wing_item.get("include_wing_prefix", include_wing_prefix)
                 ),
                 total_flats_override=parsed_total_flats,
-                starting_sequence_number=int(
-                    wing_item.get("starting_sequence_number", starting_sequence_number)
-                    or starting_sequence_number
-                ),
+                starting_sequence_number=parsed_start_seq,
                 floor_flats_map=parsed_floor_map,
             )
 

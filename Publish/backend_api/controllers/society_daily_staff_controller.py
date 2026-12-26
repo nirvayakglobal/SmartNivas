@@ -155,17 +155,18 @@ def create_society_daily_staff_blueprint(
         society_id = user_context.society_id
         payload = request.get_json() or {}
         if user_context.user_role == "RESIDENT":
+            if not user_context.flat_id:
+                return jsonify({"success": False, "message": "No flat associated with user."}), 400
             payload["status"] = "Pending_KYC"
             payload["is_id_proof_verified"] = False
-            if not payload.get("assigned_flats") and (payload.get("flat_number") or user_context.flat_id):
-                payload["assigned_flats"] = [
-                    {
-                        "flat_id": payload.get("flat_id") or user_context.flat_id,
-                        "flat_number": payload.get("flat_number") or str(user_context.flat_id),
-                        "resident_name": payload.get("resident_name") or user_context.full_name,
-                        "resident_phone": payload.get("resident_phone") or user_context.phone_number,
-                    }
-                ]
+            payload["assigned_flats"] = [
+                {
+                    "flat_id": user_context.flat_id,
+                    "flat_number": str(payload.get("flat_number") or user_context.flat_id),
+                    "resident_name": user_context.full_name,
+                    "resident_phone": user_context.phone_number,
+                }
+            ]
         try:
             new_staff = staff_service.register_staff_member(society_id, payload)
             return (

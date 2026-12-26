@@ -397,10 +397,14 @@ export function DesktopApplicationRouter() {
               <Route
                 path="notices"
                 element={
-                  <PermittedSocietyRoute
-                    permissionKey="notices"
-                    element={<SocietyDigitalNoticeBoardPage />}
-                  />
+                  isNoticeBoardEnabledForSociety ? (
+                    <PermittedSocietyRoute
+                      permissionKey="notices"
+                      element={<SocietyDigitalNoticeBoardPage />}
+                    />
+                  ) : (
+                    <Navigate to="/Society/Admin/dashboard" replace />
+                  )
                 }
               />
               <Route

@@ -7,6 +7,10 @@ env:
 - assertVisible:
     text: ".*SOCIETY PARTNERS & OFFERS.*"
     optional: true
+- tapOn:
+    text: ".*Useful.*"
+    index: 0
+    optional: true
 - runFlow:
     file: ../subflows/navigate_member_tab.yaml
     env:
@@ -18,3 +22,9 @@ env:
 - inputText: "Submitted via Maestro flow without hardcoded sleeps."
 - tapOn: "Submit Ticket"
 - assertVisible: "Maestro Automated Helpdesk Ticket"
+- tapOn:
+    text: "Maestro Automated Helpdesk Ticket"
+    optional: true
+- tapOn:
+    text: ".*Add.*Note.*|.*Comment.*"
+    optional: true

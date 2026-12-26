@@ -62,6 +62,8 @@ def create_society_accounts_payable_blueprint() -> Blueprint:
                 description=description
             )
             return jsonify(result_dictionary), 201
+        except ValueError as validation_error:
+            return jsonify({"success": False, "error_message": str(validation_error)}), 400
         except Exception as server_error:
             return jsonify({"success": False, "error_message": str(server_error)}), 500
 
@@ -131,6 +133,8 @@ def create_society_accounts_payable_blueprint() -> Blueprint:
                 threshold_limit_inr=threshold_limit_inr
             )
             return jsonify(result_dictionary), 201
+        except ValueError as validation_error:
+            return jsonify({"success": False, "error_message": str(validation_error)}), 400
         except Exception as server_error:
             return jsonify({"success": False, "error_message": str(server_error)}), 500
 
@@ -210,6 +214,8 @@ def create_society_accounts_payable_blueprint() -> Blueprint:
                 service_description=request_payload.get("service_description")
             )
             return jsonify(result_dictionary), 201
+        except ValueError as validation_error:
+            return jsonify({"success": False, "error_message": str(validation_error)}), 400
         except Exception as server_error:
             return jsonify({"success": False, "error_message": str(server_error)}), 500
 
@@ -292,6 +298,8 @@ def create_society_accounts_payable_blueprint() -> Blueprint:
                 notes=request_payload.get("notes")
             )
             return jsonify(result_dictionary), 201
+        except ValueError as validation_error:
+            return jsonify({"success": False, "error_message": str(validation_error)}), 400
         except Exception as server_error:
             return jsonify({"success": False, "error_message": str(server_error)}), 500
 
@@ -390,6 +398,8 @@ def create_society_accounts_payable_blueprint() -> Blueprint:
                 recorded_by_user_id=user_context.user_id
             )
             return jsonify(result_dictionary), 201
+        except ValueError as validation_error:
+            return jsonify({"success": False, "error_message": str(validation_error)}), 400
         except Exception as server_error:
             return jsonify({"success": False, "error_message": str(server_error)}), 500
 

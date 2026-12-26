@@ -28,6 +28,10 @@ import {
 } from "../../services/apiClient";
 import { COLORS } from "../../theme/enterpriseTheme";
 import { ToastBanner } from "../../components/member";
+import {
+  subscribeToGateDecisionSync,
+  dismissGateNotification,
+} from "../../services/gateNotificationHandler";
 import { useOptimisticMutation } from "../../hooks/useOptimisticMutation";
 import {
   getTenantItem,
@@ -871,6 +875,12 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
           if (r.ok && r.data?.data) setCommitteeNotices(r.data.data);
         })
       );
+    } else {
+      requestTasks.push(
+        mobileApiRequest("/api/member/notices").then((r) => {
+          if (r.ok && r.data?.data) setCommitteeNotices(r.data.data);
+        })
+      );
     }
     if (canAccessMobileFeature("maintenance_approvals")) {
       requestTasks.push(
@@ -913,10 +923,23 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
       body: JSON.stringify({ visit_log_id: visitLogId, decision }),
     });
     if (res.ok) {
+      await dismissGateNotification(visitLogId);
       setPendingVisitors((prev) => prev.filter((v) => v.visit_log_id !== visitLogId));
       fetchHistory();
     }
   };
+
+  useEffect(() => {
+    const unsubscribeDecisionSync = subscribeToGateDecisionSync((visitLogId) => {
+      setPendingVisitors((prev) =>
+        prev.filter((v) => Number(v.visit_log_id) !== Number(visitLogId))
+      );
+      fetchHistory();
+    });
+    return () => {
+      unsubscribeDecisionSync?.();
+    };
+  }, [fetchHistory]);
 
   const handleCreatePreApproval = async () => {
     if (!guestName.trim()) {

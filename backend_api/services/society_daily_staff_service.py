@@ -214,19 +214,53 @@ class SocietyDailyStaffService:
 
     @staticmethod
     def _persist_staff_documents(society_id: str, payload: Dict[str, Any]) -> None:
+        import json as json_module
         field_prefix_map = {
             "photo_url": "staff_photo",
             "id_proof_document_url": "staff_id",
             "police_verification_doc_url": "staff_police",
         }
         for field_name, prefix in field_prefix_map.items():
-            if field_name in payload and payload[field_name]:
-                payload[field_name] = save_data_url_or_keep_url(
-                    value=payload[field_name],
-                    society_id=society_id,
-                    category="staff",
-                    filename_prefix=prefix,
-                )
+            raw_value = payload.get(field_name)
+            if not raw_value:
+                continue
+            if isinstance(raw_value, str) and raw_value.lstrip().startswith("["):
+                try:
+                    parsed_items = json_module.loads(raw_value)
+                except ValueError:
+                    parsed_items = None
+                if isinstance(parsed_items, list):
+                    persisted_items = [
+                        save_data_url_or_keep_url(
+                            value=item_value,
+                            society_id=society_id,
+                            category="staff",
+                            filename_prefix=prefix,
+                        )
+                        for item_value in parsed_items
+                        if item_value
+                    ]
+                    payload[field_name] = json_module.dumps(persisted_items)
+                    continue
+            elif isinstance(raw_value, list):
+                persisted_items = [
+                    save_data_url_or_keep_url(
+                        value=item_value,
+                        society_id=society_id,
+                        category="staff",
+                        filename_prefix=prefix,
+                    )
+                    for item_value in raw_value
+                    if item_value
+                ]
+                payload[field_name] = json_module.dumps(persisted_items)
+                continue
+            payload[field_name] = save_data_url_or_keep_url(
+                value=raw_value,
+                society_id=society_id,
+                category="staff",
+                filename_prefix=prefix,
+            )
 
     def _assert_kyc_compliance(self, config: Dict[str, Any], is_id_verified: bool, police_status: str):
         if config["enforce_mandatory_id_proof"] and not is_id_verified:

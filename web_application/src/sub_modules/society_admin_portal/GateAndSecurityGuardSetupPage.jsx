@@ -1167,7 +1167,7 @@ export function GateAndSecurityGuardSetupPage() {
                   No active guards found for this society.
                 </div>
               ) : (
-                <div className="border border-[#E2E8F0] rounded-xl overflow-hidden">
+                <div className="border border-[#E2E8F0] rounded-xl overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-[#F7F9FB] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase">
@@ -1318,6 +1318,11 @@ export function GateAndSecurityGuardSetupPage() {
             </div>
 
             <form onSubmit={handleUpdateGuardSubmit} className="p-5 space-y-4">
+              {guardErrorMessage && (
+                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                  {guardErrorMessage}
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Guard Full Name <span className="text-rose-500">*</span>

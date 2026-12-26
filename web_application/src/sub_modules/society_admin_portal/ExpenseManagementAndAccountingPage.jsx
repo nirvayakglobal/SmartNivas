@@ -724,7 +724,9 @@ export function ExpenseManagementAndAccountingPage() {
               </button>
             </div>
             <div className="p-6 max-h-[75vh] overflow-y-auto flex items-center justify-center bg-slate-100">
-              {selectedVoucherForAttachment.invoice_attachment_url.startsWith("data:application/pdf") ? (
+              {selectedVoucherForAttachment.invoice_attachment_url.startsWith("data:application/pdf") ||
+              selectedVoucherForAttachment.invoice_attachment_url.split("?")[0].toLowerCase().endsWith(".pdf") ||
+              selectedVoucherForAttachment.invoice_attachment_filename?.toLowerCase().endsWith(".pdf") ? (
                 <iframe
                   src={selectedVoucherForAttachment.invoice_attachment_url}
                   className="w-full h-[60vh] rounded-xl border border-slate-300"

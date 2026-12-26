@@ -7,7 +7,7 @@ echo  SMART NIVAS - MOBILE APP EXPO TESTING
 echo =====================================================================
 echo.
 
-set "ROOT_DIR=%~dp0"
+for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI\"
 cd /d "%ROOT_DIR%mobile_application"
 
 if not exist node_modules\expo-location (

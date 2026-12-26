@@ -22,8 +22,6 @@ export function BillingConfigurationModal({
   initialConfig,
   onConfigSaved,
 }) {
-  if (!isOpen) return null;
-
   const [activeTab, setActiveTab] = useState("CALCULATION"); // CALCULATION | CYCLE_PENALTY | BANK_UPI
   const [calcMode, setCalcMode] = useState(
     initialConfig?.calculation_mode || "TIERED_FLAT_TYPE"
@@ -150,6 +148,8 @@ export function BillingConfigurationModal({
 
   const [newCategoryName, setNewCategoryName] = useState("");
 
+  if (!isOpen) return null;
+
   const handleTierRateChange = (flatType, fieldName, rawValue) => {
     const parsedAmount = Math.max(0, parseFloat(rawValue) || 0);
     const occupancyPrefix = fieldName.startsWith("tenant_") ? "tenant" : "owner";
@@ -247,6 +247,9 @@ export function BillingConfigurationModal({
         account_number: accountNumber,
         ifsc_code: ifscCode,
         upi_vpa: upiVpa,
+        enable_gst: Boolean(initialConfig?.enable_gst ?? false),
+        gst_rate_percent: initialConfig?.gst_rate_percent ?? 18.0,
+        gst_exemption_limit_inr: initialConfig?.gst_exemption_limit_inr ?? 7500.0,
       };
 
       const res = await fetch("/api/admin/billing/configuration", {

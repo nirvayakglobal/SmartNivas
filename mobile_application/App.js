@@ -6,6 +6,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import RootAppNavigator from "./src/navigation/RootAppNavigator";
 import ForceUpdateModal from "./src/components/ForceUpdateModal";
+import GateApprovalRingModal from "./src/components/member/GateApprovalRingModal";
 import { COLORS } from "./src/theme/enterpriseTheme";
 import { checkMobileAppUpdateStatus } from "./src/services/appVersionService";
 import {
@@ -14,6 +15,11 @@ import {
   subscribeToFcmTokenRefresh,
   unregisterDeviceFromFcmPushNotifications,
 } from "./src/services/pushNotificationService";
+import {
+  checkInitialGateNotificationLaunch,
+  registerForegroundGateNotificationListeners,
+  subscribeToIncomingGateCall,
+} from "./src/services/gateNotificationHandler";
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -24,6 +30,7 @@ export default function App() {
   const [updateStatus, setUpdateStatus] = useState(null);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [optionalUpdateDismissed, setOptionalUpdateDismissed] = useState(false);
+  const [incomingGateCall, setIncomingGateCall] = useState(null);
 
   const runAppVersionCheck = async () => {
     setIsCheckingUpdate(true);
@@ -61,14 +68,31 @@ export default function App() {
     checkSavedUser();
     runAppVersionCheck();
 
+    const syncInitialGateCall = async () => {
+      const pendingCall = await checkInitialGateNotificationLaunch();
+      if (pendingCall) {
+        setIncomingGateCall(pendingCall);
+      }
+    };
+    syncInitialGateCall();
+
+    const unsubscribeGateCall = subscribeToIncomingGateCall((gatePayload) => {
+      setIncomingGateCall(gatePayload);
+    });
+    const unsubscribeForegroundNotifications =
+      registerForegroundGateNotificationListeners();
+
     const appStateSubscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
         runAppVersionCheck();
+        syncInitialGateCall();
       }
     });
 
     return () => {
       appStateSubscription?.remove();
+      unsubscribeGateCall?.();
+      unsubscribeForegroundNotifications?.();
     };
   }, []);
 
@@ -160,8 +184,10 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    if (currentUser?.user_role === "GUARD") {
+    try {
       await unregisterDeviceFromFcmPushNotifications();
+    } catch (unregisterError) {
+      console.warn("FCM unregister on logout skipped:", unregisterError);
     }
     await AsyncStorage.removeItem("smartnivas_mobile_token");
     await AsyncStorage.removeItem("smartnivas_mobile_user");
@@ -211,6 +237,11 @@ export default function App() {
           isChecking={isCheckingUpdate}
           onRetryCheck={runAppVersionCheck}
           onDismissOptional={() => setOptionalUpdateDismissed(true)}
+        />
+        <GateApprovalRingModal
+          visible={Boolean(incomingGateCall && currentUser && currentUser.user_role !== "GUARD")}
+          gateCallData={incomingGateCall}
+          onClose={() => setIncomingGateCall(null)}
         />
       </View>
     </SafeAreaProvider>

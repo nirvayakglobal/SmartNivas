@@ -388,15 +388,19 @@ class SocietyBillingService:
 
                 # 3. Post DEBIT to flat ledger entries
                 desc = f"Invoice {inv_number} for {billing_period_label} ({base_label})"
-                self._billing_repository.append_flat_ledger_entry(
+                self._billing_repository.insert_ledger_entry(
                     cur,
-                    society_id=society_id,
-                    flat_id=f["flat_id"],
-                    entry_type="INVOICE_GENERATED",
-                    reference_id=inv_number,
-                    description=desc,
-                    debit_amount=total_amount,
-                    credit_amount=0.00,
+                    {
+                        "society_id": society_id,
+                        "flat_id": f["flat_id"],
+                        "entry_date": today_date,
+                        "entry_type": "INVOICE_DEBIT",
+                        "reference_id": inv_number,
+                        "description": desc,
+                        "debit_amount_inr": total_amount,
+                        "credit_amount_inr": 0.00,
+                        "running_balance_inr": 0.00,
+                    },
                 )
 
                 invoices_created_count += 1

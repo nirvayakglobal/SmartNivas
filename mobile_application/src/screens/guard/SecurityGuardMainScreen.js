@@ -21,7 +21,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as Notifications from "expo-notifications";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
-import { mobileApiRequest } from "../../services/apiClient";
+import { mobileApiRequest, BASE_API_URL } from "../../services/apiClient";
 import {
   fetchGuardGeofenceConfig,
   startGuardGeofenceWatcher,
@@ -31,9 +31,14 @@ import { COLORS, SHADOWS } from "../../theme/enterpriseTheme";
 
 const GUARD_LANG_STORAGE_KEY = "smartnivas_guard_lang";
 
-export default function SecurityGuardMainScreen({ onLogout }) {
+export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
   const [guardLang, setGuardLang] = useState("en");
   const t = (key) => getGuardTranslation(guardLang, key);
+  const resolveMediaUrl = (rawUrl) => {
+    if (!rawUrl) return rawUrl;
+    return String(rawUrl).startsWith("/") ? `${BASE_API_URL}${rawUrl}` : rawUrl;
+  };
+  const [showPasscodeText, setShowPasscodeText] = useState(false);
   const [activeTab, setActiveTab] = useState("walkin"); // walkin | passcode | active | staff
   const [flats, setFlats] = useState([]);
   const [activeVisitors, setActiveVisitors] = useState([]);
@@ -841,7 +846,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                       activeOpacity={0.7}
                     >
                       {pv.visitor_photo_url ? (
-                        <Image source={{ uri: pv.visitor_photo_url }} style={styles.pastChipThumb} />
+                        <Image source={{ uri: resolveMediaUrl(pv.visitor_photo_url) }} style={styles.pastChipThumb} />
                       ) : (
                         <View style={styles.pastChipPlaceholder}>
                           <Ionicons name="person" size={12} color="#6366f1" />
@@ -980,22 +985,31 @@ export default function SecurityGuardMainScreen({ onLogout }) {
 
             <View style={styles.orDividerRow}>
               <View style={styles.orDividerLine} />
-              <Text style={styles.orDividerText}>OR ENTER 6-DIGIT PASSCODE</Text>
+              <Text style={styles.orDividerText}>{t("orEnterPasscode") || "OR ENTER 6-DIGIT PASSCODE"}</Text>
               <View style={styles.orDividerLine} />
             </View>
 
             <View style={styles.manualPinBox}>
-              <Text style={styles.manualPinLabel}>Enter Visitor PIN</Text>
-              <TextInput
-                style={styles.passcodeInput}
-                placeholder="• • • • • •"
-                placeholderTextColor="#475569"
-                keyboardType="numeric"
-                maxLength={6}
-                secureTextEntry={true}
-                value={passcodeInput}
-                onChangeText={setPasscodeInput}
-              />
+              <Text style={styles.manualPinLabel}>{t("enterVisitorPin") || "Enter Visitor PIN"}</Text>
+              <View style={{ width: "100%", position: "relative", justifyContent: "center" }}>
+                <TextInput
+                  style={[styles.passcodeInput, { paddingRight: 44 }]}
+                  placeholder="• • • • • •"
+                  placeholderTextColor="#475569"
+                  keyboardType="numeric"
+                  maxLength={6}
+                  secureTextEntry={!showPasscodeText}
+                  value={passcodeInput}
+                  onChangeText={setPasscodeInput}
+                />
+                <TouchableOpacity
+                  onPress={() => setShowPasscodeText((prev) => !prev)}
+                  style={{ position: "absolute", right: 12, padding: 6 }}
+                  accessibilityLabel={showPasscodeText ? "Hide passcode" : "Show passcode"}
+                >
+                  <Ionicons name={showPasscodeText ? "eye-off-outline" : "eye-outline"} size={20} color="#64748b" />
+                </TouchableOpacity>
+              </View>
 
               <TouchableOpacity
                 style={styles.verifyButton}
@@ -1008,7 +1022,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                 ) : (
                   <>
                     <Ionicons name="checkmark-done-circle" size={20} color="#ffffff" style={{ marginRight: 6 }} />
-                    <Text style={styles.verifyButtonText}>Verify & Grant Entry</Text>
+                    <Text style={styles.verifyButtonText}>{t("verifyAndGrantEntry") || "Verify & Grant Entry"}</Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -1033,7 +1047,7 @@ export default function SecurityGuardMainScreen({ onLogout }) {
                 {activeVisitors.map((item) => (
                 <View key={item.visit_log_id} style={styles.visitorCard}>
                   {item.visitor_photo_url ? (
-                    <Image source={{ uri: item.visitor_photo_url }} style={styles.visitorAvatar} />
+                    <Image source={{ uri: resolveMediaUrl(item.visitor_photo_url) }} style={styles.visitorAvatar} />
                   ) : (
                     <View style={styles.visitorAvatarPlaceholder}>
                       <Ionicons name="person" size={20} color="#94a3b8" />
@@ -1933,5 +1947,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
+  },
+  card: {
+    backgroundColor: COLORS.surfaceCanvas,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    borderRadius: 16,
+    padding: 16,
+    ...SHADOWS.card,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: COLORS.inkPrimary,
   },
 });

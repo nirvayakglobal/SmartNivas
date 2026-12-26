@@ -69,6 +69,7 @@ export function SocietyDashboardOverviewPage() {
     recent_notices: [],
   });
   const [isLoadingMetrics, setIsLoadingMetrics] = useState(true);
+  const [metricsError, setMetricsError] = useState("");
 
   // Stored Society Profile
   const storedSocietyProfileString = localStorage.getItem(
@@ -89,6 +90,7 @@ export function SocietyDashboardOverviewPage() {
 
   const fetchDashboardMetrics = async () => {
     setIsLoadingMetrics(true);
+    setMetricsError("");
     try {
       const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
       const httpApiResponse = await fetch("/api/admin/dashboard/metrics", {
@@ -97,9 +99,12 @@ export function SocietyDashboardOverviewPage() {
       const responseJsonData = await httpApiResponse.json();
       if (responseJsonData.success) {
         setDashboardMetrics(responseJsonData.data);
+      } else {
+        setMetricsError(responseJsonData.message || "Failed to load society metrics.");
       }
     } catch (networkError) {
       console.error("Failed to fetch dashboard metrics:", networkError);
+      setMetricsError("Network error while loading society dashboard metrics.");
     } finally {
       setIsLoadingMetrics(false);
     }
@@ -686,7 +691,7 @@ export function SocietyDashboardOverviewPage() {
                 </div>
               </div>
               <Link
-                to="/Society/Admin/residents?tab=MOBILE_APPROVALS"
+                to="/Society/Admin/residents?tab=MOBILE_APP_APPROVAL"
                 className="shrink-0 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-xs transition-all hover:scale-[1.02]"
               >
                 Review Documents
@@ -720,9 +725,20 @@ export function SocietyDashboardOverviewPage() {
             </div>
 
             <div className="space-y-2.5">
-              {dashboardMetrics.recent_visitors && dashboardMetrics.recent_visitors.length > 0 ? (
+              {metricsError ? (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                  {metricsError}
+                </div>
+              ) : isLoadingMetrics ? (
+                <div className="py-6 text-center text-xs text-slate-400">
+                  Loading live gate activity...
+                </div>
+              ) : dashboardMetrics.recent_visitors && dashboardMetrics.recent_visitors.length > 0 ? (
                 dashboardMetrics.recent_visitors.map((visitorItem) => {
-                  const isCurrentlyInside = !visitorItem.exit_timestamp;
+                  const isCurrentlyInside =
+                    !visitorItem.exit_timestamp &&
+                    (visitorItem.approval_status === "APPROVED" ||
+                      visitorItem.approval_status === "PASSCODE_VERIFIED");
                   return (
                     <div
                       key={visitorItem.visit_log_id}
@@ -738,7 +754,7 @@ export function SocietyDashboardOverviewPage() {
                         >
                           {visitorItem.visitor_category === "DELIVERY" ? (
                             <Briefcase className="w-4 h-4 text-amber-600" />
-                          ) : visitorItem.visitor_category === "SERVICE_PROVIDER" ? (
+                          ) : visitorItem.visitor_category === "SERVICE" ? (
                             <UserCheck className="w-4 h-4 text-indigo-600" />
                           ) : (
                             <Users className="w-4 h-4 text-purple-600" />
@@ -777,9 +793,17 @@ export function SocietyDashboardOverviewPage() {
                             <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse" />
                             Inside Campus
                           </span>
-                        ) : (
+                        ) : visitorItem.exit_timestamp ? (
                           <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
                             Exited
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/70">
+                            {visitorItem.approval_status === "LEAVE_AT_GATE"
+                              ? "Leave at Gate"
+                              : visitorItem.approval_status === "DENIED"
+                                ? "Denied"
+                                : "Pending"}
                           </span>
                         )}
                         <p className="text-[10px] text-slate-400 mt-1">

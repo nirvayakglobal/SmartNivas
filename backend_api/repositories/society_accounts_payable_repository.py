@@ -410,15 +410,15 @@ class SocietyAccountsPayableRepository:
     def generate_next_voucher_number(self, society_id: int, voucher_date: str) -> str:
         date_prefix = voucher_date.replace("-", "")[:6] # YYYYMM
         query_string = """
-            SELECT COUNT(*) AS voucher_count
+            SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX(voucher_number, '-', -1) AS UNSIGNED)), 0) AS max_sequence
             FROM society_expense_vouchers
-            WHERE society_id = %s AND voucher_number LIKE %s
+            WHERE voucher_number LIKE %s
             FOR UPDATE
         """
         search_pattern = f"VCH-{date_prefix}-%"
-        self.database_cursor.execute(query_string, (society_id, search_pattern))
+        self.database_cursor.execute(query_string, (search_pattern,))
         count_record = self.database_cursor.fetchone()
-        next_sequence_number = (count_record["voucher_count"] if count_record else 0) + 1
+        next_sequence_number = int(count_record["max_sequence"] if count_record else 0) + 1
         return f"VCH-{date_prefix}-{next_sequence_number:04d}"
 
     def create_expense_voucher(

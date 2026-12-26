@@ -27,6 +27,7 @@ ALL_WEB_PERMISSION_KEYS: List[str] = [
     "helpdesk",
     "staff",
     "notices",
+    "advertisements",
     "committee_roles",
 ]
 

@@ -386,6 +386,7 @@ class SocietyAdministrationService:
             default_temporary_password, method="scrypt"
         )
 
+        seen_phone_numbers = set()
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
             for row_line_number, resident_row in enumerate(
                 csv_dictionary_reader, start=2
@@ -405,6 +406,22 @@ class SocietyAdministrationService:
                 cleaned_flat_number: str = flat_number.strip()
                 cleaned_full_name: str = full_name.strip()
                 cleaned_phone_number: str = phone_number.strip()
+                if cleaned_phone_number in seen_phone_numbers:
+                    raise ValueError(
+                        f"CSV Row {row_line_number}: Duplicate phone number '{cleaned_phone_number}' in CSV."
+                    )
+                seen_phone_numbers.add(cleaned_phone_number)
+                existing_users = (
+                    self._topology_repository.find_user_by_phone_number_and_optional_society(
+                        database_cursor=database_cursor,
+                        phone_number=cleaned_phone_number,
+                        society_id=society_id,
+                    )
+                )
+                if existing_users:
+                    raise ValueError(
+                        f"CSV Row {row_line_number}: Phone number '{cleaned_phone_number}' already exists in this society."
+                    )
                 normalized_resident_type: str = (
                     resident_type.strip().upper()
                     if resident_type.strip().upper()
@@ -876,6 +893,19 @@ class SocietyAdministrationService:
         )
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            existing_users = (
+                self._topology_repository.find_user_by_phone_number_and_optional_society(
+                    database_cursor=database_cursor,
+                    phone_number=phone_number.strip(),
+                    society_id=society_id,
+                )
+            )
+            if existing_users:
+                return (
+                    False,
+                    f"A user with phone number '{phone_number.strip()}' already exists in this society.",
+                    None,
+                )
             if self._is_guard_pin_in_use(
                 database_cursor=database_cursor,
                 society_id=society_id,
@@ -1147,16 +1177,24 @@ class SocietyAdministrationService:
                     file_path_or_url = str(doc_item.get("file_path_or_url", "")).strip()
                     file_size = doc_item.get("file_size_bytes")
                     if file_path_or_url:
-                        self._topology_repository.insert_resident_document(
-                            database_cursor=database_cursor,
+                        stored_doc_url = save_data_url_or_keep_url(
+                            value=file_path_or_url,
                             society_id=society_id,
-                            user_id=new_resident_id,
-                            document_type=doc_type,
-                            document_title=doc_title,
-                            file_name=file_name,
-                            file_path_or_url=file_path_or_url,
-                            file_size_bytes=int(file_size) if file_size else None,
+                            category="residents",
+                            filename_prefix=f"resident_{new_resident_id}_{doc_type.lower()}",
+                            original_filename=file_name,
                         )
+                        if stored_doc_url:
+                            self._topology_repository.insert_resident_document(
+                                database_cursor=database_cursor,
+                                society_id=society_id,
+                                user_id=new_resident_id,
+                                document_type=doc_type,
+                                document_title=doc_title,
+                                file_name=file_name,
+                                file_path_or_url=stored_doc_url,
+                                file_size_bytes=int(file_size) if file_size else None,
+                            )
 
             self._topology_repository.refresh_flat_occupancy_status(
                 database_cursor=database_cursor,

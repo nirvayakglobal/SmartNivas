@@ -16,13 +16,12 @@ export function InvoiceUpiQrModal({
   onClose,
   invoiceId,
 }) {
-  if (!isOpen || !invoiceId) return null;
-
   const [upiDetails, setUpiDetails] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
+    if (!isOpen || !invoiceId) return;
     const fetchUpiData = async () => {
       setIsLoading(true);
       setErrorMessage("");
@@ -45,7 +44,9 @@ export function InvoiceUpiQrModal({
     };
 
     fetchUpiData();
-  }, [invoiceId]);
+  }, [isOpen, invoiceId]);
+
+  if (!isOpen || !invoiceId) return null;
 
   // Generate QR code image URL using standard open QR API with encoded UPI intent URI
   const qrCodeUrl = upiDetails?.upi_intent_uri

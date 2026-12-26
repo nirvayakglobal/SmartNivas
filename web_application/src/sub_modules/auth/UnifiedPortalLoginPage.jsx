@@ -103,6 +103,7 @@ export function UnifiedPortalLoginPage({
             helpdesk: "/Society/Admin/helpdesk",
             staff: "/Society/Admin/staff",
             notices: "/Society/Admin/notices",
+            advertisements: "/Society/Admin/ads",
             committee_roles: "/Society/Admin/committee-roles",
           };
           const firstPermittedPath =

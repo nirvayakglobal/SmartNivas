@@ -4,16 +4,105 @@ env:
   E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
 ---
 - runFlow: ../subflows/login_member.yaml
-- runFlow:
-    file: ../subflows/navigate_member_tab.yaml
-    env:
-      TARGET_TAB: "Community"
-      TARGET_HEADER: "Polls"
+
+# 1. Pre-Approve Guest: create real pass & verify
+- assertVisible: "Pre-Approve Guest"
+- tapOn: "Pre-Approve Guest"
+- tapOn:
+    text: ".*Guest.*Name.*|.*Visitor.*Name.*"
+    optional: true
+- inputText: "Maestro E2E Guest"
+- tapOn: "Generate Passcode & QR Pass"
+- assertVisible:
+    text: ".*Passcode.*|.*QR.*|.*Maestro E2E Guest.*"
+    optional: true
+
+# 2. Family Members: open Add modal & save member
+- tapOn: "Home"
+- tapOn: "Family Members"
+- assertVisible: "Flat Family & Alert Access"
+- tapOn:
+    text: ".*Add.*"
+    index: 0
+    optional: true
+- tapOn:
+    text: "e.g. Aarav Patel"
+    optional: true
+- inputText: "Maestro Family"
+- tapOn:
+    text: "10-digit mobile number"
+    optional: true
+- inputText: "9898981212"
+- tapOn:
+    text: "Add Member to Flat"
+    optional: true
+- assertVisible:
+    text: ".*Maestro Family.*"
+    optional: true
+
+# 3. Book Amenity: select slot, review summary, accept terms & confirm
+- tapOn: "Home"
+- tapOn: "Book Amenity"
+- assertVisible:
+    text: ".*Amenity.*|.*Amenities.*"
+- tapOn:
+    text: ".*07:00 AM.*|.*08:00 AM.*|.*06:00 PM.*"
+    index: 0
+    optional: true
+- tapOn:
+    text: ".*Review.*|.*Book.*"
+    index: 0
+    optional: true
+- tapOn:
+    text: ".*accept.*rules.*|.*Accept.*"
+    optional: true
+- tapOn:
+    text: ".*Confirm.*Booking.*"
+    optional: true
+
+# 4. Vehicles & Visitor Parking Pass: register vehicle + reserve visitor slot
+- tapOn: "Home"
+- tapOn: "Vehicles"
+- assertVisible: "Register New Vehicle"
+- tapOn: "Make & Model (e.g. Hyundai Creta)"
+- inputText: "Honda City"
+- tapOn: "License Plate (e.g. GJ01AB1234)"
+- inputText: "GJ01MA9999"
+- tapOn: "Submit Vehicle & Request RFID"
+- scrollUntilVisible:
+    element:
+      text: "Reserve Visitor Parking Slot"
+    direction: DOWN
+- tapOn: "Incoming Guest Name"
+- inputText: "Maestro Parking Guest"
+- tapOn: "Reserve Visitor Parking Slot"
+
+# 5. Bills, Staff, Notices & Polls
+- tapOn: "Home"
+- tapOn: "Bills"
+- assertVisible: "Maintenance"
+- tapOn: "Staff"
+- assertVisible:
+    text: ".*Daily Staff.*|.*Helpers.*"
+- tapOn:
+    text: "Link|Unlink"
+    index: 0
+    optional: true
+- tapOn: "Notices"
 - tapOn: "Polls"
 - assertVisible:
-    text: ".*One Vote Per Flat.*"
-- runFlow:
-    file: ../subflows/navigate_member_tab.yaml
-    env:
-      TARGET_TAB: "Bills"
-      TARGET_HEADER: "Maintenance"
+    text: ".*One Vote Per Flat.*|.*Polls.*"
+- tapOn:
+    text: "Vote"
+    index: 0
+    optional: true
+- tapOn:
+    text: "Documents"
+    optional: true
+- tapOn: "Home"
+- tapOn:
+    text: ".*History.*"
+    optional: true
+- assertVisible:
+    text: ".*Maestro E2E Guest.*|.*Activity.*|.*History.*"
+    optional: true

@@ -276,12 +276,12 @@ class SocietyHelpdeskService:
         vendors_list = []
         try:
             raw_vendors = SocietyAccountsPayableService.get_vendors(society_id, only_active=True)
-            for v in raw_vendors:
+            for vendor_record in raw_vendors:
                 vendors_list.append({
-                    "id": str(v["vendor_id"]),
-                    "name": v["vendor_name"],
-                    "category": v.get("trade_category", "Vendor"),
-                    "phone": v.get("phone_number", ""),
+                    "id": str(vendor_record["vendor_id"]),
+                    "name": vendor_record["vendor_name"],
+                    "category": vendor_record.get("vendor_type", "Vendor"),
+                    "phone": vendor_record.get("contact_phone", ""),
                     "type": "VENDOR"
                 })
         except Exception:

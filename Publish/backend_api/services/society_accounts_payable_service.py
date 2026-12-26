@@ -237,6 +237,36 @@ class SocietyAccountsPayableService:
             return payable_repository.fetch_amc_contracts(society_id)
 
     @staticmethod
+    def _validate_society_ap_references(
+        database_cursor,
+        society_id: int,
+        vendor_id: Optional[int] = None,
+        expense_head_id: Optional[int] = None,
+        amc_id: Optional[int] = None,
+    ) -> None:
+        if vendor_id:
+            database_cursor.execute(
+                "SELECT vendor_id FROM society_vendors WHERE vendor_id = %s AND society_id = %s LIMIT 1",
+                (vendor_id, society_id),
+            )
+            if not database_cursor.fetchone():
+                raise ValueError("Selected vendor does not belong to this society.")
+        if expense_head_id:
+            database_cursor.execute(
+                "SELECT expense_head_id FROM society_expense_heads WHERE expense_head_id = %s AND society_id = %s LIMIT 1",
+                (expense_head_id, society_id),
+            )
+            if not database_cursor.fetchone():
+                raise ValueError("Selected expense head does not belong to this society.")
+        if amc_id:
+            database_cursor.execute(
+                "SELECT amc_id FROM society_amc_contracts WHERE amc_id = %s AND society_id = %s LIMIT 1",
+                (amc_id, society_id),
+            )
+            if not database_cursor.fetchone():
+                raise ValueError("Selected AMC contract does not belong to this society.")
+
+    @staticmethod
     def create_amc_contract(
         society_id: int,
         vendor_id: int,
@@ -250,6 +280,12 @@ class SocietyAccountsPayableService:
         notes: Optional[str] = None
     ) -> Dict[str, Any]:
         with global_database_connection_manager.database_transaction_scope() as database_cursor:
+            SocietyAccountsPayableService._validate_society_ap_references(
+                database_cursor,
+                society_id=society_id,
+                vendor_id=vendor_id,
+                expense_head_id=expense_head_id,
+            )
             payable_repository = SocietyAccountsPayableRepository(database_cursor)
             stored_contract_url = save_data_url_or_keep_url(
                 value=contract_document_url,
@@ -291,6 +327,12 @@ class SocietyAccountsPayableService:
         status: str
     ) -> Dict[str, Any]:
         with global_database_connection_manager.database_transaction_scope() as database_cursor:
+            SocietyAccountsPayableService._validate_society_ap_references(
+                database_cursor,
+                society_id=society_id,
+                vendor_id=vendor_id,
+                expense_head_id=expense_head_id,
+            )
             payable_repository = SocietyAccountsPayableRepository(database_cursor)
             stored_contract_url = save_data_url_or_keep_url(
                 value=contract_document_url,
@@ -367,6 +409,13 @@ class SocietyAccountsPayableService:
         net_payable = round(gross_amount - tds_deduction, 2)
 
         with global_database_connection_manager.database_transaction_scope() as database_cursor:
+            SocietyAccountsPayableService._validate_society_ap_references(
+                database_cursor,
+                society_id=society_id,
+                vendor_id=vendor_id,
+                expense_head_id=expense_head_id,
+                amc_id=amc_id,
+            )
             payable_repository = SocietyAccountsPayableRepository(database_cursor)
             
             # Atomic sequential voucher number

@@ -25,7 +25,7 @@ import {
   Download,
 } from "lucide-react";
 
-const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB per file
+const MAX_ATTACHMENT_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB per file
 
 const formatFileSize = (bytesCount) => {
   if (!bytesCount || bytesCount <= 0) return "";
@@ -141,7 +141,7 @@ export function SocietyDigitalNoticeBoardPage() {
 
       if (selectedFile.size > MAX_ATTACHMENT_SIZE_BYTES) {
         setNoticeErrorMessage(
-          `File "${selectedFile.name}" exceeds the 10 MB limit.`
+          `File "${selectedFile.name}" exceeds the 5 MB limit.`
         );
         return;
       }
@@ -1095,7 +1095,7 @@ export function SocietyDigitalNoticeBoardPage() {
                       Click to select one or multiple files
                     </div>
                     <div className="text-[11px] text-[#64748B]">
-                      Supports PDF, JPEG, JPG, and PNG (max 10 MB each)
+                      Supports PDF, JPEG, JPG, and PNG (max 5 MB each)
                     </div>
                     <input
                       type="file"

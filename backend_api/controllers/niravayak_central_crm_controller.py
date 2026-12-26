@@ -181,13 +181,20 @@ def create_niravayak_central_crm_blueprint(
         if not request_payload:
             return jsonify({"success": False, "message": "Invalid JSON body."}), 400
 
+        try:
+            base_price_inr = float(request_payload.get("base_price_inr", 0.0))
+            max_gates_allowed = int(request_payload.get("max_gates_allowed", 2))
+            photo_retention_days = int(request_payload.get("photo_retention_days", 45))
+        except (TypeError, ValueError):
+            return jsonify({"success": False, "message": "Invalid numeric value in plan payload."}), 400
+
         is_successful, response_message, new_plan_id = (
             onboarding_service.create_new_subscription_plan(
                 plan_name=str(request_payload.get("plan_name", "Custom Plan")),
                 billing_cycle=str(request_payload.get("billing_cycle", "YEARLY")),
-                base_price_inr=float(request_payload.get("base_price_inr", 0.0)),
-                max_gates_allowed=int(request_payload.get("max_gates_allowed", 2)),
-                photo_retention_days=int(request_payload.get("photo_retention_days", 45)),
+                base_price_inr=base_price_inr,
+                max_gates_allowed=max_gates_allowed,
+                photo_retention_days=photo_retention_days,
                 enable_walkin_approval=bool(
                     request_payload.get("enable_walkin_approval", True)
                 ),
@@ -227,14 +234,21 @@ def create_niravayak_central_crm_blueprint(
         if not request_payload:
             return jsonify({"success": False, "message": "Invalid JSON body."}), 400
 
+        try:
+            base_price_inr = float(request_payload.get("base_price_inr", 0.0))
+            max_gates_allowed = int(request_payload.get("max_gates_allowed", 2))
+            photo_retention_days = int(request_payload.get("photo_retention_days", 45))
+        except (TypeError, ValueError):
+            return jsonify({"success": False, "message": "Invalid numeric value in plan payload."}), 400
+
         is_successful, response_message = (
             onboarding_service.update_existing_subscription_plan(
                 plan_id=plan_id,
                 plan_name=str(request_payload.get("plan_name", "")),
                 billing_cycle=str(request_payload.get("billing_cycle", "YEARLY")),
-                base_price_inr=float(request_payload.get("base_price_inr", 0.0)),
-                max_gates_allowed=int(request_payload.get("max_gates_allowed", 2)),
-                photo_retention_days=int(request_payload.get("photo_retention_days", 45)),
+                base_price_inr=base_price_inr,
+                max_gates_allowed=max_gates_allowed,
+                photo_retention_days=photo_retention_days,
                 enable_walkin_approval=bool(request_payload.get("enable_walkin_approval", True)),
                 enable_preapproval_passcode=bool(request_payload.get("enable_preapproval_passcode", True)),
                 enable_visitor_photo=bool(request_payload.get("enable_visitor_photo", True)),
@@ -627,14 +641,17 @@ def create_niravayak_central_crm_blueprint(
         if not request_payload:
             return jsonify({"success": False, "message": "Invalid JSON body."}), 400
 
-        wing_names = request_payload.get("wing_names", [])
-        start_floor_number = int(request_payload.get("start_floor_number", 1))
-        end_floor_number = int(request_payload.get("end_floor_number", 5))
-        flats_per_floor_count = int(request_payload.get("flats_per_floor_count", 4))
-        numbering_pattern = str(request_payload.get("numbering_pattern", "FLOOR_PREFIX"))
-        flat_type = str(request_payload.get("flat_type", "REGULAR"))
-        super_builtup_area_sqft = float(request_payload.get("super_builtup_area_sqft", 1000.0))
-        topology_config = request_payload.get("topology_config")
+        try:
+            wing_names = request_payload.get("wing_names", [])
+            start_floor_number = int(request_payload.get("start_floor_number", 1))
+            end_floor_number = int(request_payload.get("end_floor_number", 5))
+            flats_per_floor_count = int(request_payload.get("flats_per_floor_count", 4))
+            numbering_pattern = str(request_payload.get("numbering_pattern", "FLOOR_PREFIX"))
+            flat_type = str(request_payload.get("flat_type", "REGULAR"))
+            super_builtup_area_sqft = float(request_payload.get("super_builtup_area_sqft", 1000.0))
+            topology_config = request_payload.get("topology_config")
+        except (TypeError, ValueError):
+            return jsonify({"success": False, "message": "Invalid numeric value in bulk provisioner payload."}), 400
 
         try:
             is_successful, response_message, summary_data = (
@@ -679,11 +696,14 @@ def create_niravayak_central_crm_blueprint(
         if not request_payload:
             return jsonify({"success": False, "message": "Invalid JSON body."}), 400
 
-        wing_name = str(request_payload.get("wing_name", "")).strip()
-        floor_number = int(request_payload.get("floor_number", 1))
-        flat_number = str(request_payload.get("flat_number", "")).strip()
-        flat_type = str(request_payload.get("flat_type", "REGULAR"))
-        super_builtup_area_sqft = float(request_payload.get("super_builtup_area_sqft", 1000.0))
+        try:
+            wing_name = str(request_payload.get("wing_name", "")).strip()
+            floor_number = int(request_payload.get("floor_number", 1))
+            flat_number = str(request_payload.get("flat_number", "")).strip()
+            flat_type = str(request_payload.get("flat_type", "REGULAR"))
+            super_builtup_area_sqft = float(request_payload.get("super_builtup_area_sqft", 1000.0))
+        except (TypeError, ValueError):
+            return jsonify({"success": False, "message": "Invalid numeric value in flat payload."}), 400
 
         try:
             is_successful, response_message, flat_data = (

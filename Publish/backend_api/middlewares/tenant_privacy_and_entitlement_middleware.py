@@ -137,6 +137,7 @@ def require_society_permission(
                 society_entitlement_record: Optional[Dict[str, Any]] = (
                     database_cursor.fetchone()
                 )
+                flask_global_context.society_entitlements = society_entitlement_record
                 committee_access_profile: Dict[str, Any] = (
                     rbac_service_instance.resolve_user_access_profile_with_cursor(
                         database_cursor=database_cursor,
@@ -207,6 +208,8 @@ def require_society_permission(
                                 ),
                                 403,
                             )
+                    elif "RESIDENT" in allowed_roles:
+                        pass
                     else:
                         return (
                             jsonify(

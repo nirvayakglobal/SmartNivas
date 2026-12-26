@@ -191,9 +191,9 @@ test.describe("Mobile Expo Web — Complete Member & Guard Suite (All Modules & 
       {
         headers: memberHeaders,
         data: {
-          vehicle_number: regNumber,
-          vehicle_type: "FOUR_WHEELER",
-          model_name: "E2E Sedan",
+          plate_number: regNumber,
+          vehicle_type: "4-Wheeler",
+          make_model: "E2E Sedan",
         },
       }
     );
@@ -242,7 +242,9 @@ test.describe("Mobile Expo Web — Complete Member & Guard Suite (All Modules & 
     // Notices, Polls & Documents tabs
     await page.getByText("Notices", { exact: true }).last().click();
     await page.getByText("Polls", { exact: true }).first().click();
-    await expect(page.getByText(/One Vote Per Flat/i).first()).toBeVisible({
+    await expect(
+      page.getByText(/One Vote Per Flat|Ballot cast for Flat/i).first()
+    ).toBeVisible({
       timeout: 10_000,
     });
 
@@ -371,5 +373,69 @@ test.describe("Mobile Expo Web — Complete Member & Guard Suite (All Modules & 
         restrictedRole.roleId
       );
     }
+  });
+
+  test("7. Multi-Flat Switcher: switches active flat and reloads flat-scoped billing ledger", async ({
+    page,
+    request,
+  }) => {
+    const memberSession = await authenticateMemberViaOtpApi(request);
+    const baseFlatId = Number(memberSession.userRecord?.flat_id || 101);
+    const secondFlatId = baseFlatId + 999;
+
+    const multiFlatUser = {
+      ...memberSession.userRecord,
+      flats: [
+        {
+          flat_id: baseFlatId,
+          wing_name: String(memberSession.userRecord?.wing_name || "A"),
+          flat_number: String(memberSession.userRecord?.flat_number || "101"),
+          society_id: Number(memberSession.userRecord?.society_id || 1),
+        },
+        {
+          flat_id: secondFlatId,
+          wing_name: "B",
+          flat_number: "909",
+          society_id: Number(memberSession.userRecord?.society_id || 1),
+        },
+      ],
+    };
+
+    await stubPushNotificationGateway(page);
+    await page.route("**/api/member/dashboard-summary*", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          data: {
+            flats: multiFlatUser.flats,
+            pending_dues: 0,
+          },
+        }),
+      });
+    });
+    await page.route(`**/api/admin/billing/ledger/${secondFlatId}*`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ success: true, data: { invoices: [], payments: [] } }),
+      });
+    });
+
+    await injectMobilePortalSession(page, "MEMBER", {
+      ...memberSession,
+      userRecord: multiFlatUser,
+    });
+
+    await expect(page.getByText("B-909").first()).toBeVisible({
+      timeout: 10_000,
+    });
+    const ledgerPromise = page.waitForResponse((res) =>
+      res.url().includes(`/api/admin/billing/ledger/${secondFlatId}`)
+    );
+    await page.getByText("B-909").first().click();
+    await page.getByText("Bills").first().click();
+    expect((await ledgerPromise).ok()).toBeTruthy();
   });
 });

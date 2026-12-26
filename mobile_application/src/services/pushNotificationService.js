@@ -10,6 +10,10 @@ import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { mobileApiRequest } from "./apiClient";
+import {
+  ensureGateRingChannel,
+  checkAndPromptFullScreenIntentPermission,
+} from "./gateNotificationHandler";
 
 const isExpoGoRuntime =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
@@ -78,6 +82,7 @@ export async function requestNotificationPermissionsOnStartup() {
 
   try {
     await ensureAndroidVisitorAlertsChannel();
+    await ensureGateRingChannel();
 
     const existingPermissionStatus = await Notifications.getPermissionsAsync();
     let finalPermissionStatus = existingPermissionStatus.status;
@@ -105,6 +110,8 @@ export async function registerDeviceForFcmPushNotifications() {
     if (finalPermissionStatus !== "granted") {
       return null;
     }
+
+    await checkAndPromptFullScreenIntentPermission();
 
     // On native iOS builds with @react-native-firebase/messaging installed, fetch FCM token;
     // in Expo Go manual testing or Android, fall back to Notifications.getDevicePushTokenAsync().

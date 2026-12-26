@@ -238,7 +238,8 @@ class NiravayakCrmAndLicensingRepository:
         Updates pipeline stage and notes for a lead.
         """
         update_lead_query: str = (
-            "UPDATE crm_leads SET pipeline_stage = %s, follow_up_notes = %s "
+            "UPDATE crm_leads SET pipeline_stage = %s, "
+            "follow_up_notes = COALESCE(%s, follow_up_notes) "
             "WHERE lead_id = %s"
         )
         database_cursor.execute(update_lead_query, (pipeline_stage, follow_up_notes, lead_id))

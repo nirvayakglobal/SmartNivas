@@ -55,6 +55,13 @@ export function ResidentDirectoryAndCsvImportPage() {
     setSearchParams({ tab: targetTab }, { replace: true });
   };
 
+  useEffect(() => {
+    const urlTab = searchParams.get("tab");
+    if (urlTab && urlTab !== activeTab) {
+      setActiveTab(urlTab);
+    }
+  }, [searchParams]);
+
   // ---------------------------------------------------------------------------
   // STATE: RESIDENTS DIRECTORY & APPROVALS
   // ---------------------------------------------------------------------------
@@ -794,22 +801,24 @@ B,201,Priya Sharma,9825333333,TENANT`;
   const overallOccupancyPercent =
     totalFlatsCount > 0 ? Math.round((occupiedFlatsCount / totalFlatsCount) * 100) : 0;
 
-  const activeMatrixWingGroup = useMemo(() => {
-    if (groupedWingsMatrix.length === 0) return null;
+  const displayedMatrixWings = useMemo(() => {
+    if (groupedWingsMatrix.length === 0) return [];
     if (selectedWingFilter !== "ALL") {
-      return (
-        groupedWingsMatrix.find((w) => w.wingName === selectedWingFilter) ||
-        groupedWingsMatrix[0]
+      const matchedWing = groupedWingsMatrix.find(
+        (wingItem) => wingItem.wingName === selectedWingFilter
       );
+      return matchedWing ? [matchedWing] : [groupedWingsMatrix[0]];
     }
-    if (selectedMatrixWingName) {
-      return (
-        groupedWingsMatrix.find((w) => w.wingName === selectedMatrixWingName) ||
-        groupedWingsMatrix[0]
+    if (selectedMatrixWingName && selectedMatrixWingName !== "ALL") {
+      const matchedWing = groupedWingsMatrix.find(
+        (wingItem) => wingItem.wingName === selectedMatrixWingName
       );
+      return matchedWing ? [matchedWing] : [groupedWingsMatrix[0]];
     }
-    return groupedWingsMatrix[0];
+    return groupedWingsMatrix;
   }, [groupedWingsMatrix, selectedWingFilter, selectedMatrixWingName]);
+
+  const activeMatrixWingGroup = displayedMatrixWings[0] || null;
 
   const renderActionButtons = () => (
     <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
@@ -1117,6 +1126,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                 className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
               >
                 <option value="ALL">Status: All</option>
+                <option value="OCCUPIED">Occupied</option>
                 <option value="OWNER_OCCUPIED">Owner Occupied</option>
                 <option value="TENANT_OCCUPIED">Tenant Occupied</option>
                 <option value="VACANT">Vacant</option>
@@ -1277,90 +1287,95 @@ B,201,Priya Sharma,9825333333,TENANT`;
                 </div>
               </div>
 
-              {/* Right Panel: Selected Wing Floor Matrix */}
-              <div className="flex-1 w-full bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
-                {/* Wing Header + Legend */}
-                <div className="bg-[#F8FAFC] border-b border-[#E2E8F0] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-                    <h3 className="text-sm font-bold text-[#0F172A] font-heading">
-                      Wing {activeMatrixWingGroup.wingName}
-                    </h3>
-                    <span className="text-xs text-[#64748B] font-medium">
-                      •{" "}
-                      {activeMatrixWingGroup.floors.reduce(
-                        (sum, fl) => sum + fl.flats.length,
-                        0
-                      )}{" "}
-                      Apartments across {activeMatrixWingGroup.floors.length} Floors
-                    </span>
-                  </div>
+              {/* Right Panel: Selected Wing(s) Floor Matrix */}
+              <div className="flex-1 w-full space-y-4">
+                {displayedMatrixWings.map((matrixWingGroup) => (
+                  <div
+                    key={matrixWingGroup.wingName}
+                    className="w-full bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden"
+                  >
+                    {/* Wing Header + Legend */}
+                    <div className="bg-[#F8FAFC] border-b border-[#E2E8F0] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+                        <h3 className="text-sm font-bold text-[#0F172A] font-heading">
+                          Wing {matrixWingGroup.wingName}
+                        </h3>
+                        <span className="text-xs text-[#64748B] font-medium">
+                          •{" "}
+                          {matrixWingGroup.floors.reduce(
+                            (sum, fl) => sum + fl.flats.length,
+                            0
+                          )}{" "}
+                          Apartments across {matrixWingGroup.floors.length} Floors
+                        </span>
+                      </div>
 
-                  {/* Status Legend */}
-                  <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#475569]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      Owner Occupied
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-blue-500" />
-                      Tenant
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-amber-500" />
-                      Vacant
-                    </span>
-                  </div>
-                </div>
+                      {/* Status Legend */}
+                      <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#475569]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                          Owner Occupied
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-blue-500" />
+                          Tenant
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-amber-500" />
+                          Vacant
+                        </span>
+                      </div>
+                    </div>
 
-                {/* Floor Selector + 4-Column Flat Cards */}
-                <div className="flex flex-col md:flex-row">
-                  {/* Vertical Floor Tabs */}
-                  <div className="w-full md:w-36 shrink-0 border-b md:border-b-0 md:border-r border-[#E2E8F0] bg-[#F8FAFC]/50 p-3 flex md:flex-col gap-1.5 overflow-x-auto">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedMatrixFloor("ALL")}
-                      className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
-                        selectedMatrixFloor === "ALL"
-                          ? "bg-blue-600 text-white shadow-xs"
-                          : "text-[#475569] hover:bg-slate-100"
-                      }`}
-                    >
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>All Floors</span>
-                    </button>
-                    {activeMatrixWingGroup.floors.map((floorGroup) => {
-                      const isFloorSelected =
-                        String(selectedMatrixFloor) === String(floorGroup.floorNumber);
-                      return (
+                    {/* Floor Selector + 4-Column Flat Cards */}
+                    <div className="flex flex-col md:flex-row">
+                      {/* Vertical Floor Tabs */}
+                      <div className="w-full md:w-36 shrink-0 border-b md:border-b-0 md:border-r border-[#E2E8F0] bg-[#F8FAFC]/50 p-3 flex md:flex-col gap-1.5 overflow-x-auto">
                         <button
-                          key={floorGroup.floorNumber}
                           type="button"
-                          onClick={() => setSelectedMatrixFloor(floorGroup.floorNumber)}
-                          className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer shrink-0 ${
-                            isFloorSelected
+                          onClick={() => setSelectedMatrixFloor("ALL")}
+                          className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+                            selectedMatrixFloor === "ALL"
                               ? "bg-blue-600 text-white shadow-xs"
                               : "text-[#475569] hover:bg-slate-100"
                           }`}
                         >
-                          <span className="flex items-center gap-1.5">
-                            <Building className="w-3.5 h-3.5 opacity-80" />
-                            Floor {floorGroup.floorNumber}
-                          </span>
+                          <Layers className="w-3.5 h-3.5" />
+                          <span>All Floors</span>
                         </button>
-                      );
-                    })}
-                  </div>
+                        {matrixWingGroup.floors.map((floorGroup) => {
+                          const isFloorSelected =
+                            String(selectedMatrixFloor) === String(floorGroup.floorNumber);
+                          return (
+                            <button
+                              key={floorGroup.floorNumber}
+                              type="button"
+                              onClick={() => setSelectedMatrixFloor(floorGroup.floorNumber)}
+                              className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer shrink-0 ${
+                                isFloorSelected
+                                  ? "bg-blue-600 text-white shadow-xs"
+                                  : "text-[#475569] hover:bg-slate-100"
+                              }`}
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <Building className="w-3.5 h-3.5 opacity-80" />
+                                Floor {floorGroup.floorNumber}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
 
-                  {/* Flat Cards Grid */}
-                  <div className="flex-1 p-4 space-y-5">
-                    {activeMatrixWingGroup.floors
-                      .filter(
-                        (floorGroup) =>
-                          selectedMatrixFloor === "ALL" ||
-                          String(floorGroup.floorNumber) === String(selectedMatrixFloor)
-                      )
-                      .map((floorGroupItem) => (
+                      {/* Flat Cards Grid */}
+                      <div className="flex-1 p-4 space-y-5">
+                        {matrixWingGroup.floors
+                          .filter(
+                            (floorGroup) =>
+                              selectedMatrixFloor === "ALL" ||
+                              String(floorGroup.floorNumber) === String(selectedMatrixFloor)
+                          )
+                          .map((floorGroupItem) => (
                         <div key={floorGroupItem.floorNumber} className="space-y-2.5">
                           {selectedMatrixFloor === "ALL" && (
                             <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
@@ -1437,8 +1452,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
                           </div>
                         </div>
                       ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ))}
               </div>
             </div>
           )}
@@ -1969,9 +1986,15 @@ B,201,Priya Sharma,9825333333,TENANT`;
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                             {approvedMember.resident_type || "OWNER"}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                            App Active
-                          </span>
+                          {approvedMember.resident_type === "PAST_OWNER" ? (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                              Past Owner
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                              App Active
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-4 text-xs text-[#64748B] flex-wrap">
@@ -2041,7 +2064,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* ===================================================================== */}
       {selectedFlatForDetails && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           onClick={() => setSelectedFlatForDetails(null)}
         >
           <div
@@ -2496,7 +2519,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* ===================================================================== */}
       {isAddResidentModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           onClick={() => setIsAddResidentModalOpen(false)}
         >
           <div
@@ -2929,7 +2952,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* MODAL: View Resident Documents Modal (From Directory / Approvals)     */}
       {/* ===================================================================== */}
       {viewingDocumentsResident && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-xl p-6 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div>
@@ -3067,7 +3090,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* MODAL: Document Preview Modal (Inspect document full screen)          */}
       {/* ===================================================================== */}
       {previewingDocument && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div className="flex items-center gap-2.5">
@@ -3178,7 +3201,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* ===================================================================== */}
       {isTransferModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           onClick={() => setIsTransferModalOpen(false)}
         >
           <div
@@ -3578,7 +3601,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* ===================================================================== */}
       {isOwnershipHistoryModalOpen && selectedFlatForDetails && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           onClick={() => setIsOwnershipHistoryModalOpen(false)}
         >
           <div

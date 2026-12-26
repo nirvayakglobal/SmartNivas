@@ -1,0 +1,64 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# 1. Auth Negative Cases: Invalid Guard Society Code & Wrong Passcode
+- launchApp:
+    clearState: true
+- tapOn: "Security Guard Portal"
+- inputText: "BAD-CODE-999"
+- tapOn:
+    text: ".*Verify & Continue.*"
+- assertVisible:
+    text: ".*Invalid Society Code.*|.*not found.*"
+
+# 2. Auth Negative Case: Invalid Member Phone Number
+- launchApp:
+    clearState: true
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "10-digit mobile number"
+- inputText: "12345"
+- tapOn: "Sign In"
+- assertVisible:
+    text: ".*10-digit mobile number.*"
+
+# 3. Guard Negative Cases: Outside Geofence, Empty Walk-in, Invalid 6-Digit Passcode
+- setLocation:
+    latitude: 0.0
+    longitude: 0.0
+- runFlow: ../subflows/login_guard.yaml
+- assertVisible:
+    text: ".*Outside Society Perimeter.*"
+    optional: true
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- tapOn: "Notify Resident & Request Entry"
+- assertVisible:
+    text: ".*Please select a flat and enter visitor name.*"
+- tapOn: "Passcode"
+- tapOn: "Verify & Grant Entry"
+- assertVisible:
+    text: ".*Enter a valid 6-digit passcode.*"
+- tapOn:
+    text: ".*000000.*|.*PIN.*|.*6-digit.*"
+    optional: true
+- inputText: "000000"
+- tapOn: "Verify & Grant Entry"
+- assertVisible:
+    text: ".*Invalid or expired passcode.*|.*not found.*|.*Invalid.*"
+
+# 4. Member Negative Cases: Empty Helpdesk Ticket Validation
+- runFlow: ../subflows/login_member.yaml
+- tapOn: "Helpdesk"
+- assertVisible: "Raise a Complaint / Ticket"
+- tapOn: "Submit Ticket"
+- assertVisible: "Please enter an issue title."
+- tapOn:
+    text: "OK"
+    optional: true

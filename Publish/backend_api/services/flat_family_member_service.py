@@ -412,7 +412,6 @@ class FlatFamilyMemberService:
                 return (
                     False,
                     "Only the primary Owner or Tenant can remove family members.",
-                    None,
                 )
 
             target_member: Optional[Dict[str, Any]] = (

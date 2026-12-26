@@ -1,0 +1,77 @@
+appId: com.smartnivas.app
+env:
+  E2E_API_BASE_URL: ${E2E_API_BASE_URL}
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_FLAT_ID: ${E2E_FLAT_ID}
+---
+# 1. Foreground Gate Push Notification -> Allow
+- runFlow: ../subflows/login_member.yaml
+- runScript: ../scripts/trigger_walkin_push.js
+- extendedWaitUntil:
+    visible: ".*Maestro Push Visitor.*"
+    timeout: 20000
+- tapOn:
+    text: "Allow"
+- assertNotVisible: ".*Security Guard Request.*"
+
+# 2. Foreground Gate Push Notification -> Mute & Minimize, then Deny
+- runScript: ../scripts/trigger_walkin_push.js
+- extendedWaitUntil:
+    visible: ".*Maestro Push Visitor.*"
+    timeout: 20000
+- tapOn:
+    text: "Mute & Minimize"
+    optional: true
+- assertVisible: ".*Maestro Push Visitor.*"
+- tapOn:
+    text: "Deny"
+    optional: true
+
+# 3. Background Notification Shade (TC-MOB-03)
+- pressKey: Home
+- runScript: ../scripts/trigger_walkin_push.js
+- swipe:
+    start: "50%, 0%"
+    end: "50%, 80%"
+- assertVisible:
+    text: ".*Maestro Push Visitor.*|.*Allow.*"
+    optional: true
+- pressKey: Back
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Maestro Push Visitor.*"
+    timeout: 15000
+- tapOn:
+    text: "Allow"
+    optional: true
+
+# 4. Killed-App Gate Push Notification -> Allow (TC-MOB-04)
+- stopApp: com.smartnivas.app
+- runScript: ../scripts/trigger_walkin_push.js
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Maestro Push Visitor.*"
+    timeout: 20000
+- tapOn:
+    text: "Allow"
+- assertNotVisible: ".*Security Guard Request.*"
+
+# 5. Screen-Locked Gate Push Notification (TC-MOB-05)
+- pressKey: Power
+- runScript: ../scripts/trigger_walkin_push.js
+- pressKey: Power
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Maestro Push Visitor.*"
+    timeout: 15000
+- tapOn:
+    text: "Allow"
+    optional: true
+
+# 6. Guard Role Isolation: GateApprovalRingModal never renders for Guard (TC-EDGE-07)
+- runFlow: ../subflows/login_guard.yaml
+- runScript: ../scripts/trigger_walkin_push.js
+- assertNotVisible: ".*Security Guard Request.*"

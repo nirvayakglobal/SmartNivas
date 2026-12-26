@@ -258,7 +258,8 @@ class CommunityEngagementRepository:
         with database_transaction_scope() as database_cursor:
             database_cursor.execute(
                 """
-                SELECT poll_id, poll_type, poll_status, closes_at
+                SELECT poll_id, poll_type, poll_status, closes_at,
+                       (closes_at IS NOT NULL AND closes_at < NOW()) AS is_expired
                 FROM society_polls
                 WHERE poll_id = %s AND society_id = %s
                 FOR UPDATE
@@ -268,7 +269,7 @@ class CommunityEngagementRepository:
             poll_record = database_cursor.fetchone()
             if not poll_record:
                 return "POLL_NOT_FOUND"
-            if poll_record["poll_status"] != "OPEN":
+            if poll_record["poll_status"] != "OPEN" or poll_record.get("is_expired"):
                 return "POLL_CLOSED"
 
             database_cursor.execute(

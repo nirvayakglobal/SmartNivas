@@ -441,7 +441,7 @@ def create_smart_nivas_flask_application(
             society_folder = path_segments[0] if path_segments else ""
             category_folder = path_segments[1].lower() if len(path_segments) > 1 else ""
             if user_context.user_role == "SUPER_ADMIN":
-                if category_folder != "onboarding":
+                if category_folder not in {"onboarding", "onboarding_contracts"}:
                     return (
                         jsonify(
                             {
