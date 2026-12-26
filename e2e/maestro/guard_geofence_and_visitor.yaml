@@ -1,4 +1,4 @@
-appId: com.smartnivas.app
+appId: com.nirvayakglobal.smartnivas
 env:
   SOCIETY_CODE: ${E2E_SOCIETY_CODE}
   GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}

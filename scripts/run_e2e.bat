@@ -240,7 +240,7 @@ if "%ERRORLEVEL%"=="0" (
         if "!ERRORLEVEL!"=="0" (
             adb reverse tcp:5002 tcp:5002 >nul 2>&1
             echo.
-            echo [5/5] Building ^& installing Android APK ^(com.smartnivas.app^) on emulator...
+            echo [5/5] Building ^& installing Android APK ^(com.nirvayakglobal.smartnivas^) on emulator...
             set "APK_READY=0"
             if not defined ANDROID_HOME if exist "%LOCALAPPDATA%\Android\Sdk" set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
             if not defined ANDROID_SDK_ROOT if defined ANDROID_HOME set "ANDROID_SDK_ROOT=!ANDROID_HOME!"
@@ -248,6 +248,7 @@ if "%ERRORLEVEL%"=="0" (
                 powershell -NoProfile -Command "$p = '!ANDROID_HOME!'.Replace('\','\\'); Set-Content -Path '%ROOT_DIR%mobile_application\android\local.properties' -Value ('sdk.dir=' + $p) -Encoding ASCII"
             )
             pushd "%ROOT_DIR%mobile_application\android"
+            set "GRADLE_OPTS=-Djava.net.preferIPv4Stack=true"
             set "EXPO_PUBLIC_API_URL=http://10.0.2.2:5002"
             set "GRADLE_NDK_ARG="
             if defined ANDROID_HOME if not exist "!ANDROID_HOME!\ndk\27.1.12297006\source.properties" if exist "!ANDROID_HOME!\ndk\27.0.12077973\source.properties" set "GRADLE_NDK_ARG=-PndkVersionOverride=27.0.12077973"
@@ -280,7 +281,7 @@ if "%ERRORLEVEL%"=="0" (
                 call maestro test --format HTML-DETAILED --output "%REPORT_DIR%\maestro-report.html" --test-output-dir "%REPORT_DIR%\maestro-artifacts" "%ISOLATED_E2E_DIR%\mobile\flows"
                 if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
             ) else (
-                echo [FAIL] Skipping Maestro flows because com.smartnivas.app APK build/install failed.
+                echo [FAIL] Skipping Maestro flows because com.nirvayakglobal.smartnivas APK build/install failed.
             )
         ) else (
             echo [INFO] No Android emulator/device connected; skipping native Maestro flows ^(Expo Web already tested via Playwright^).

@@ -11,7 +11,7 @@ param(
     [string]$Mode = "Setup"
 )
 
-$PackageId = "com.smartnivas.app"
+$PackageId = "com.nirvayakglobal.smartnivas"
 
 $devices = adb devices | Select-String "\tdevice$"
 if (-not $devices) {

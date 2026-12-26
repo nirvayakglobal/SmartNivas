@@ -1,6 +1,7 @@
 // Maestro runScript helper: authenticates as Guard and submits a walk-in visitor
 // for the E2E resident's flat to trigger a real Gate Push Notification & Ring Modal.
-var apiBase = E2E_API_BASE_URL || "http://127.0.0.1:5002";
+var rawApiBase = typeof E2E_API_BASE_URL !== "undefined" ? String(E2E_API_BASE_URL).trim() : "";
+var apiBase = /^https?:\/\//i.test(rawApiBase) ? rawApiBase.replace(/\/+$/, "") : "http://127.0.0.1:5002";
 
 var loginRes = http.post(apiBase + "/api/auth/guard/login-passcode", {
   headers: { "Content-Type": "application/json" },

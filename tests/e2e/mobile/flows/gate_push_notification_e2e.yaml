@@ -1,4 +1,4 @@
-appId: com.smartnivas.app
+appId: com.nirvayakglobal.smartnivas
 env:
   E2E_API_BASE_URL: ${E2E_API_BASE_URL}
   E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
@@ -49,7 +49,7 @@ env:
     optional: true
 
 # 4. Killed-App Gate Push Notification -> Allow (TC-MOB-04)
-- stopApp: com.smartnivas.app
+- stopApp: com.nirvayakglobal.smartnivas
 - runScript: ../scripts/trigger_walkin_push.js
 - launchApp
 - extendedWaitUntil:

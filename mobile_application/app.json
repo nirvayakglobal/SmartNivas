@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.smartnivas.app",
+      "bundleIdentifier": "com.nirvayakglobal.smartnivas",
       "buildNumber": "1",
       "infoPlist": {
         "NSCameraUsageDescription": "Allow Smart Nivas to access your camera to capture visitor photos and scan QR passes.",
@@ -20,7 +20,7 @@
       }
     },
     "android": {
-      "package": "com.smartnivas.app",
+      "package": "com.nirvayakglobal.smartnivas",
       "versionCode": 1,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {

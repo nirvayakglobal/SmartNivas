@@ -2,7 +2,7 @@
 
 **Target Directories & Environment:**
 - **Web App:** `web_application/` (Central CRM `/CRM/*` & Society Admin Portal `/Society/Admin/*`, Base URL: `http://127.0.0.1:5001` / `http://127.0.0.1:5002`)
-- **Mobile App:** `mobile_application/` (Package ID: `com.smartnivas.app`, Expo Web: `http://localhost:8081`)
+- **Mobile App:** `mobile_application/` (Package ID: `com.nirvayakglobal.smartnivas`, Expo Web: `http://localhost:8081`)
 - **Backend / API:** `backend_api/` (Flask REST API, 13 blueprints / 187 route handlers)
 - **Test Output Root:** `tests/e2e/` (`web/`, `mobile/`, `shared/api-fixtures/`)
 
@@ -41,7 +41,7 @@
 
 ---
 
-## 3. Resident Member Mobile App & PWA (`mobile_application/` — `com.smartnivas.app`)
+## 3. Resident Member Mobile App & PWA (`mobile_application/` — `com.nirvayakglobal.smartnivas`)
 
 | Feature / Module | Platform | Happy Path Scenarios | Negative & Boundary Edge Cases | Test Layer | Required Test Data / Fixtures |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -80,7 +80,7 @@ Once approved, Phase 2 will generate:
 - `tests/e2e/playwright.config.ts` — Parallel workers, `trace: "on-first-retry"`, `screenshot: "only-on-failure"`, Web & Expo Web projects.
 - `tests/e2e/shared/api-fixtures/` — Isolated API-first seeding, token helpers, external service stubs, and cleanup utilities.
 - `tests/e2e/web/pages/` & `tests/e2e/web/specs/` — Page Object Model classes and independent Playwright specs.
-- `tests/e2e/mobile/subflows/` & `tests/e2e/mobile/flows/` — Reusable Maestro subflows (`login`, `navigation`, `logout`) and feature flows (`appId: com.smartnivas.app`).
+- `tests/e2e/mobile/subflows/` & `tests/e2e/mobile/flows/` — Reusable Maestro subflows (`login`, `navigation`, `logout`) and feature flows (`appId: com.nirvayakglobal.smartnivas`).
 - `tests/e2e/MISSING_SELECTORS.md` — Any missing `data-testid` (web) or `accessibilityLabel` / `resource-id` (mobile) selectors discovered during implementation (without modifying production code).
 
 ---
@@ -102,7 +102,7 @@ Once approved, Phase 2 will generate:
 
 | Dimension | Coverage Scope | Verification Method |
 | :--- | :--- | :--- |
-| **Android OS & Build Identity** | `com.smartnivas.app` aligned across `app.json` & `build.gradle`; Android 10 (API 29), Android 13 (API 33 `POST_NOTIFICATIONS` / `READ_MEDIA_IMAGES`), Android 14–15 (edge-to-edge & keyboard insets). | Config check + Playwright viewport (`360x800`, `412x915`) + Maestro Android flows |
-| **iOS OS & Firebase Push** | `bundleIdentifier: com.smartnivas.app`, `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSLocationWhenInUseUsageDescription`, `UIBackgroundModes: ["remote-notification"]`, Firebase iOS SDK with `isExpoGoRuntime` fallback; iPhone SE (`375x667`), iPhone 15 Pro (`393x852`), iPad (`768x1024`). | Config check + Playwright iOS viewports + Maestro iOS flows |
+| **Android OS & Build Identity** | `com.nirvayakglobal.smartnivas` aligned across `app.json` & `build.gradle`; Android 10 (API 29), Android 13 (API 33 `POST_NOTIFICATIONS` / `READ_MEDIA_IMAGES`), Android 14–15 (edge-to-edge & keyboard insets). | Config check + Playwright viewport (`360x800`, `412x915`) + Maestro Android flows |
+| **iOS OS & Firebase Push** | `bundleIdentifier: com.nirvayakglobal.smartnivas`, `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSLocationWhenInUseUsageDescription`, `UIBackgroundModes: ["remote-notification"]`, Firebase iOS SDK with `isExpoGoRuntime` fallback; iPhone SE (`375x667`), iPhone 15 Pro (`393x852`), iPad (`768x1024`). | Config check + Playwright iOS viewports + Maestro iOS flows |
 | **App Version & Force Update** | `GET /api/mobile/app-version?platform=android|ios&current_version=...` verifies `force_update_required` (`< min_version`), `update_available` (`< latest_version`), and `OK` states. | API + `ForceUpdateModal` tests |
 | **Multilingual & Accessibility** | Guard terminal `EN` / `हिं` / `ગુ` switching without clipping across 360px–768px widths. | Playwright + Maestro |

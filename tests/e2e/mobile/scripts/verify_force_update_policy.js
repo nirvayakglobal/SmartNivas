@@ -1,5 +1,6 @@
 // Maestro runScript helper: verifies /api/mobile/app-version force_update_required policy for Android
-var apiBase = E2E_API_BASE_URL || "http://127.0.0.1:5002";
+var rawApiBase = typeof E2E_API_BASE_URL !== "undefined" ? String(E2E_API_BASE_URL).trim() : "";
+var apiBase = /^https?:\/\//i.test(rawApiBase) ? rawApiBase.replace(/\/+$/, "") : "http://127.0.0.1:5002";
 
 var outdatedRes = http.get(apiBase + "/api/mobile/app-version?platform=android&current_version=0.1.0");
 if (!outdatedRes.ok) {

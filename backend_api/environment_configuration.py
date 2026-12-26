@@ -122,7 +122,7 @@ class ApplicationEnvironmentConfiguration:
     mobile_android_latest_version: str = os.environ.get("MOBILE_ANDROID_LATEST_VERSION", "1.0.0")
     mobile_android_store_url: str = os.environ.get(
         "MOBILE_ANDROID_STORE_URL",
-        "https://play.google.com/store/apps/details?id=com.smartnivas.app",
+        "https://play.google.com/store/apps/details?id=com.nirvayakglobal.smartnivas",
     )
     mobile_ios_min_version: str = os.environ.get("MOBILE_IOS_MIN_VERSION", "1.0.0")
     mobile_ios_latest_version: str = os.environ.get("MOBILE_IOS_LATEST_VERSION", "1.0.0")
