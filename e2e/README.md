@@ -3,7 +3,7 @@
 End-to-end automation for:
 - **Society Admin Portal** (`web_application`) via **Playwright**
 - **Mobile Application (Expo Web)** (`mobile_application`) via **Playwright**
-- **Mobile Application (Native Android/iOS)** via **Maestro** (`com.nirvayakglobal.smartnivas`)
+- **Mobile Application (Native Android/iOS)** via **Maestro** (`com.smartnivas.app`)
 
 ## 1. Setup
 

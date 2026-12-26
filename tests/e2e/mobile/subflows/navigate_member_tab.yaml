@@ -1,4 +1,4 @@
-appId: com.nirvayakglobal.smartnivas
+appId: com.smartnivas.app
 ---
 - tapOn:
     text: "${TARGET_TAB}"

@@ -1,4 +1,4 @@
-appId: com.nirvayakglobal.smartnivas
+appId: com.smartnivas.app
 ---
 - launchApp:
     clearState: true

@@ -1,4 +1,4 @@
-appId: com.nirvayakglobal.smartnivas
+appId: com.smartnivas.app
 env:
   E2E_API_BASE_URL: ${E2E_API_BASE_URL}
   E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}

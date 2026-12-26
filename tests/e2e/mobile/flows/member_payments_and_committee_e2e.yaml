@@ -1,4 +1,4 @@
-appId: com.nirvayakglobal.smartnivas
+appId: com.smartnivas.app
 env:
   E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
   E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
