@@ -2,6 +2,16 @@
 title Smart Nivas - Isolated E2E Test Runner
 setlocal EnableDelayedExpansion
 
+for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI\"
+set "CONSOLE_LOG=%ROOT_DIR%logs\e2e_console_output.txt"
+if not "%E2E_LOGGED%"=="1" (
+    if not exist "%ROOT_DIR%logs" mkdir "%ROOT_DIR%logs"
+    set "E2E_LOGGED=1"
+    echo [INFO] Logging full console output to "%CONSOLE_LOG%"
+    powershell -NoProfile -Command "$logPath = '%CONSOLE_LOG%'; if (Test-Path $logPath) { Remove-Item $logPath -Force }; $utf8NoBom = New-Object System.Text.UTF8Encoding($false); $sw = New-Object System.IO.StreamWriter($logPath, $false, $utf8NoBom); $sw.AutoFlush = $true; try { & cmd.exe /c '\"%~f0\" %*' 2>&1 | ForEach-Object { $line = $_ | Out-String; $line = $line -replace '\r?\n$', ''; Write-Host $line; $clean = [regex]::Replace($line, '\x1B\[[0-9;?]*[ -/]*[@-~]|\x1B\][^\x07]*\x07', ''); if ($clean.Trim().Length -gt 0) { $sw.WriteLine('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $clean) } else { $sw.WriteLine('') } } } finally { $sw.Dispose() }; exit $LASTEXITCODE"
+    exit /b !ERRORLEVEL!
+)
+
 echo =====================================================================
 echo  SMART NIVAS - ISOLATED E2E AUTOMATION RUNNER
 echo  Local Test DB: smart_nivas_e2e (127.0.0.1:3306) ^| Flask: :5002
@@ -110,7 +120,8 @@ if "%CHOICE%"=="" (
     echo   3. Mobile Application Functionality only ^(Expo Web + Android Emulator Maestro^)
     echo   4. Complete End-to-End Suite without Mobile Emulator ^(Headless Browser + Expo Web only^)
     echo.
-    set /p CHOICE="Enter choice [1-4, default 1]: "
+    echo Enter choice [1-4, default 1]:
+    set /p CHOICE=
     if "!CHOICE!"=="" set "CHOICE=1"
 )
 
@@ -227,7 +238,12 @@ if "%RUN_EMULATOR%"=="0" (
     echo [INFO] Mobile Emulator skipped ^(no-emulator / Expo Web only mode^).
 ) else (
 where maestro >nul 2>&1
-if "%ERRORLEVEL%"=="0" (
+if not "!ERRORLEVEL!"=="0" (
+    if exist "C:\maestro\bin\maestro.bat" set "PATH=C:\maestro\bin;!PATH!"
+    if exist "%USERPROFILE%\.maestro\bin\maestro.bat" set "PATH=%USERPROFILE%\.maestro\bin;!PATH!"
+)
+where maestro >nul 2>&1
+if "!ERRORLEVEL!"=="0" (
     if "%RUN_ISOLATED%"=="1" (
         powershell -NoProfile -Command "$devs = (& adb devices 2>$null | Select-String '\tdevice$'); if ($devs) { exit 0 } else { exit 1 }" >nul 2>&1
         if not "!ERRORLEVEL!"=="0" (
@@ -260,36 +276,56 @@ if "%ERRORLEVEL%"=="0" (
         if "!ERRORLEVEL!"=="0" (
             adb reverse tcp:5002 tcp:5002 >nul 2>&1
             echo.
-            echo [5/5] Building ^& installing Android APK ^(com.smartnivas.app^) on emulator...
+            echo [5/5] Preparing Android APK ^(com.smartnivas.app^) on emulator...
+            powershell -NoProfile -Command "$pkg = (& adb shell pm list packages com.smartnivas.app 2>$null | Out-String); if ($pkg -match 'package:com\.smartnivas\.app') { Write-Host '   -> Uninstalling existing com.smartnivas.app...'; & adb uninstall com.smartnivas.app }"
+
             set "APK_READY=0"
-            if not defined ANDROID_HOME if exist "%LOCALAPPDATA%\Android\Sdk" set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
-            if not defined ANDROID_SDK_ROOT if defined ANDROID_HOME set "ANDROID_SDK_ROOT=!ANDROID_HOME!"
-            if not exist "%ROOT_DIR%mobile_application\android\local.properties" if defined ANDROID_HOME (
-                powershell -NoProfile -Command "$p = '!ANDROID_HOME!'.Replace('\','\\'); Set-Content -Path '%ROOT_DIR%mobile_application\android\local.properties' -Value ('sdk.dir=' + $p) -Encoding ASCII"
+            set "SCRIPTS_DIR=%~dp0"
+            set "RESOLVED_APK_PATH=%E2E_APK_PATH%"
+            if "!RESOLVED_APK_PATH!"=="" (
+                for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "$d = '!SCRIPTS_DIR!'.TrimEnd('\'); $appRel = Join-Path $d 'app-release.apk'; if (Test-Path $appRel -PathType Leaf) { $appRel } else { Get-ChildItem -Path $d -Filter *.apk -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName }"`) do set "RESOLVED_APK_PATH=%%P"
             )
-            pushd "%ROOT_DIR%mobile_application\android"
-            set "GRADLE_OPTS=-Djava.net.preferIPv4Stack=true"
-            set "EXPO_PUBLIC_API_URL=http://10.0.2.2:5002"
-            set "GRADLE_NDK_ARG="
-            if defined ANDROID_HOME if not exist "!ANDROID_HOME!\ndk\27.1.12297006\source.properties" if exist "!ANDROID_HOME!\ndk\27.0.12077973\source.properties" set "GRADLE_NDK_ARG=-PndkVersionOverride=27.0.12077973"
-            call gradlew.bat assembleRelease !GRADLE_NDK_ARG!
-            if "!ERRORLEVEL!"=="0" (
-                if exist "app\build\outputs\apk\release\app-release.apk" (
-                    call adb install -r "app\build\outputs\apk\release\app-release.apk"
-                    if "!ERRORLEVEL!"=="0" (
-                        set "APK_READY=1"
-                    ) else (
-                        set "TEST_EXIT=!ERRORLEVEL!"
-                    )
+
+            if not "!RESOLVED_APK_PATH!"=="" (
+                echo   -^> Using APK from scripts folder: "!RESOLVED_APK_PATH!"
+                call adb install -r "!RESOLVED_APK_PATH!"
+                if "!ERRORLEVEL!"=="0" (
+                    set "APK_READY=1"
                 ) else (
-                    echo [WARN] app-release.apk not found after Gradle build.
-                    set "TEST_EXIT=1"
+                    echo [FAIL] Failed to install APK from "!RESOLVED_APK_PATH!".
+                    set "TEST_EXIT=!ERRORLEVEL!"
                 )
             ) else (
-                echo [FAIL] Android APK build failed.
-                set "TEST_EXIT=1"
+                echo   -^> No .apk found in scripts folder; building from source...
+                if not defined ANDROID_HOME if exist "%LOCALAPPDATA%\Android\Sdk" set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
+                if not defined ANDROID_SDK_ROOT if defined ANDROID_HOME set "ANDROID_SDK_ROOT=!ANDROID_HOME!"
+                if not exist "%ROOT_DIR%mobile_application\android\local.properties" if defined ANDROID_HOME (
+                    powershell -NoProfile -Command "$p = '!ANDROID_HOME!'.Replace('\','\\'); Set-Content -Path '%ROOT_DIR%mobile_application\android\local.properties' -Value ('sdk.dir=' + $p) -Encoding ASCII"
+                )
+                pushd "%ROOT_DIR%mobile_application\android"
+                set "GRADLE_OPTS=-Djava.net.preferIPv4Stack=true"
+                set "EXPO_PUBLIC_API_URL=http://10.0.2.2:5002"
+                set "GRADLE_NDK_ARG="
+                if defined ANDROID_HOME if not exist "!ANDROID_HOME!\ndk\27.1.12297006\source.properties" if exist "!ANDROID_HOME!\ndk\27.0.12077973\source.properties" set "GRADLE_NDK_ARG=-PndkVersionOverride=27.0.12077973"
+                call gradlew.bat assembleRelease !GRADLE_NDK_ARG!
+                if "!ERRORLEVEL!"=="0" (
+                    if exist "app\build\outputs\apk\release\app-release.apk" (
+                        call adb install -r "app\build\outputs\apk\release\app-release.apk"
+                        if "!ERRORLEVEL!"=="0" (
+                            set "APK_READY=1"
+                        ) else (
+                            set "TEST_EXIT=!ERRORLEVEL!"
+                        )
+                    ) else (
+                        echo [WARN] app-release.apk not found after Gradle build.
+                        set "TEST_EXIT=1"
+                    )
+                ) else (
+                    echo [FAIL] Android APK build failed.
+                    set "TEST_EXIT=1"
+                )
+                popd
             )
-            popd
             if "!APK_READY!"=="1" (
                 if exist "%ISOLATED_E2E_DIR%\mobile\test_gate_push_adb.ps1" (
                     echo [INFO] Granting Android notification ^& Full-Screen Intent permissions on emulator...
@@ -326,13 +362,15 @@ if "%RUN_PYTEST%"=="1" if exist "%REPORT_DIR%\pytest-gate-push.xml" echo    Pyte
 if "%RUN_PRIMARY%"=="1" if exist "%E2E_DIR%\playwright-report\index.html" echo    Playwright (Primary):  %E2E_DIR%\playwright-report\index.html
 if "%RUN_ISOLATED%"=="1" if exist "%ISOLATED_E2E_DIR%\playwright-report\index.html" echo    Playwright (Isolated): %ISOLATED_E2E_DIR%\playwright-report\index.html
 if exist "%REPORT_DIR%\maestro-report.html" echo    Maestro Mobile HTML:   %REPORT_DIR%\maestro-report.html
+echo    Full Console Text Log: %CONSOLE_LOG%
 echo ---------------------------------------------------------------------
 
 if "%CI_MODE%"=="0" (
     set "DEFAULT_RPT=N"
     if not "%TEST_EXIT%"=="0" set "DEFAULT_RPT=Y"
     set "SHOW_RPT="
-    set /p SHOW_RPT="Open generated HTML reports? (Y/N) [!DEFAULT_RPT!]: "
+    echo Open generated HTML reports? ^(Y/N^) [!DEFAULT_RPT!]:
+    set /p SHOW_RPT=
     if "!SHOW_RPT!"=="" set "SHOW_RPT=!DEFAULT_RPT!"
     if /i "!SHOW_RPT!"=="Y" (
         if "%RUN_PRIMARY%"=="1" if exist "%E2E_DIR%\playwright-report\index.html" start "" "%E2E_DIR%\playwright-report\index.html"
@@ -350,13 +388,14 @@ echo    Mobile Web:    http://localhost:8081
 echo ---------------------------------------------------------------------
 if "%CI_MODE%"=="0" (
     set "KEEP_CHOICE="
-    set /p KEEP_CHOICE="Keep E2E test data in smart_nivas_e2e to inspect in UI, or remove it now? [K/r, default K]: "
+    echo Keep E2E test data in smart_nivas_e2e to inspect in UI, or remove it now? [K/r, default K]:
+    set /p KEEP_CHOICE=
     if /i "!KEEP_CHOICE!"=="r" (
         python "%E2E_DIR%\scripts\sync_test_db.py" --cleanup
     ) else (
         echo [INFO] E2E test data kept in local smart_nivas_e2e for UI inspection.
+        pause
     )
-    pause
 ) else (
     echo [INFO] CI mode: E2E test data kept in local smart_nivas_e2e.
 )
