@@ -76,6 +76,10 @@ def create_authentication_blueprint(
         require_society_selection: bool = bool(
             request_payload.get("require_society_selection", False)
         )
+        raw_portal_mode: Optional[str] = request_payload.get("portal_mode")
+        portal_mode: Optional[str] = (
+            str(raw_portal_mode).strip().upper() if raw_portal_mode else None
+        )
 
         if not phone_number or not plaintext_password:
             return (
@@ -97,6 +101,7 @@ def create_authentication_blueprint(
                     str(society_unique_code) if society_unique_code else None
                 ),
                 require_society_selection=require_society_selection,
+                portal_mode=portal_mode,
             )
         )
 

@@ -222,6 +222,7 @@ class AuthenticationAndBootstrapService:
         plaintext_password: str,
         society_unique_code: Optional[str] = None,
         require_society_selection: bool = False,
+        portal_mode: Optional[str] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         Validates login credentials.
@@ -309,19 +310,53 @@ class AuthenticationAndBootstrapService:
             if not authenticated_user_record["is_active"]:
                 return False, "This user account has been deactivated.", None
 
-            if authenticated_user_record["approval_status"] != "APPROVED":
-                return (
-                    False,
-                    f"Account access is pending approval (Status: {authenticated_user_record['approval_status']}).",
-                    None,
-                )
-
             if authenticated_user_record["is_bootstrap_pending"]:
                 return (
                     False,
                     "Account activation is pending. Please complete initial setup using your activation link.",
                     None,
                 )
+
+            normalized_portal_mode: str = str(portal_mode or "").strip().upper()
+            if normalized_portal_mode == "MEMBER":
+                if authenticated_user_record.get("user_role") != "RESIDENT":
+                    return (
+                        False,
+                        "Society Admin accounts can only access the Web Admin Portal. Please register as a Resident to use the Member Portal.",
+                        None,
+                    )
+                if (
+                    authenticated_user_record.get("flat_id") is None
+                    or not authenticated_user_record.get("resident_type")
+                ):
+                    return (
+                        False,
+                        "Please complete your Resident registration in the Member Portal and wait for approval before signing in.",
+                        None,
+                    )
+                if authenticated_user_record["approval_status"] != "APPROVED":
+                    return (
+                        False,
+                        f"Account access is pending approval (Status: {authenticated_user_record['approval_status']}).",
+                        None,
+                    )
+            elif authenticated_user_record["approval_status"] != "APPROVED":
+                # Allow committee/admin users to continue accessing the Web Admin Portal
+                # while their flat resident registration is pending approval.
+                committee_profile = (
+                    self._committee_rbac_service.resolve_user_access_profile_with_cursor(
+                        database_cursor=database_cursor,
+                        user_id=authenticated_user_record["user_id"],
+                        society_id=authenticated_user_record["society_id"],
+                        user_role=authenticated_user_record["user_role"],
+                    )
+                )
+                if not committee_profile.get("is_committee_member"):
+                    return (
+                        False,
+                        f"Account access is pending approval (Status: {authenticated_user_record['approval_status']}).",
+                        None,
+                    )
 
             # Check society licensing status for non-super-admin users
             society_details: Optional[Dict[str, Any]] = None
@@ -471,6 +506,8 @@ class AuthenticationAndBootstrapService:
                 for resident_row in resident_candidates
                 if resident_row.get("is_active")
                 and resident_row.get("approval_status") == "APPROVED"
+                and resident_row.get("flat_id") is not None
+                and bool(resident_row.get("resident_type"))
             ]
             if require_society_selection and society_id is None and approved_candidates:
                 available_societies = self._build_available_societies_list(
@@ -584,6 +621,8 @@ class AuthenticationAndBootstrapService:
                 for resident_row in resident_candidates
                 if resident_row.get("is_active")
                 and resident_row.get("approval_status") == "APPROVED"
+                and resident_row.get("flat_id") is not None
+                and bool(resident_row.get("resident_type"))
             ]
             if not approved_candidates:
                 return False, "No approved member account found for this mobile number."
@@ -862,39 +901,6 @@ class AuthenticationAndBootstrapService:
                                 "flat_number": matched_flat_number,
                             }
                         )
-
-                    if synced_flats:
-                        primary_flat_id: int = int(synced_flats[0]["flat_id"])
-                        self._society_topology_repository.update_user_flat_id(
-                            database_cursor=database_cursor,
-                            user_id=target_user_id,
-                            flat_id=primary_flat_id,
-                        )
-
-                        existing_resident_record = (
-                            self._society_topology_repository.find_user_by_society_phone_and_role(
-                                database_cursor=database_cursor,
-                                society_id=target_society_id,
-                                phone_number=pending_user_record["phone_number"],
-                                user_role="RESIDENT",
-                            )
-                        )
-                        if not existing_resident_record:
-                            resolved_name: str = (
-                                updated_full_name
-                                or pending_user_record.get("full_name")
-                                or "Society Admin"
-                            )
-                            self._society_topology_repository.insert_resident_user(
-                                database_cursor=database_cursor,
-                                society_id=target_society_id,
-                                flat_id=primary_flat_id,
-                                full_name=resolved_name,
-                                phone_number=pending_user_record["phone_number"],
-                                password_hash=new_password_hash,
-                                resident_type="OWNER",
-                                approval_status="APPROVED",
-                            )
 
             # Retrieve active user record post-update (including linked flat_id)
             activated_user_record: Optional[Dict[str, Any]] = (
