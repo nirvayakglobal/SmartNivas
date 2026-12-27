@@ -703,7 +703,7 @@ class SocietyTopologyAndUserRepository:
         Never returns password_hash or bootstrap_activation_token.
         """
         select_query: str = (
-            "SELECT user_id, society_id, flat_id, full_name, phone_number, "
+            "SELECT user_id, society_id, flat_id, full_name, phone_number, email, "
             "user_role, resident_type, relationship_type, "
             "stays_regularly, receive_security_alerts, is_password_set, "
             "approval_status, added_by_user_id, created_at "
@@ -734,14 +734,15 @@ class SocietyTopologyAndUserRepository:
         stays_regularly: bool,
         receive_security_alerts: bool,
         added_by_user_id: int,
+        email: Optional[str] = None,
     ) -> int:
         """Inserts an auto-approved family member into a flat."""
         insert_query: str = (
             "INSERT INTO users ("
-            "society_id, flat_id, full_name, phone_number, password_hash, is_password_set, "
+            "society_id, flat_id, full_name, phone_number, email, password_hash, is_password_set, "
             "user_role, resident_type, relationship_type, stays_regularly, receive_security_alerts, "
             "approval_status, added_by_user_id, is_active"
-            ") VALUES (%s, %s, %s, %s, %s, %s, 'RESIDENT', %s, %s, %s, %s, 'APPROVED', %s, TRUE)"
+            ") VALUES (%s, %s, %s, %s, %s, %s, %s, 'RESIDENT', %s, %s, %s, %s, 'APPROVED', %s, TRUE)"
         )
         database_cursor.execute(
             insert_query,
@@ -750,6 +751,7 @@ class SocietyTopologyAndUserRepository:
                 flat_id,
                 full_name,
                 phone_number,
+                email,
                 password_hash,
                 is_password_set,
                 resident_type,
@@ -772,12 +774,14 @@ class SocietyTopologyAndUserRepository:
         relationship_type: str,
         stays_regularly: bool,
         receive_security_alerts: bool,
+        email: Optional[str] = None,
     ) -> bool:
         """Updates a family member's profile and security alert preferences."""
         update_query: str = (
             "UPDATE users SET "
             "full_name = %s, "
             "phone_number = %s, "
+            "email = %s, "
             "relationship_type = %s, "
             "stays_regularly = %s, "
             "receive_security_alerts = %s "
@@ -789,6 +793,7 @@ class SocietyTopologyAndUserRepository:
             (
                 full_name,
                 phone_number,
+                email,
                 relationship_type,
                 stays_regularly,
                 receive_security_alerts,

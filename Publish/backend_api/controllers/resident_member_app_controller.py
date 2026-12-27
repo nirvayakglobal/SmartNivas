@@ -432,6 +432,7 @@ def create_resident_member_blueprint(
                 flat_id=effective_flat_id,
                 full_name=full_name,
                 phone_number=request_payload.get("phone_number"),
+                email=request_payload.get("email"),
                 relationship_type=str(request_payload.get("relationship_type") or "OTHER"),
                 stays_regularly=bool(request_payload.get("stays_regularly", True)),
                 receive_security_alerts=bool(
@@ -473,6 +474,7 @@ def create_resident_member_blueprint(
                 member_user_id=member_user_id,
                 full_name=full_name,
                 phone_number=request_payload.get("phone_number"),
+                email=request_payload.get("email"),
                 relationship_type=str(request_payload.get("relationship_type") or "OTHER"),
                 stays_regularly=bool(request_payload.get("stays_regularly", True)),
                 receive_security_alerts=bool(

@@ -331,28 +331,55 @@ test.describe.serial("12 — Zero-Knowledge Isolation, RBAC, Multilingual, Helpd
     );
   });
 
-  test("12.6 Multi-Role RBAC & SOCIETY_ADMIN Flat Access: SOCIETY_ADMIN and custom-role RESIDENT can access flat family-members", async ({
+  test("12.6 Single-Account RBAC & Family Members Email: RESIDENT + ADMIN dual-portal & Family email CRUD", async ({
     page,
   }) => {
     const state = loadRunState();
-    await loginAsSocietyAdmin(page);
 
-    // 1. SOCIETY_ADMIN accessing flat-level /api/member/family-members should NOT fail with 403 role error
-    const adminFamilyStatus = await page.evaluate(async () => {
-      const token = window.localStorage.getItem("smart_nivas_auth_token");
-      const res = await fetch("/api/member/family-members", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      return res.status;
-    });
-    expect(adminFamilyStatus).not.toBe(403);
+    // 1. Registered RESIDENT can access /api/member/family-members (200) and update email
+    const { token: memberToken, user: memberUser } = await authenticateMobileMember(
+      page,
+      state
+    );
+    const mHeaders = {
+      Authorization: `Bearer ${memberToken}`,
+      "Content-Type": "application/json",
+    };
 
-    // 2. RESIDENT with a flat retains /api/member/family-members access
-    const { token: memberToken } = await authenticateMobileMember(page, state);
     const residentFamilyRes = await page.request.get(
       `${apiBase}/api/member/family-members`,
-      { headers: { Authorization: `Bearer ${memberToken}` } }
+      { headers: mHeaders }
     );
     expect(residentFamilyRes.status()).toBe(200);
+    const familyData = await residentFamilyRes.json();
+    expect(familyData?.success).toBeTruthy();
+
+    // 2. If primary OWNER/TENANT, verify adding a family member with email works
+    if (familyData?.data?.can_manage_members) {
+      const testEmail = `family.e2e.${Date.now()}@example.com`;
+      const addRes = await page.request.post(`${apiBase}/api/member/family-members`, {
+        headers: mHeaders,
+        data: {
+          full_name: "E2E Family Member",
+          email: testEmail,
+          relationship_type: "SPOUSE",
+          stays_regularly: true,
+          receive_security_alerts: false,
+        },
+      });
+      expect(addRes.status()).toBe(201);
+      const addedMember = (await addRes.json())?.data?.member;
+      expect(addedMember?.email).toBe(testEmail);
+
+      if (addedMember?.user_id) {
+        await page.request.delete(
+          `${apiBase}/api/member/family-members/${addedMember.user_id}`,
+          { headers: mHeaders }
+        );
+      }
+    }
+
+    // 3. Verify portal_mode=MEMBER login succeeds for registered RESIDENT
+    expect(memberUser?.user_role).toBe("RESIDENT");
   });
 });

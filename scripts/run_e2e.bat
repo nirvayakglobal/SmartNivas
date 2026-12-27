@@ -100,7 +100,7 @@ set "E2E_WEB_BASE_URL=http://127.0.0.1:5002"
 set "E2E_API_BASE_URL=http://127.0.0.1:5002"
 set "E2E_MOBILE_WEB_URL=http://localhost:8081"
 
-REM 4. Choose test mode (supports CLI arg: 1/all | 2/visual | 3/mobile)
+REM 4. Choose test mode (supports CLI arg: 1/all | 2/visual | 3/mobile | 4/no-emulator)
 set "CHOICE=%~1"
 if "%CHOICE%"=="" (
     echo.
@@ -108,8 +108,9 @@ if "%CHOICE%"=="" (
     echo   1. Complete End-to-End Suite ^(Headless Browser + Android Emulator + 100%% Verification^) [Default]
     echo   2. Complete End-to-End Suite ^(Visible Browser + Android Emulator + 100%% Verification^)
     echo   3. Mobile Application Functionality only ^(Expo Web + Android Emulator Maestro^)
+    echo   4. Complete End-to-End Suite without Mobile Emulator ^(Headless Browser + Expo Web only^)
     echo.
-    set /p CHOICE="Enter choice [1-3, default 1]: "
+    set /p CHOICE="Enter choice [1-4, default 1]: "
     if "!CHOICE!"=="" set "CHOICE=1"
 )
 
@@ -124,6 +125,7 @@ set "RUN_ISOLATED=0"
 set "ISOLATED_PROJECT="
 set "RUN_PRIMARY=0"
 set "RUN_PYTEST=1"
+set "RUN_EMULATOR=1"
 set "HEADED_FLAG="
 set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
 
@@ -167,6 +169,21 @@ if /i "%CHOICE%"=="mobile" (
     set "RUN_PYTEST=1"
     set "ISOLATED_PROJECT=--project=mobile-expo-web --project=mobile-compat"
 )
+if /i "%CHOICE%"=="4" (
+    set "RUN_PRIMARY=1"
+    set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=0"
+)
+if /i "%CHOICE%"=="no-emulator" (
+    set "RUN_PRIMARY=1"
+    set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=0"
+)
+if /i "%CHOICE%"=="expo-web" (
+    set "RUN_PRIMARY=1"
+    set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=0"
+)
 
 set "REPORT_DIR=%ROOT_DIR%logs\reports"
 if not exist "%REPORT_DIR%" mkdir "%REPORT_DIR%"
@@ -206,6 +223,9 @@ if "%RUN_ISOLATED%"=="1" (
     )
 )
 
+if "%RUN_EMULATOR%"=="0" (
+    echo [INFO] Mobile Emulator skipped ^(no-emulator / Expo Web only mode^).
+) else (
 where maestro >nul 2>&1
 if "%ERRORLEVEL%"=="0" (
     if "%RUN_ISOLATED%"=="1" (
@@ -289,6 +309,7 @@ if "%ERRORLEVEL%"=="0" (
     )
 ) else (
     echo [INFO] Maestro CLI not found on PATH; skipping native mobile YAML flows.
+)
 )
 
 echo.

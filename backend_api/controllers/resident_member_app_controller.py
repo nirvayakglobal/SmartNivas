@@ -70,7 +70,7 @@ def create_resident_member_blueprint(
         return user.flat_id
 
     @member_blueprint.route("/pending-visitors", methods=["GET"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_pending_visitors():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -83,7 +83,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": True, "data": pending}), 200
 
     @member_blueprint.route("/decide-visitor", methods=["POST"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_decide_visitor():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -126,7 +126,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": True, "message": msg}), 200
 
     @member_blueprint.route("/pre-approve-guest", methods=["POST"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"], required_feature_flag="enable_preapproval_passcode")
+    @require_society_permission(allowed_roles=["RESIDENT"], required_feature_flag="enable_preapproval_passcode")
     def handle_pre_approve_guest():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -162,7 +162,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": True, "message": msg, "data": result}), 201
 
     @member_blueprint.route("/activity-history", methods=["GET"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_activity_history():
         user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -383,7 +383,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": success, "message": message}), (200 if success else 400)
 
     @member_blueprint.route("/family-members", methods=["GET"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_list_flat_family_members():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -411,7 +411,7 @@ def create_resident_member_blueprint(
         )
 
     @member_blueprint.route("/family-members", methods=["POST"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_add_flat_family_member():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -432,6 +432,7 @@ def create_resident_member_blueprint(
                 flat_id=effective_flat_id,
                 full_name=full_name,
                 phone_number=request_payload.get("phone_number"),
+                email=request_payload.get("email"),
                 relationship_type=str(request_payload.get("relationship_type") or "OTHER"),
                 stays_regularly=bool(request_payload.get("stays_regularly", True)),
                 receive_security_alerts=bool(
@@ -451,7 +452,7 @@ def create_resident_member_blueprint(
         )
 
     @member_blueprint.route("/family-members/<int:member_user_id>", methods=["PUT"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_update_flat_family_member(member_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -473,6 +474,7 @@ def create_resident_member_blueprint(
                 member_user_id=member_user_id,
                 full_name=full_name,
                 phone_number=request_payload.get("phone_number"),
+                email=request_payload.get("email"),
                 relationship_type=str(request_payload.get("relationship_type") or "OTHER"),
                 stays_regularly=bool(request_payload.get("stays_regularly", True)),
                 receive_security_alerts=bool(
@@ -492,7 +494,7 @@ def create_resident_member_blueprint(
         )
 
     @member_blueprint.route("/family-members/<int:member_user_id>", methods=["DELETE"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_remove_flat_family_member(member_user_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -515,7 +517,7 @@ def create_resident_member_blueprint(
         )
 
     @member_blueprint.route("/amenities/bookings", methods=["GET"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_member_amenity_bookings():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         effective_flat_id = _resolve_effective_flat_id(user)
@@ -525,7 +527,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": True, "data": rows}), 200
 
     @member_blueprint.route("/amenities/bookings", methods=["POST"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_create_member_amenity_booking():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         effective_flat_id = _resolve_effective_flat_id(user)
@@ -538,7 +540,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
 
     @member_blueprint.route("/vehicles", methods=["GET"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_member_vehicles():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         effective_flat_id = _resolve_effective_flat_id(user)
@@ -548,7 +550,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": True, "data": rows}), 200
 
     @member_blueprint.route("/vehicles", methods=["POST"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_create_member_vehicle():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         effective_flat_id = _resolve_effective_flat_id(user)
@@ -561,7 +563,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
 
     @member_blueprint.route("/visitor-parking", methods=["GET"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_member_visitor_parking():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         effective_flat_id = _resolve_effective_flat_id(user)
@@ -571,7 +573,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": True, "data": rows}), 200
 
     @member_blueprint.route("/visitor-parking", methods=["POST"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_create_member_visitor_parking():
         user: AuthenticatedUserContext = flask_global_context.authenticated_user_context
         effective_flat_id = _resolve_effective_flat_id(user)
@@ -584,7 +586,7 @@ def create_resident_member_blueprint(
         return jsonify({"success": ok, "message": msg, "data": data}), (201 if ok else 400)
 
     @member_blueprint.route("/ads", methods=["GET"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_get_member_active_ads():
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -607,7 +609,7 @@ def create_resident_member_blueprint(
             return jsonify({"success": False, "message": str(server_error)}), 500
 
     @member_blueprint.route("/ads/<int:ad_id>/track", methods=["POST"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_track_member_ad_event(ad_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context
@@ -637,7 +639,7 @@ def create_resident_member_blueprint(
             return jsonify({"success": False, "message": str(server_error)}), 500
 
     @member_blueprint.route("/ads/<int:ad_id>/feedback", methods=["POST"])
-    @require_society_permission(allowed_roles=["RESIDENT", "SOCIETY_ADMIN"])
+    @require_society_permission(allowed_roles=["RESIDENT"])
     def handle_submit_member_ad_feedback(ad_id: int):
         authenticated_user: AuthenticatedUserContext = (
             flask_global_context.authenticated_user_context

@@ -44,6 +44,7 @@ export default function FamilyMembersSection({
   const [fullNameInput, setFullNameInput] = useState("");
   const [hasMobileNumber, setHasMobileNumber] = useState(true);
   const [phoneNumberInput, setPhoneNumberInput] = useState("");
+  const [emailInput, setEmailInput] = useState("");
   const [relationshipType, setRelationshipType] = useState("SON");
   const [staysRegularly, setStaysRegularly] = useState(true);
   const [receiveSecurityAlerts, setReceiveSecurityAlerts] = useState(true);
@@ -74,6 +75,7 @@ export default function FamilyMembersSection({
     setFullNameInput("");
     setHasMobileNumber(true);
     setPhoneNumberInput("");
+    setEmailInput("");
     setRelationshipType("SON");
     setStaysRegularly(true);
     setReceiveSecurityAlerts(true);
@@ -86,6 +88,7 @@ export default function FamilyMembersSection({
     const memberHasPhone = Boolean(memberRecord.phone_number);
     setHasMobileNumber(memberHasPhone);
     setPhoneNumberInput(memberRecord.phone_number || "");
+    setEmailInput(memberRecord.email || "");
     setRelationshipType(memberRecord.relationship_type || "OTHER");
     setStaysRegularly(Boolean(memberRecord.stays_regularly));
     setReceiveSecurityAlerts(
@@ -97,6 +100,7 @@ export default function FamilyMembersSection({
   const handleSaveMember = async () => {
     const trimmedName = fullNameInput.trim();
     const trimmedPhone = hasMobileNumber ? phoneNumberInput.trim() : "";
+    const trimmedEmail = emailInput.trim().toLowerCase();
 
     if (trimmedName.length < 2) {
       Alert.alert("Invalid Name", "Please enter the member's full name.");
@@ -109,11 +113,19 @@ export default function FamilyMembersSection({
       );
       return;
     }
+    if (trimmedEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmedEmail)) {
+      Alert.alert(
+        "Invalid Email Address",
+        "Please enter a valid email address or leave it blank."
+      );
+      return;
+    }
 
     setIsSubmitting(true);
     const requestPayload = {
       full_name: trimmedName,
       phone_number: hasMobileNumber ? trimmedPhone : null,
+      email: trimmedEmail || null,
       relationship_type: relationshipType,
       stays_regularly: staysRegularly,
       receive_security_alerts: hasMobileNumber ? receiveSecurityAlerts : false,
@@ -158,6 +170,7 @@ export default function FamilyMembersSection({
         body: JSON.stringify({
           full_name: memberRecord.full_name,
           phone_number: memberRecord.phone_number,
+          email: memberRecord.email || null,
           relationship_type: memberRecord.relationship_type || "OTHER",
           stays_regularly: Boolean(memberRecord.stays_regularly),
           receive_security_alerts: nextAlertValue,
@@ -319,6 +332,9 @@ export default function FamilyMembersSection({
                         ? `📱 ${memberItem.phone_number}`
                         : "No mobile number (Non-login member)"}
                     </Text>
+                    {memberItem.email ? (
+                      <Text style={styles.memberPhone}>{`✉️ ${memberItem.email}`}</Text>
+                    ) : null}
                   </View>
                 </View>
 
@@ -458,6 +474,17 @@ export default function FamilyMembersSection({
                 placeholderTextColor={COLORS.inkPlaceholder}
                 value={fullNameInput}
                 onChangeText={setFullNameInput}
+              />
+
+              <Text style={styles.fieldLabel}>Email Address (for OTP Login &amp; Reset)</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="e.g. name@example.com"
+                placeholderTextColor={COLORS.inkPlaceholder}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={emailInput}
+                onChangeText={setEmailInput}
               />
 
               {!editingMember?.is_primary_member ? (

@@ -545,8 +545,12 @@ class MobileOnboardingService:
                 )
             )
             if existing_user:
+                is_unregistered_bootstrap_admin: bool = (
+                    existing_user.get("flat_id") is None
+                    and not existing_user.get("resident_type")
+                )
                 existing_status: str = existing_user.get("approval_status", "PENDING")
-                if existing_status == "APPROVED":
+                if existing_status == "APPROVED" and not is_unregistered_bootstrap_admin:
                     return (
                         False,
                         "This mobile number is already registered and approved for this society. Please sign in.",
@@ -558,7 +562,7 @@ class MobileOnboardingService:
                         "Your registration request is already pending approval from the Society Admin.",
                         None,
                     )
-                # If REJECTED, allow resubmission by updating the existing record back to PENDING
+                # Update existing bootstrap admin (flat_id=NULL) or REJECTED resident back to PENDING
                 self._society_topology_repository.update_resident_user(
                     database_cursor=database_cursor,
                     society_id=society_id,

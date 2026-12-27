@@ -74,6 +74,18 @@ class FlatFamilyMemberService:
         return True, digits_only, ""
 
     @staticmethod
+    def _normalize_optional_email(
+        raw_email: Optional[str],
+    ) -> Tuple[bool, Optional[str], str]:
+        """Normalizes an optional email address; returns (is_valid, normalized_or_none, error_message)."""
+        cleaned_email: str = str(raw_email or "").strip().lower()
+        if not cleaned_email:
+            return True, None, ""
+        if len(cleaned_email) > 160 or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", cleaned_email):
+            return False, None, "Please enter a valid email address or leave it blank."
+        return True, cleaned_email, ""
+
+    @staticmethod
     def _normalize_relationship_type(raw_relationship: Optional[str]) -> str:
         cleaned_relation: str = str(raw_relationship or "OTHER").strip().upper().replace(" ", "_")
         if cleaned_relation in ALLOWED_RELATIONSHIP_TYPES:
@@ -88,6 +100,7 @@ class FlatFamilyMemberService:
             "flat_id": member_record["flat_id"],
             "full_name": member_record["full_name"],
             "phone_number": member_record.get("phone_number"),
+            "email": member_record.get("email"),
             "has_mobile_number": bool(member_record.get("phone_number")),
             "resident_type": member_record.get("resident_type"),
             "relationship_type": member_record.get("relationship_type") or (
@@ -163,6 +176,7 @@ class FlatFamilyMemberService:
         relationship_type: str,
         stays_regularly: bool,
         receive_security_alerts: bool,
+        email: Optional[str] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         Adds an auto-approved family member to the primary Owner/Tenant's flat.
@@ -176,6 +190,12 @@ class FlatFamilyMemberService:
         )
         if not phone_valid:
             return False, phone_error, None
+
+        email_valid, normalized_email, email_error = (
+            self._normalize_optional_email(email)
+        )
+        if not email_valid:
+            return False, email_error, None
 
         normalized_relation: str = self._normalize_relationship_type(relationship_type)
         effective_receive_alerts: bool = (
@@ -241,6 +261,7 @@ class FlatFamilyMemberService:
                     flat_id=flat_id,
                     full_name=cleaned_full_name,
                     phone_number=normalized_phone,
+                    email=normalized_email,
                     password_hash=placeholder_password_hash,
                     is_password_set=is_password_set_flag,
                     resident_type=family_resident_type,
@@ -276,6 +297,7 @@ class FlatFamilyMemberService:
         relationship_type: str,
         stays_regularly: bool,
         receive_security_alerts: bool,
+        email: Optional[str] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """Updates a family member's details and security alert opt-in."""
         cleaned_full_name: str = str(full_name or "").strip()
@@ -287,6 +309,12 @@ class FlatFamilyMemberService:
         )
         if not phone_valid:
             return False, phone_error, None
+
+        email_valid, normalized_email, email_error = (
+            self._normalize_optional_email(email)
+        )
+        if not email_valid:
+            return False, email_error, None
 
         normalized_relation: str = self._normalize_relationship_type(relationship_type)
         effective_receive_alerts: bool = (
@@ -364,6 +392,7 @@ class FlatFamilyMemberService:
                 member_user_id=member_user_id,
                 full_name=cleaned_full_name,
                 phone_number=final_phone,
+                email=normalized_email,
                 relationship_type=final_relation,
                 stays_regularly=effective_stays_regularly,
                 receive_security_alerts=effective_receive_alerts if final_phone else False,

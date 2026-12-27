@@ -297,14 +297,17 @@ CREATE TABLE notices (
 
 ---
 
-## 4. Multi-Role Resident RBAC, `SOCIETY_ADMIN` Flat Access & Mobile Login Flows
+## 4. Multi-Role Resident RBAC, Single-Account Onboarding & Mobile Login Flows
 
-### 4.1 Role & Committee RBAC Flow
-- **Default Member Role**: All registered/imported society members default to `users.user_role = 'RESIDENT'`.
-- **Committee & Custom Roles**: A subset of residents (e.g., 10–20 committee members) can hold additional responsibilities via `society_committee_assignments` + `society_roles` (including `is_admin_role = TRUE` or custom `web_permissions` / `mobile_permissions`). Assigning a committee or admin role keeps `users.user_role = 'RESIDENT'`, so:
-  - Flat-level resident endpoints (`/api/member/family-members`, `/pending-visitors`, `/decide-visitor`, `/pre-approve-guest`, `/activity-history`, `/amenities/bookings`, `/vehicles`, `/visitor-parking`, `/ads`) remain accessible.
-  - Committee/admin endpoints (`allowed_roles=["SOCIETY_ADMIN", "RESIDENT"]` with `required_permission` / `required_mobile_permission`) enforce the assigned role's permissions (while non-committee `RESIDENT`s receive `403`).
-- **`SOCIETY_ADMIN` Flat-Level Access**: The root `SOCIETY_ADMIN` user (`users.user_role = 'SOCIETY_ADMIN'`) may also own/reside in a flat in the society. Flat-level resident endpoints in `resident_member_app_controller.py` allow `["RESIDENT", "SOCIETY_ADMIN"]` and validate flat affiliation via `_resolve_effective_flat_id(...)` and `FlatFamilyMemberService` (a `SOCIETY_ADMIN` without a flat receives `400 No flat associated with user.`).
+### 4.1 Single-Account Role & Committee RBAC Flow
+- **Default Onboarded Admin User**: During society onboarding, the initial contact user is created with `users.user_role = 'RESIDENT'`, `flat_id = NULL`, `resident_type = NULL`, `approval_status = 'APPROVED'`, and is assigned the seeded `ADMIN` role (`is_admin_role = TRUE`) in `society_committee_assignments`.
+- **Portal Gate Before Resident Registration**:
+  - While `flat_id IS NULL` or `resident_type IS NULL`, the user can access the **Web Admin Portal** via their `ADMIN` committee role, but is **blocked** from Member Portal login (`portal_mode = 'MEMBER'`) and Member OTP login.
+  - When that same mobile number completes **Member Portal** registration (`flat_id`, `OWNER`/`TENANT`, `email`, KYC documents), `complete_member_registration` updates that **same `users` row** (`approval_status = 'PENDING'`), preserving their `ADMIN` committee assignment.
+  - While `approval_status = 'PENDING'`, Web Admin Portal access remains active via their committee assignment while Member Portal login remains blocked until approved (`approval_status = 'APPROVED'`).
+  - Once approved, that **single `RESIDENT` + `ADMIN` account** works in **both** the Web Admin Portal and the Mobile Member Portal.
+- **Strict Resident Endpoints**: All flat-level Member Portal endpoints (`/api/member/family-members`, `/pending-visitors`, `/decide-visitor`, `/pre-approve-guest`, `/activity-history`, `/amenities/bookings`, `/vehicles`, `/visitor-parking`, `/ads`) strictly require `user_role = 'RESIDENT'`.
+- **Family Members Email Support**: Primary `OWNER`/`TENANT` residents can add and update `email` for themselves and their family members via `/api/member/family-members`.
 
 ### 4.2 Member Login OTP & Last-Logged-In Device FCM Registration
 - **OTP Delivery**: `MEMBER_LOGIN`, `PASSWORD_RESET`, and `MEMBER_REGISTRATION` OTPs (`POST /api/auth/otp/send`) deliver the 6-digit OTP to the member's registered email address.

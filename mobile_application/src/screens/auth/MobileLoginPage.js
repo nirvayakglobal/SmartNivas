@@ -90,9 +90,19 @@ export default function MobileLoginPage({
       return;
     }
 
-    if (!isGuardPortal && authenticatedUser?.user_role === "GUARD") {
+    if (!isGuardPortal && authenticatedUser?.user_role !== "RESIDENT") {
       setErrorMessage(
-        "This device is configured for Member Portal. Please sign in with a Member account."
+        "This portal is for Residents only. Please register as a Resident or use the Web Admin Portal."
+      );
+      return;
+    }
+
+    if (
+      !isGuardPortal &&
+      (!authenticatedUser?.flat_id || !authenticatedUser?.resident_type)
+    ) {
+      setErrorMessage(
+        "Please complete your Resident registration in the Member Portal and wait for approval before signing in."
       );
       return;
     }
@@ -245,6 +255,7 @@ export default function MobileLoginPage({
       phone_number: phoneNumber.trim(),
       password: password.trim(),
       require_society_selection: !activeSocietyContext?.society_unique_code,
+      portal_mode: isGuardPortal ? "GUARD" : "MEMBER",
     };
     if (activeSocietyContext?.society_unique_code) {
       requestBody.society_code = activeSocietyContext.society_unique_code;
