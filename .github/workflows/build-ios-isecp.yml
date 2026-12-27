@@ -35,6 +35,24 @@ jobs:
         working-directory: mobile_application
         run: npx expo prebuild --platform ios --no-install
 
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            mobile_application/ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-pods-${{ hashFiles('mobile_application/package-lock.json', 'mobile_application/app.json') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Cache Xcode DerivedData
+        uses: actions/cache@v4
+        with:
+          path: mobile_application/ios/build
+          key: ${{ runner.os }}-xcode-derived-${{ hashFiles('mobile_application/package-lock.json', 'mobile_application/app.json') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-derived-
+
       - name: Build Unsigned iOS IPA
         working-directory: mobile_application/ios
         run: |

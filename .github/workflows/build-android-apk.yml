@@ -2,10 +2,6 @@ name: Build_Android_APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths:
-      - 'mobile_application/**'
 
 jobs:
   build-apk:
@@ -28,14 +24,19 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install dependencies
         working-directory: mobile_application
         run: npm ci
 
-      - name: Read app version
+      - name: Read app version & build date
         id: version
         working-directory: mobile_application
-        run: echo "APP_VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
+        run: |
+          echo "APP_VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
+          echo "BUILD_DATE=$(TZ='Asia/Kolkata' date +'%Y-%m-%d_%H-%M')" >> $GITHUB_OUTPUT
 
       - name: Restore google-services.json from secret
         working-directory: mobile_application
@@ -54,13 +55,17 @@ jobs:
 
       - name: Build Release APK
         working-directory: mobile_application/android
-        run: ./gradlew assembleRelease
+        run: |
+          ./gradlew assembleRelease \
+            -Dorg.gradle.caching=true \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=512m" \
+            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 
       - name: Upload APK artifact
         id: upload
         uses: actions/upload-artifact@v4
         with:
-          name: SmartNivas-v${{ steps.version.outputs.APP_VERSION }}-apk
+          name: SmartNivas-v${{ steps.version.outputs.APP_VERSION }}-${{ steps.version.outputs.BUILD_DATE }}-apk
           path: mobile_application/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
 
@@ -68,6 +73,8 @@ jobs:
         run: |
           echo "### Build_Android_APK (v${{ steps.version.outputs.APP_VERSION }})" >> $GITHUB_STEP_SUMMARY
           echo "- **Version:** \`v${{ steps.version.outputs.APP_VERSION }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Build Date:** \`${{ steps.version.outputs.BUILD_DATE }} IST\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Download URL:** ${{ steps.upload.outputs.artifact-url }}" >> $GITHUB_STEP_SUMMARY
           echo "Version: v${{ steps.version.outputs.APP_VERSION }}"
+          echo "Build Date: ${{ steps.version.outputs.BUILD_DATE }} IST"
           echo "Download URL: ${{ steps.upload.outputs.artifact-url }}"
