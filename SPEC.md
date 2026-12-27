@@ -294,3 +294,18 @@ CREATE TABLE notices (
     CONSTRAINT fk_notice_society FOREIGN KEY (society_id) REFERENCES societies(society_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
+
+---
+
+## 4. Multi-Role Resident RBAC, `SOCIETY_ADMIN` Flat Access & Mobile Login Flows
+
+### 4.1 Role & Committee RBAC Flow
+- **Default Member Role**: All registered/imported society members default to `users.user_role = 'RESIDENT'`.
+- **Committee & Custom Roles**: A subset of residents (e.g., 10–20 committee members) can hold additional responsibilities via `society_committee_assignments` + `society_roles` (including `is_admin_role = TRUE` or custom `web_permissions` / `mobile_permissions`). Assigning a committee or admin role keeps `users.user_role = 'RESIDENT'`, so:
+  - Flat-level resident endpoints (`/api/member/family-members`, `/pending-visitors`, `/decide-visitor`, `/pre-approve-guest`, `/activity-history`, `/amenities/bookings`, `/vehicles`, `/visitor-parking`, `/ads`) remain accessible.
+  - Committee/admin endpoints (`allowed_roles=["SOCIETY_ADMIN", "RESIDENT"]` with `required_permission` / `required_mobile_permission`) enforce the assigned role's permissions (while non-committee `RESIDENT`s receive `403`).
+- **`SOCIETY_ADMIN` Flat-Level Access**: The root `SOCIETY_ADMIN` user (`users.user_role = 'SOCIETY_ADMIN'`) may also own/reside in a flat in the society. Flat-level resident endpoints in `resident_member_app_controller.py` allow `["RESIDENT", "SOCIETY_ADMIN"]` and validate flat affiliation via `_resolve_effective_flat_id(...)` and `FlatFamilyMemberService` (a `SOCIETY_ADMIN` without a flat receives `400 No flat associated with user.`).
+
+### 4.2 Member Login OTP & Last-Logged-In Device FCM Registration
+- **OTP Delivery**: `MEMBER_LOGIN`, `PASSWORD_RESET`, and `MEMBER_REGISTRATION` OTPs (`POST /api/auth/otp/send`) deliver the 6-digit OTP to the member's registered email address.
+- **Single Active Device per Resident**: On every mobile login (`App.js` `handleLoginSuccess`), the app calls `POST /api/notifications/register-token`. `DeviceFcmTokenRepository.upsert_device_token` deactivates any other active tokens for the same `user_id` (for non-`GUARD` accounts) so push notifications are delivered to the last logged-in device.

@@ -160,9 +160,15 @@ def require_society_permission(
                 )
 
             # Enforce granular RBAC for committee residents and reassigned SOCIETY_ADMIN users
+            # on administrative/committee endpoints (skip when accessing flat-level RESIDENT routes).
             is_society_admin_rbac_subject: bool = (
                 authenticated_user.user_role == "SOCIETY_ADMIN"
                 and "SOCIETY_ADMIN" in allowed_roles
+                and (
+                    bool(required_permission)
+                    or bool(required_mobile_permission)
+                    or "RESIDENT" not in allowed_roles
+                )
             )
             if (not is_direct_role_allowed and is_committee_resident_candidate) or is_society_admin_rbac_subject:
                 if not committee_access_profile.get("is_committee_member"):

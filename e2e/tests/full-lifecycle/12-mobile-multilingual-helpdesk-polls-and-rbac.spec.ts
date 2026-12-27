@@ -330,4 +330,29 @@ test.describe.serial("12 — Zero-Knowledge Isolation, RBAC, Multilingual, Helpd
       { residentUserId: state.residentUserId, roleId: rbacSetup.roleId }
     );
   });
+
+  test("12.6 Multi-Role RBAC & SOCIETY_ADMIN Flat Access: SOCIETY_ADMIN and custom-role RESIDENT can access flat family-members", async ({
+    page,
+  }) => {
+    const state = loadRunState();
+    await loginAsSocietyAdmin(page);
+
+    // 1. SOCIETY_ADMIN accessing flat-level /api/member/family-members should NOT fail with 403 role error
+    const adminFamilyStatus = await page.evaluate(async () => {
+      const token = window.localStorage.getItem("smart_nivas_auth_token");
+      const res = await fetch("/api/member/family-members", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return res.status;
+    });
+    expect(adminFamilyStatus).not.toBe(403);
+
+    // 2. RESIDENT with a flat retains /api/member/family-members access
+    const { token: memberToken } = await authenticateMobileMember(page, state);
+    const residentFamilyRes = await page.request.get(
+      `${apiBase}/api/member/family-members`,
+      { headers: { Authorization: `Bearer ${memberToken}` } }
+    );
+    expect(residentFamilyRes.status()).toBe(200);
+  });
 });

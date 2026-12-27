@@ -181,6 +181,7 @@ export default function App() {
     setPortalMode(resolvedPortalMode);
     setPortalSetupLocked(true);
     setCurrentUser(authenticatedUser);
+    registerDeviceForFcmPushNotifications();
   };
 
   const handleLogout = async () => {

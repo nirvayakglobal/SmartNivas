@@ -176,7 +176,6 @@ class MobileOnboardingService:
         otp_code_hash: str = generate_password_hash(generated_otp_code)
         expires_at: datetime = datetime.now() + timedelta(minutes=10)
 
-        approved_resident_user_id: Optional[int] = None
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
             if normalized_purpose in ("MEMBER_LOGIN", "PASSWORD_RESET"):
                 resident_candidates = (
@@ -209,7 +208,6 @@ class MobileOnboardingService:
                         "No approved member account found for this mobile number.",
                         None,
                     )
-                approved_resident_user_id = approved_resident["user_id"]
                 target_email = self._normalize_and_validate_email(
                     approved_resident.get("email")
                 )
@@ -251,7 +249,11 @@ class MobileOnboardingService:
         otp_delivery_channel: str = "DEBUG_FALLBACK"
         push_sent_count: int = 0
 
-        if normalized_purpose in ("MEMBER_REGISTRATION", "PASSWORD_RESET") and target_email:
+        if (
+            normalized_purpose
+            in ("MEMBER_REGISTRATION", "PASSWORD_RESET", "MEMBER_LOGIN")
+            and target_email
+        ):
             email_sent, _ = self._email_delivery_service.send_otp_email(
                 recipient_email=target_email,
                 otp_code=generated_otp_code,
@@ -259,40 +261,6 @@ class MobileOnboardingService:
             )
             if email_sent:
                 otp_delivery_channel = "EMAIL"
-        elif normalized_purpose == "MEMBER_LOGIN" and approved_resident_user_id is not None:
-            registered_device_tokens: List[str] = (
-                self._device_token_repository.get_active_tokens_for_user(
-                    user_id=approved_resident_user_id
-                )
-            )
-            if registered_device_tokens:
-                delivery_summary: Dict[str, int] = (
-                    self._fcm_push_service.send_push_to_tokens(
-                        device_tokens=registered_device_tokens,
-                        notification_title="Smart Nivas Login OTP",
-                        notification_body=(
-                            f"Your Smart Nivas login OTP is {generated_otp_code}. "
-                            "Valid for 10 minutes."
-                        ),
-                        data_payload={
-                            "type": "MEMBER_LOGIN_OTP",
-                            "otp_code": generated_otp_code,
-                            "phone_number": normalized_phone,
-                        },
-                    )
-                )
-                push_sent_count = int(delivery_summary.get("sent", 0))
-                if push_sent_count > 0:
-                    otp_delivery_channel = "PUSH_NOTIFICATION"
-
-            if otp_delivery_channel != "PUSH_NOTIFICATION" and target_email:
-                email_sent, _ = self._email_delivery_service.send_otp_email(
-                    recipient_email=target_email,
-                    otp_code=generated_otp_code,
-                    purpose=normalized_purpose,
-                )
-                if email_sent:
-                    otp_delivery_channel = "EMAIL"
 
         response_data: Dict[str, Any] = {
             "phone_number": normalized_phone,

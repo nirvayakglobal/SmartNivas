@@ -28,8 +28,23 @@ class DeviceFcmTokenRepository:
     ) -> None:
         """
         Inserts or reassigns an FCM device token to the currently authenticated user.
+        For non-guard accounts (e.g. RESIDENT), deactivates any previously active
+        tokens for the same user_id so push notifications go to the last logged-in device.
         """
         with database_transaction_scope() as database_cursor:
+            if str(user_role or "").upper() != "GUARD":
+                deactivate_previous_tokens_sql: str = """
+                    UPDATE device_fcm_tokens
+                    SET is_active = FALSE
+                    WHERE user_id = %s
+                      AND device_token != %s
+                      AND is_active = TRUE
+                """
+                database_cursor.execute(
+                    deactivate_previous_tokens_sql,
+                    (user_id, device_token),
+                )
+
             upsert_token_sql: str = """
                 INSERT INTO device_fcm_tokens (
                     user_id, society_id, flat_id, user_role, device_token, platform, is_active
@@ -99,7 +114,7 @@ class DeviceFcmTokenRepository:
         """
         with database_read_scope() as database_cursor:
             query_sql: str = """
-                SELECT DISTINCT dft.device_token
+                SELECT dft.device_token
                 FROM device_fcm_tokens dft
                 JOIN users u ON dft.user_id = u.user_id
                 WHERE dft.flat_id = %s
@@ -108,6 +123,7 @@ class DeviceFcmTokenRepository:
                   AND u.is_active = TRUE
                   AND u.approval_status = 'APPROVED'
                   AND u.receive_security_alerts = TRUE
+                ORDER BY dft.updated_at DESC
             """
             database_cursor.execute(query_sql, (flat_id,))
             token_rows = database_cursor.fetchall()
@@ -119,10 +135,11 @@ class DeviceFcmTokenRepository:
         """
         with database_read_scope() as database_cursor:
             query_sql: str = """
-                SELECT DISTINCT device_token
+                SELECT device_token
                 FROM device_fcm_tokens
                 WHERE user_id = %s
                   AND is_active = TRUE
+                ORDER BY updated_at DESC
             """
             database_cursor.execute(query_sql, (user_id,))
             token_rows = database_cursor.fetchall()

@@ -301,7 +301,7 @@ export default function MobileLoginPage({
     setLoginOtpSent(true);
     setInfoMessage(
       apiResponse.data.message ||
-        "A 6-digit login OTP has been sent to your mobile number."
+        "A 6-digit login OTP has been sent to your registered email address."
     );
     if (apiResponse.data.data?.debug_otp) {
       setDebugOtpHint(String(apiResponse.data.data.debug_otp));
