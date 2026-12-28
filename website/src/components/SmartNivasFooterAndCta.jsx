@@ -5,7 +5,7 @@ export function SmartNivasFooterAndCta() {
   return (
     <>
       {/* Community & Multi-Platform Readiness Band */}
-      <section className="bg-surface-base py-16">
+      <section className="bg-[#FBFBF9] py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="rounded-xl bg-surface-canvas border border-border-subtle p-8 sm:p-10 shadow-card grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-3">
@@ -56,7 +56,7 @@ export function SmartNivasFooterAndCta() {
       </section>
 
       {/* Final Conversion Banner */}
-      <section className="bg-surface-base pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="bg-[#FBFBF9] pb-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto rounded-2xl bg-ink-primary text-white p-10 sm:p-14 text-center shadow-modal space-y-6">
           <div className="w-14 h-14 mx-auto rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
             <img

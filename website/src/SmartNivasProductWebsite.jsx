@@ -18,7 +18,7 @@ const PILLAR_ICON_MAP = {
 
 export function SmartNivasProductWebsite() {
   return (
-    <div className="min-h-screen bg-surface-base text-ink-primary font-sans">
+    <div className="min-h-screen bg-[#FBFBF9] text-ink-primary font-sans">
       <SmartNivasNavigationHeader />
 
       <main>
@@ -27,7 +27,7 @@ export function SmartNivasProductWebsite() {
         {/* Section 1: What is Smart Nivas? (3-Column Pillars) */}
         <section
           id="overview"
-          className="bg-surface-base py-20 lg:py-24 border-b border-border-subtle"
+          className="bg-[#FBFBF9] py-20 lg:py-24 border-b border-border-subtle"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
