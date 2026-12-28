@@ -51,7 +51,7 @@ export function SmartNivasWalkthroughSection() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-          <div className="text-xs font-semibold uppercase tracking-widest text-primary">
+          <div className="text-xs font-semibold uppercase tracking-widest text-blue-700">
             Platform Walkthrough
           </div>
           <h2 className="font-heading text-3xl sm:text-4xl font-bold text-ink-primary tracking-tight">
@@ -79,16 +79,16 @@ export function SmartNivasWalkthroughSection() {
                   onClick={() => setActiveStepIndex(stepIndex)}
                   className={`cursor-pointer rounded-lg p-6 border transition-all duration-300 ${
                     isStepActive
-                      ? "bg-surface-canvas border-primary shadow-floating opacity-100"
+                      ? "bg-surface-canvas border-blue-200 ring-1 ring-blue-600/20 shadow-floating opacity-100"
                       : "bg-surface-base border-border-subtle opacity-65 hover:opacity-90"
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-xs font-semibold text-primary">
+                    <span className="font-mono text-xs font-semibold text-blue-700">
                       {stepItem.stepNumber} • {stepItem.stepTag}
                     </span>
                     {isStepActive && (
-                      <span className="w-2 h-2 rounded-full bg-primary" />
+                      <span className="w-2 h-2 rounded-full bg-blue-600" />
                     )}
                   </div>
                   <h3 className="font-heading text-xl font-bold text-ink-primary mb-2">
@@ -169,14 +169,14 @@ export function SmartNivasWalkthroughSection() {
                 /* Mobile App Frame (Security Guard or Resident Member) */
                 <div className="max-w-[320px] mx-auto rounded-[2rem] bg-ink-primary p-2.5 shadow-modal">
                   <div className="rounded-[1.6rem] bg-surface-base overflow-hidden border border-border-subtle">
-                    <div className="bg-primary px-5 py-4 text-white">
-                      <div className="text-[11px] font-mono uppercase tracking-wider opacity-90">
+                    <div className="bg-white border-b border-border-subtle px-5 py-4 text-ink-primary">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-blue-700 font-semibold">
                         {activeStep.stepTag}
                       </div>
-                      <div className="font-heading font-bold text-base mt-1">
+                      <div className="font-heading font-bold text-base mt-1 text-ink-primary">
                         {activeStep.previewTitle}
                       </div>
-                      <div className="text-xs text-blue-100 mt-0.5">
+                      <div className="text-xs text-ink-muted mt-0.5">
                         {activeStep.previewSubtitle}
                       </div>
                     </div>
@@ -185,7 +185,7 @@ export function SmartNivasWalkthroughSection() {
                       {activeStep.previewVisitor && (
                         <div className="bg-surface-canvas rounded-lg border border-border-subtle p-4 space-y-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-primary-tint text-primary flex items-center justify-center">
+                            <div className="w-10 h-10 rounded-full bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center">
                               {activeStep.deviceType === "mobile-guard" ? (
                                 <ShieldCheck className="w-5 h-5" />
                               ) : (
@@ -212,7 +212,7 @@ export function SmartNivasWalkthroughSection() {
                             {activeStep.previewVisitor.passcode && (
                               <div className="flex justify-between">
                                 <span className="text-ink-muted">Guest PIN</span>
-                                <span className="font-mono font-semibold text-primary flex items-center gap-1">
+                                <span className="font-mono font-semibold text-blue-700 flex items-center gap-1">
                                   <KeyRound className="w-3 h-3" />
                                   {activeStep.previewVisitor.passcode}
                                 </span>
@@ -220,7 +220,7 @@ export function SmartNivasWalkthroughSection() {
                             )}
                           </div>
 
-                          <div className="py-2 rounded-md bg-primary text-white text-xs font-semibold text-center flex items-center justify-center gap-1.5">
+                          <div className="py-2 rounded-md bg-slate-900 text-white text-xs font-semibold text-center flex items-center justify-center gap-1.5">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             {activeStep.deviceType === "mobile-guard"
                               ? "Notify Resident & Log Entry"

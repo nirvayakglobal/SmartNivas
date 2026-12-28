@@ -45,7 +45,7 @@ export function SmartNivasNavigationHeader() {
             <a
               key={navigationItem.href}
               href={navigationItem.href}
-              className="text-sm font-medium text-ink-secondary hover:text-primary transition-colors whitespace-nowrap"
+              className="text-sm font-medium text-ink-secondary hover:text-blue-700 transition-colors whitespace-nowrap"
             >
               {navigationItem.label}
             </a>
@@ -56,7 +56,7 @@ export function SmartNivasNavigationHeader() {
         <div className="flex items-center gap-3">
           <a
             href="#demo-video"
-            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-white text-sm font-semibold shadow-card transition-all active:scale-[0.98] whitespace-nowrap"
+            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-card transition-all active:scale-[0.98] whitespace-nowrap"
           >
             <PlayCircle className="w-4 h-4" />
             Watch Demo
@@ -93,7 +93,7 @@ export function SmartNivasNavigationHeader() {
           <a
             href="#demo-video"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-md bg-primary text-white text-sm font-semibold"
+            className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-md bg-slate-900 text-white text-sm font-semibold"
           >
             <PlayCircle className="w-4 h-4" />
             Watch Demo

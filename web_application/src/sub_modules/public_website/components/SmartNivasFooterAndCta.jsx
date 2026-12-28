@@ -9,7 +9,7 @@ export function SmartNivasFooterAndCta() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="rounded-xl bg-surface-canvas border border-border-subtle p-8 sm:p-10 shadow-card grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-3">
-              <div className="text-xs font-semibold uppercase tracking-widest text-primary">
+              <div className="text-xs font-semibold uppercase tracking-widest text-blue-700">
                 Ready for Every Resident &amp; Guard
               </div>
               <h2 className="font-heading text-2xl sm:text-3xl font-bold text-ink-primary">
@@ -24,7 +24,7 @@ export function SmartNivasFooterAndCta() {
 
             <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="rounded-lg bg-surface-base border border-border-subtle p-4">
-                <Globe className="w-5 h-5 text-primary mb-2" />
+                <Globe className="w-5 h-5 text-blue-700 mb-2" />
                 <div className="font-heading font-bold text-sm text-ink-primary">
                   Admin Web Portal
                 </div>
@@ -33,7 +33,7 @@ export function SmartNivasFooterAndCta() {
                 </div>
               </div>
               <div className="rounded-lg bg-surface-base border border-border-subtle p-4">
-                <Smartphone className="w-5 h-5 text-primary mb-2" />
+                <Smartphone className="w-5 h-5 text-blue-700 mb-2" />
                 <div className="font-heading font-bold text-sm text-ink-primary">
                   Member Mobile App
                 </div>
@@ -42,7 +42,7 @@ export function SmartNivasFooterAndCta() {
                 </div>
               </div>
               <div className="rounded-lg bg-surface-base border border-border-subtle p-4">
-                <ShieldCheck className="w-5 h-5 text-primary mb-2" />
+                <ShieldCheck className="w-5 h-5 text-blue-700 mb-2" />
                 <div className="font-heading font-bold text-sm text-ink-primary">
                   Guard Gate App
                 </div>
@@ -75,7 +75,7 @@ export function SmartNivasFooterAndCta() {
           <div className="pt-2">
             <a
               href="#demo-video"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-md bg-primary hover:bg-primary-hover text-white font-semibold text-sm shadow-floating transition-all"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-md bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm shadow-floating transition-all"
             >
               <PlayCircle className="w-4 h-4" />
               Watch Product Demo

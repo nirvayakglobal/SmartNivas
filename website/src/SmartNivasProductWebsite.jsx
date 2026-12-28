@@ -31,7 +31,7 @@ export function SmartNivasProductWebsite() {
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
-              <div className="text-xs font-semibold uppercase tracking-widest text-primary">
+              <div className="text-xs font-semibold uppercase tracking-widest text-blue-700">
                 What is Smart Nivas?
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-ink-primary tracking-tight">
@@ -54,7 +54,7 @@ export function SmartNivasProductWebsite() {
                   >
                     <div>
                       <div className="flex items-center justify-between mb-5">
-                        <div className="w-11 h-11 rounded-lg bg-primary-tint border border-border-focus/50 text-primary flex items-center justify-center">
+                        <div className="w-11 h-11 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center">
                           <PillarIcon className="w-5 h-5" />
                         </div>
                         <span className="px-2.5 py-1 rounded-full bg-surface-muted text-ink-secondary text-xs font-semibold">
@@ -76,7 +76,7 @@ export function SmartNivasProductWebsite() {
                           key={highlightText}
                           className="flex items-start gap-2 text-xs font-medium text-ink-secondary"
                         >
-                          <Check className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+                          <Check className="w-4 h-4 text-blue-700 flex-shrink-0 mt-0.5" />
                           <span>{highlightText}</span>
                         </li>
                       ))}
@@ -95,7 +95,7 @@ export function SmartNivasProductWebsite() {
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
-              <div className="text-xs font-semibold uppercase tracking-widest text-primary">
+              <div className="text-xs font-semibold uppercase tracking-widest text-blue-700">
                 Inside Smart Nivas
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-ink-primary tracking-tight">
@@ -113,7 +113,7 @@ export function SmartNivasProductWebsite() {
                   key={capabilityItem.title}
                   className="bg-surface-base rounded-lg border border-border-subtle p-6 hover:bg-surface-canvas hover:shadow-floating hover:border-border-strong transition-all"
                 >
-                  <span className="inline-block px-2.5 py-1 rounded-full bg-primary-tint border border-border-focus text-primary-hover text-xs font-semibold mb-4">
+                  <span className="inline-block px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold mb-4">
                     {capabilityItem.badgeLabel}
                   </span>
                   <h3 className="font-heading text-lg font-bold text-ink-primary mb-2">

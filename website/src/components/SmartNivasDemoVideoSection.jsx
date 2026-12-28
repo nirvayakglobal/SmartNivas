@@ -60,7 +60,7 @@ export function SmartNivasDemoVideoSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Column: Demo Context & Chapter Jump Controls */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 border border-primary-accent/40 text-blue-200 text-xs font-semibold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-slate-200 text-xs font-semibold uppercase tracking-wider">
               <Video className="w-3.5 h-3.5" />
               Product Demo Video
             </div>
@@ -90,7 +90,7 @@ export function SmartNivasDemoVideoSection() {
               <button
                 type="button"
                 onClick={handleTogglePlayPause}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-semibold shadow-floating transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold shadow-floating transition-colors"
               >
                 {isVideoPlaying ? (
                   <>
@@ -132,7 +132,7 @@ export function SmartNivasDemoVideoSection() {
                       }
                       className={`text-left px-3 py-2 rounded-md border text-xs font-semibold transition-all ${
                         isCurrentChapter
-                          ? "bg-primary/25 border-primary-accent text-white"
+                          ? "bg-white/15 border-slate-400 text-white"
                           : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white"
                       }`}
                     >
