@@ -6,9 +6,9 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
-  ShieldCheck,
 } from "lucide-react";
 import loginLogo from "../../assets/smartnivas_login_logo.png";
+import nirvayakGlobalLogo from "../../assets/nirvayak_global_logo.png";
 
 /**
  * Standard Minimal Login Component
@@ -223,11 +223,15 @@ export function UnifiedPortalLoginPage({
           </button>
         </form>
 
-        {/* Security Footer */}
+        {/* Branding Footer */}
         <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
           <div className="flex items-center space-x-2">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>Enterprise Zero-Knowledge Architecture</span>
+            <img
+              src={nirvayakGlobalLogo}
+              alt="Nirvayak Global"
+              className="w-4 h-4 object-contain shrink-0"
+            />
+            <span>Powered by Nirvayak Global</span>
           </div>
           <a
             href="/privacy-policy.html"

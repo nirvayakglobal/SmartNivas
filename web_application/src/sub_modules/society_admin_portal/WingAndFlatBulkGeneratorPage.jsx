@@ -156,9 +156,17 @@ export function WingAndFlatBulkGeneratorPage() {
             <div className="text-xs font-bold uppercase text-[#64748B]">Total Apartments</div>
             <div className="text-2xl font-black text-[#0F172A] font-heading">
               {totalFlatsCount}
+              {(societyTopologyData.pricing_model === "PER_FLAT" ||
+                Number(societyTopologyData.billable_flats_count) > 0) && (
+                <span className="text-sm font-bold text-[#64748B] ml-1">
+                  / {societyTopologyData.billable_flats_count || 0}
+                </span>
+              )}
             </div>
             <div className="text-xs text-indigo-600 font-semibold">
-              Centrally Provisioned
+              {societyTopologyData.pricing_model === "PER_FLAT"
+                ? "Per-Flat Plan Quota"
+                : "Centrally Provisioned"}
             </div>
           </div>
         </div>

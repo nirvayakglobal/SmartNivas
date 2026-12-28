@@ -482,6 +482,7 @@ class NiravayakClientOnboardingService:
         onboarding_documents: Optional[List[Dict[str, Any]]] = None,
         uploaded_by_user_id: Optional[int] = None,
         topology_config: Optional[Dict[str, Any]] = None,
+        billable_flats_count: Optional[int] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         ATOMIC ACID WORKFLOW:
@@ -571,6 +572,11 @@ class NiravayakClientOnboardingService:
             subscription_expiry_date_string: str = expiry_date.strftime("%Y-%m-%d")
 
             # 3. Insert society record inheriting plan entitlements
+            requested_billable_flats: int = (
+                max(0, int(billable_flats_count))
+                if billable_flats_count is not None
+                else 0
+            )
             new_society_id: int = self._crm_repository.insert_society_client(
                 database_cursor=database_cursor,
                 society_legal_name=society_legal_name.strip(),
@@ -594,6 +600,7 @@ class NiravayakClientOnboardingService:
                 rwa_contact_wing_name=cleaned_wing_name,
                 rwa_contact_flat_number=cleaned_flat_number,
                 subscribed_plan_id=subscribed_plan_id,
+                billable_flats_count=requested_billable_flats,
                 max_gates_allowed=int(plan_record["max_gates_allowed"]),
                 photo_retention_days=int(plan_record["photo_retention_days"]),
                 enable_walkin_approval=bool(plan_record["enable_walkin_approval"]),
@@ -697,7 +704,44 @@ class NiravayakClientOnboardingService:
                 )
 
             # 7. Calculate GST & Generate Initial B2B Invoice
-            base_price_inr: float = float(plan_record["base_price_inr"])
+            effective_billable_flats: int = (
+                requested_billable_flats
+                if requested_billable_flats > 0
+                else flats_created_count
+            )
+            if effective_billable_flats > 0 and requested_billable_flats == 0:
+                database_cursor.execute(
+                    "UPDATE societies SET billable_flats_count = %s WHERE society_id = %s",
+                    (effective_billable_flats, new_society_id),
+                )
+
+            plan_pricing_model: str = str(
+                plan_record.get("pricing_model") or "FIXED"
+            ).upper()
+            cycle_months_count: int = (
+                1 if billing_cycle == "MONTHLY" else (3 if billing_cycle == "QUARTERLY" else 12)
+            )
+            billed_flats_for_invoice: Optional[int] = None
+            per_flat_rate_for_invoice: Optional[float] = None
+
+            if plan_pricing_model == "PER_FLAT":
+                if effective_billable_flats <= 0:
+                    raise ValueError(
+                        "Billable flats count (or pre-provisioned wings/flats) is required for a per-flat subscription plan."
+                    )
+                per_flat_rate_for_invoice = float(
+                    plan_record.get("per_flat_monthly_price_inr") or 0.0
+                )
+                billed_flats_for_invoice = effective_billable_flats
+                base_price_inr: float = round(
+                    per_flat_rate_for_invoice
+                    * effective_billable_flats
+                    * cycle_months_count,
+                    2,
+                )
+            else:
+                base_price_inr = float(plan_record["base_price_inr"])
+
             # 18% GST calculation
             gst_amount_inr: float = round(base_price_inr * 0.18, 2)
             total_amount_inr: float = round(base_price_inr + gst_amount_inr, 2)
@@ -720,6 +764,8 @@ class NiravayakClientOnboardingService:
                 payment_status="PAID",
                 billing_period_start=subscription_start_date_string,
                 billing_period_end=subscription_expiry_date_string,
+                billed_flats_count=billed_flats_for_invoice,
+                per_flat_rate_inr=per_flat_rate_for_invoice,
             )
 
             # 8. If lead exists, update stage to WON
@@ -871,6 +917,7 @@ class NiravayakClientOnboardingService:
         enable_notice_board: bool,
         license_status: str,
         subscription_expiry_date: str,
+        billable_flats_count: Optional[int] = None,
     ) -> Tuple[bool, str]:
         valid_license_statuses = {"TRIAL", "ACTIVE", "GRACE_PERIOD", "SUSPENDED"}
         if license_status not in valid_license_statuses:
@@ -890,6 +937,7 @@ class NiravayakClientOnboardingService:
                     enable_notice_board=enable_notice_board,
                     license_status=license_status,
                     subscription_expiry_date=subscription_expiry_date,
+                    billable_flats_count=billable_flats_count,
                 )
             )
             if affected_row_count == 0:
@@ -916,13 +964,36 @@ class NiravayakClientOnboardingService:
         enable_visitor_photo: bool,
         enable_leave_at_gate: bool,
         enable_notice_board: bool,
+        pricing_model: str = "FIXED",
+        per_flat_monthly_price_inr: float = 0.0,
     ) -> Tuple[bool, str, Optional[int]]:
+        normalized_pricing_model: str = str(pricing_model or "FIXED").strip().upper()
+        normalized_billing_cycle: str = str(billing_cycle or "YEARLY").strip().upper()
+        if normalized_pricing_model not in {"FIXED", "PER_FLAT"}:
+            return False, "Invalid pricing model. Allowed: FIXED, PER_FLAT.", None
+        if normalized_billing_cycle not in {"MONTHLY", "QUARTERLY", "YEARLY"}:
+            return False, "Invalid billing cycle. Allowed: MONTHLY, QUARTERLY, YEARLY.", None
+        if not plan_name.strip():
+            return False, "Plan name cannot be empty.", None
+        if normalized_pricing_model == "PER_FLAT":
+            if per_flat_monthly_price_inr <= 0:
+                return False, "Per-flat monthly price must be greater than zero.", None
+            effective_base_price: float = 0.0
+            effective_per_flat_price: float = round(float(per_flat_monthly_price_inr), 2)
+        else:
+            if base_price_inr < 0:
+                return False, "Base price cannot be negative.", None
+            effective_base_price = round(float(base_price_inr), 2)
+            effective_per_flat_price = 0.0
+
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
             new_plan_id: int = self._crm_repository.create_subscription_plan(
                 database_cursor=database_cursor,
-                plan_name=plan_name,
-                billing_cycle=billing_cycle,
-                base_price_inr=base_price_inr,
+                plan_name=plan_name.strip(),
+                billing_cycle=normalized_billing_cycle,
+                pricing_model=normalized_pricing_model,
+                base_price_inr=effective_base_price,
+                per_flat_monthly_price_inr=effective_per_flat_price,
                 max_gates_allowed=max_gates_allowed,
                 photo_retention_days=photo_retention_days,
                 enable_walkin_approval=enable_walkin_approval,
@@ -946,18 +1017,37 @@ class NiravayakClientOnboardingService:
         enable_visitor_photo: bool,
         enable_leave_at_gate: bool,
         enable_notice_board: bool,
+        pricing_model: str = "FIXED",
+        per_flat_monthly_price_inr: float = 0.0,
     ) -> Tuple[bool, str]:
+        normalized_pricing_model: str = str(pricing_model or "FIXED").strip().upper()
+        normalized_billing_cycle: str = str(billing_cycle or "YEARLY").strip().upper()
+        if normalized_pricing_model not in {"FIXED", "PER_FLAT"}:
+            return False, "Invalid pricing model. Allowed: FIXED, PER_FLAT."
+        if normalized_billing_cycle not in {"MONTHLY", "QUARTERLY", "YEARLY"}:
+            return False, "Invalid billing cycle. Allowed: MONTHLY, QUARTERLY, YEARLY."
         if not plan_name.strip():
             return False, "Plan name cannot be empty."
-        if base_price_inr < 0:
-            return False, "Base price cannot be negative."
+        if normalized_pricing_model == "PER_FLAT":
+            if per_flat_monthly_price_inr <= 0:
+                return False, "Per-flat monthly price must be greater than zero."
+            effective_base_price: float = 0.0
+            effective_per_flat_price: float = round(float(per_flat_monthly_price_inr), 2)
+        else:
+            if base_price_inr < 0:
+                return False, "Base price cannot be negative."
+            effective_base_price = round(float(base_price_inr), 2)
+            effective_per_flat_price = 0.0
+
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
             affected_rows: int = self._crm_repository.update_subscription_plan(
                 database_cursor=database_cursor,
                 plan_id=plan_id,
                 plan_name=plan_name.strip(),
-                billing_cycle=billing_cycle,
-                base_price_inr=base_price_inr,
+                billing_cycle=normalized_billing_cycle,
+                pricing_model=normalized_pricing_model,
+                base_price_inr=effective_base_price,
+                per_flat_monthly_price_inr=effective_per_flat_price,
                 max_gates_allowed=max_gates_allowed,
                 photo_retention_days=photo_retention_days,
                 enable_walkin_approval=enable_walkin_approval,
@@ -984,6 +1074,8 @@ class NiravayakClientOnboardingService:
         base_amount_inr: float,
         billing_period_start: str,
         billing_period_end: str,
+        billed_flats_count: Optional[int] = None,
+        per_flat_rate_inr: Optional[float] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         if base_amount_inr <= 0:
             return False, "Base amount must be greater than zero.", None
@@ -1007,6 +1099,8 @@ class NiravayakClientOnboardingService:
                 billing_period_start=billing_period_start,
                 billing_period_end=billing_period_end,
                 payment_status="UNPAID",
+                billed_flats_count=billed_flats_count,
+                per_flat_rate_inr=per_flat_rate_inr,
             )
             return (
                 True,
@@ -1043,6 +1137,41 @@ class NiravayakClientOnboardingService:
     # WING & FLAT TOPOLOGY PROVISIONING (COMMERCIAL SIZING)
     # -------------------------------------------------------------------------
 
+    def _validate_society_flat_quota(
+        self,
+        database_cursor: Any,
+        society_id: int,
+        flats_to_add_count: int,
+    ) -> None:
+        """
+        Enforces billable_flats_count when a society is on a PER_FLAT plan (or has a flat quota set).
+        Uses SELECT ... FOR UPDATE on the society row to prevent concurrent over-provisioning.
+        """
+        quota_record: Optional[Dict[str, Any]] = (
+            self._crm_repository.get_society_flat_quota_for_update(
+                database_cursor=database_cursor,
+                society_id=society_id,
+            )
+        )
+        if not quota_record:
+            raise ValueError("Target society does not exist.")
+
+        pricing_model: str = str(quota_record.get("pricing_model") or "FIXED").upper()
+        billable_flats_limit: int = int(quota_record.get("billable_flats_count") or 0)
+        if pricing_model != "PER_FLAT" and billable_flats_limit <= 0:
+            return
+
+        current_flats_count: int = self._crm_repository.count_flats_for_society(
+            database_cursor=database_cursor,
+            society_id=society_id,
+        )
+        if current_flats_count + flats_to_add_count > billable_flats_limit:
+            raise ValueError(
+                f"Flat limit exceeded: society subscription allows {billable_flats_limit} flats "
+                f"({current_flats_count} currently provisioned, cannot add {flats_to_add_count} more). "
+                "Update Billable Flats quota in Clients & Entitlements first."
+            )
+
     def retrieve_society_wings_and_flats(
         self,
         society_id: int,
@@ -1051,6 +1180,10 @@ class NiravayakClientOnboardingService:
         Retrieves wings and flats for the selected society in Central CRM.
         """
         with self._database_connection_manager.database_read_scope() as database_cursor:
+            society_record = self._crm_repository.get_society_by_id(
+                database_cursor=database_cursor,
+                society_id=society_id,
+            )
             wings_list = self._crm_repository.get_society_wings(
                 database_cursor=database_cursor,
                 society_id=society_id,
@@ -1065,6 +1198,8 @@ class NiravayakClientOnboardingService:
                 "flats": flats_list,
                 "total_flats_count": len(flats_list),
                 "total_wings_count": len(wings_list),
+                "billable_flats_count": int(society_record.get("billable_flats_count") or 0) if society_record else 0,
+                "pricing_model": str(society_record.get("pricing_model") or "FIXED") if society_record else "FIXED",
             }
 
     def bulk_provision_wings_and_flats(
@@ -1098,6 +1233,11 @@ class NiravayakClientOnboardingService:
                         topology_config=topology_config,
                     )
                 )
+                self._validate_society_flat_quota(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    flats_to_add_count=0,
+                )
             summary_payload = {
                 "society_id": society_id,
                 "wings_created_count": total_wings_created_count,
@@ -1120,13 +1260,22 @@ class NiravayakClientOnboardingService:
         total_flats_created_count = 0
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
-            # Ensure society exists
-            society_record = self._crm_repository.get_society_by_id(
+            # Ensure society exists and check flat quota before inserting batch
+            cleaned_wing_names = [
+                raw_wing_name.strip().upper()
+                for raw_wing_name in wing_names_list
+                if raw_wing_name.strip()
+            ]
+            planned_batch_flats_count = (
+                len(cleaned_wing_names)
+                * (end_floor_number - start_floor_number + 1)
+                * flats_per_floor_count
+            )
+            self._validate_society_flat_quota(
                 database_cursor=database_cursor,
                 society_id=society_id,
+                flats_to_add_count=planned_batch_flats_count,
             )
-            if not society_record:
-                raise ValueError("Target society does not exist.")
 
             for raw_wing_name in wing_names_list:
                 cleaned_wing_name = raw_wing_name.strip().upper()
@@ -1209,6 +1358,11 @@ class NiravayakClientOnboardingService:
             raise ValueError("Wing name and flat number are required.")
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            self._validate_society_flat_quota(
+                database_cursor=database_cursor,
+                society_id=society_id,
+                flats_to_add_count=1,
+            )
             existing_wing = self._crm_repository.find_society_wing_by_name(
                 database_cursor=database_cursor,
                 society_id=society_id,

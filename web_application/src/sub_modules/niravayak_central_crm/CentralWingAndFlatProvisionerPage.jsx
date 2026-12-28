@@ -597,10 +597,18 @@ export function CentralWingAndFlatProvisionerPage() {
           <div className="mt-3">
             <div className="text-3xl font-black text-[#0F172A] tracking-tight">
               {totalFlatsCount}
+              {(societyTopologyData.pricing_model === "PER_FLAT" ||
+                Number(societyTopologyData.billable_flats_count) > 0) && (
+                <span className="text-base font-bold text-[#64748B] ml-1">
+                  / {societyTopologyData.billable_flats_count || 0}
+                </span>
+              )}
             </div>
             <div className="text-xs font-semibold text-emerald-600 flex items-center gap-1 mt-0.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              SaaS Billing Inventory Metric
+              {societyTopologyData.pricing_model === "PER_FLAT"
+                ? "Per-Flat Plan Quota"
+                : "SaaS Billing Inventory Metric"}
             </div>
           </div>
         </div>

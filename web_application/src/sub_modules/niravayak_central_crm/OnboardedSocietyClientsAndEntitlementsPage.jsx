@@ -8,7 +8,6 @@ import {
   UserPlus,
   ToggleLeft,
   ToggleRight,
-  Layers,
   FileText,
   Upload,
   Trash2,
@@ -24,72 +23,6 @@ const ONBOARDING_DOCUMENT_TYPE_OPTIONS = [
   { value: "AUTHORIZATION_LETTER", label: "Committee Authorization Letter" },
   { value: "OTHER", label: "Other Onboarding Document" },
 ];
-
-const NUMBERING_FORMAT_OPTIONS = [
-  { value: "FLOOR_PREFIX_3DIGIT", label: "Floor + Flat (3-Digit: 101, 102)" },
-  { value: "FLOOR_PREFIX_4DIGIT", label: "Floor + Flat (4-Digit: 1001, 1002)" },
-  { value: "SEQUENTIAL", label: "Sequential (1, 2... / 1001, 1002...)" },
-];
-
-function computeWingFlatPreview(wingConfigItem, numberingFormat, includeWingPrefix, startingSequenceNumber) {
-  const cleanedWing = (wingConfigItem.wing_name || "").trim().toUpperCase();
-  if (!cleanedWing) {
-    return { count: 0, sampleText: "Enter wing name" };
-  }
-  const startFloor = Math.max(0, parseInt(wingConfigItem.start_floor_number, 10) || 1);
-  const flatsPerFloor = Math.max(1, parseInt(wingConfigItem.flats_per_floor_count, 10) || 1);
-  const totalOverride = parseInt(wingConfigItem.total_flats, 10);
-  const hasOverride = !Number.isNaN(totalOverride) && totalOverride > 0;
-  const parsedEndFloor = parseInt(wingConfigItem.end_floor_number, 10);
-  const effectiveEndFloor = hasOverride
-    ? Math.max(
-        !Number.isNaN(parsedEndFloor) ? parsedEndFloor : startFloor,
-        startFloor + Math.ceil(totalOverride / flatsPerFloor) - 1
-      )
-    : !Number.isNaN(parsedEndFloor)
-    ? parsedEndFloor
-    : startFloor;
-
-  if (startFloor > effectiveEndFloor) {
-    return { count: 0, sampleText: "Invalid floor range" };
-  }
-
-  const generatedNumbers = [];
-  let sequenceCounter = Math.max(1, parseInt(startingSequenceNumber, 10) || 1);
-  const floorFlatsMap = wingConfigItem.floor_flats_map || {};
-
-  for (let floorIndex = startFloor; floorIndex <= effectiveEndFloor; floorIndex += 1) {
-    const overrideForFloor = floorFlatsMap[floorIndex] ?? floorFlatsMap[String(floorIndex)];
-    const unitsOnCurrentFloor =
-      overrideForFloor !== undefined && overrideForFloor !== ""
-        ? Math.max(0, parseInt(overrideForFloor, 10) || 0)
-        : flatsPerFloor;
-    for (let unitIndex = 1; unitIndex <= unitsOnCurrentFloor; unitIndex += 1) {
-      if (hasOverride && generatedNumbers.length >= totalOverride) break;
-      let baseNumber = "";
-      if (numberingFormat === "FLOOR_PREFIX_4DIGIT") {
-        baseNumber = `${floorIndex}${String(unitIndex).padStart(3, "0")}`;
-      } else if (numberingFormat === "SEQUENTIAL") {
-        baseNumber = String(sequenceCounter);
-        sequenceCounter += 1;
-      } else {
-        baseNumber = `${floorIndex}${String(unitIndex).padStart(2, "0")}`;
-      }
-      generatedNumbers.push(includeWingPrefix ? `${cleanedWing}-${baseNumber}` : baseNumber);
-    }
-    if (hasOverride && generatedNumbers.length >= totalOverride) break;
-  }
-
-  if (generatedNumbers.length === 0) {
-    return { count: 0, sampleText: "0 flats" };
-  }
-  const firstFlat = generatedNumbers[0];
-  const lastFlat = generatedNumbers[generatedNumbers.length - 1];
-  return {
-    count: generatedNumbers.length,
-    sampleText: generatedNumbers.length === 1 ? firstFlat : `${firstFlat} … ${lastFlat}`,
-  };
-}
 
 function readFileAsBase64DataUrl(selectedFile) {
   return new Promise((resolvePromise, rejectPromise) => {
@@ -117,27 +50,11 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
   const [rwaContactPersonName, setRwaContactPersonName] = useState("");
   const [rwaContactPhoneNumber, setRwaContactPhoneNumber] = useState("");
   const [rwaContactEmailAddress, setRwaContactEmailAddress] = useState("");
-  const [rwaContactWingName, setRwaContactWingName] = useState("A");
-  const [rwaContactFlatNumber, setRwaContactFlatNumber] = useState("");
   const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [billableFlatsCountOverride, setBillableFlatsCountOverride] = useState("");
   const [pendingDocumentType, setPendingDocumentType] = useState("SIGNED_CONTRACT");
   const [pendingDocumentTitle, setPendingDocumentTitle] = useState("");
   const [pendingOnboardingDocuments, setPendingOnboardingDocuments] = useState([]);
-  const [numberingFormat, setNumberingFormat] = useState("FLOOR_PREFIX_3DIGIT");
-  const [includeWingPrefix, setIncludeWingPrefix] = useState(true);
-  const [startingSequenceNumber, setStartingSequenceNumber] = useState(1);
-  const [wingConfigs, setWingConfigs] = useState([
-    {
-      local_id: "wing_default_a",
-      wing_name: "A",
-      start_floor_number: 1,
-      end_floor_number: 5,
-      flats_per_floor_count: 4,
-      total_flats: "",
-      floor_flats_map: {},
-      is_floor_customization_open: false,
-    },
-  ]);
   const [isOnboardingSubmitting, setIsOnboardingSubmitting] = useState(false);
   const [onboardingFeedbackMessage, setOnboardingFeedbackMessage] = useState("");
 
@@ -271,58 +188,6 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
     );
   };
 
-  const handleAddWingConfigRow = () => {
-    const nextLetterCode = 65 + wingConfigs.length;
-    const nextWingLabel =
-      nextLetterCode <= 90 ? String.fromCharCode(nextLetterCode) : `W${wingConfigs.length + 1}`;
-    setWingConfigs((previousWings) => [
-      ...previousWings,
-      {
-        local_id: `wing_${Date.now()}_${wingConfigs.length}`,
-        wing_name: nextWingLabel,
-        start_floor_number: 1,
-        end_floor_number: 5,
-        flats_per_floor_count: 4,
-        total_flats: "",
-        floor_flats_map: {},
-        is_floor_customization_open: false,
-      },
-    ]);
-  };
-
-  const handleUpdateWingFloorFlatCount = (targetLocalId, floorNumber, newCountValue) => {
-    setWingConfigs((previousWings) =>
-      previousWings.map((wingRow) => {
-        if (wingRow.local_id !== targetLocalId) return wingRow;
-        const updatedFloorMap = { ...(wingRow.floor_flats_map || {}) };
-        if (newCountValue === "" || newCountValue === null) {
-          delete updatedFloorMap[floorNumber];
-        } else {
-          updatedFloorMap[floorNumber] = newCountValue;
-        }
-        return { ...wingRow, floor_flats_map: updatedFloorMap };
-      })
-    );
-  };
-
-  const handleUpdateWingConfigRow = (targetLocalId, fieldName, fieldValue) => {
-    setWingConfigs((previousWings) =>
-      previousWings.map((wingRow) =>
-        wingRow.local_id === targetLocalId
-          ? { ...wingRow, [fieldName]: fieldValue }
-          : wingRow
-      )
-    );
-  };
-
-  const handleRemoveWingConfigRow = (targetLocalId) => {
-    setWingConfigs((previousWings) =>
-      previousWings.length > 1
-        ? previousWings.filter((wingRow) => wingRow.local_id !== targetLocalId)
-        : previousWings
-    );
-  };
-
   const handleOpenDocumentsModal = async (societyRecord) => {
     setDocumentsSocietyRecord(societyRecord);
     setDocumentModalFeedback("");
@@ -446,9 +311,11 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
           rwa_contact_person_name: rwaContactPersonName,
           rwa_contact_phone_number: rwaContactPhoneNumber,
           rwa_contact_email_address: rwaContactEmailAddress || null,
-          rwa_contact_wing_name: rwaContactWingName,
-          rwa_contact_flat_number: rwaContactFlatNumber,
           subscribed_plan_id: selectedPlanId,
+          billable_flats_count:
+            billableFlatsCountOverride !== ""
+              ? Number(billableFlatsCountOverride)
+              : null,
           onboarding_documents: pendingOnboardingDocuments.map((docItem) => ({
             document_type: docItem.document_type,
             document_title: docItem.document_title,
@@ -456,27 +323,6 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
             file_size_bytes: docItem.file_size_bytes,
             file_data_url: docItem.file_data_url,
           })),
-          topology_config: {
-            numbering_format: numberingFormat,
-            include_wing_prefix: includeWingPrefix,
-            starting_sequence_number: Number(startingSequenceNumber) || 1,
-            wings_config: wingConfigs
-              .filter((wingRow) => (wingRow.wing_name || "").trim().length > 0)
-              .map((wingRow) => ({
-                wing_name: wingRow.wing_name.trim().toUpperCase(),
-                start_floor_number:
-                  wingRow.start_floor_number === "" || wingRow.start_floor_number === undefined
-                    ? 1
-                    : Number(wingRow.start_floor_number),
-                end_floor_number:
-                  wingRow.end_floor_number === "" || wingRow.end_floor_number === undefined
-                    ? 1
-                    : Number(wingRow.end_floor_number),
-                flats_per_floor_count: Number(wingRow.flats_per_floor_count) || 1,
-                total_flats: wingRow.total_flats ? Number(wingRow.total_flats) : null,
-                floor_flats_map: wingRow.floor_flats_map || {},
-              })),
-          },
         }),
       });
 
@@ -490,19 +336,8 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
         setRwaContactPersonName("");
         setRwaContactPhoneNumber("");
         setRwaContactEmailAddress("");
-        setRwaContactWingName("A");
-        setRwaContactFlatNumber("");
+        setBillableFlatsCountOverride("");
         setPendingOnboardingDocuments([]);
-        setWingConfigs([
-          {
-            local_id: "wing_default_a",
-            wing_name: "A",
-            start_floor_number: 1,
-            end_floor_number: 5,
-            flats_per_floor_count: 4,
-            total_flats: "",
-          },
-        ]);
         fetchSocietiesAndPlans();
       } else {
         setOnboardingFeedbackMessage(responseJsonData.message || "Onboarding failed.");
@@ -533,6 +368,11 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
           body: JSON.stringify({
             max_gates_allowed: Number(editingSocietyRecord.max_gates_allowed),
             photo_retention_days: Number(editingSocietyRecord.photo_retention_days),
+            billable_flats_count:
+              editingSocietyRecord.billable_flats_count !== undefined &&
+              editingSocietyRecord.billable_flats_count !== ""
+                ? Number(editingSocietyRecord.billable_flats_count)
+                : 0,
             enable_walkin_approval: Boolean(editingSocietyRecord.enable_walkin_approval),
             enable_preapproval_passcode: Boolean(editingSocietyRecord.enable_preapproval_passcode),
             enable_visitor_photo: Boolean(editingSocietyRecord.enable_visitor_photo),
@@ -708,13 +548,6 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                         <FileText className="w-3.5 h-3.5 text-blue-600" />
                         <span>Docs ({societyRecord.onboarding_documents_count || 0})</span>
                       </button>
-                      <Link
-                        to="/CRM/provisioner"
-                        className="inline-flex items-center space-x-1 px-3 py-1 bg-white hover:bg-slate-100 text-[#334155] hover:text-blue-600 rounded-sm text-xs font-semibold border border-[#CBD5E1] hover:border-blue-300 transition-colors"
-                      >
-                        <Layers className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Flats</span>
-                      </Link>
                       <button
                         onClick={() => setEditingSocietyRecord({ ...societyRecord })}
                         className="inline-flex items-center space-x-1 px-3 py-1 bg-white hover:bg-blue-50 text-[#334155] hover:text-blue-600 rounded-sm text-xs font-semibold border border-[#CBD5E1] hover:border-blue-300 transition-colors"
@@ -733,7 +566,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
       {/* Onboard Client Modal */}
       {isOnboardingModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 overflow-y-auto">
           <div className="bg-white border border-[#CBD5E1] rounded-lg w-full max-w-2xl p-6 space-y-4 shadow-[0_20px_25px_-5px_rgba(15,23,42,0.08)] my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <h3 className="text-lg font-bold text-[#0F172A] font-heading flex items-center gap-2">
@@ -867,326 +700,76 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
-                    Contact Wing *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. A"
-                    value={rwaContactWingName}
-                    onChange={(inputEvent) =>
-                      setRwaContactWingName(inputEvent.target.value.toUpperCase())
-                    }
-                    className="w-full bg-white border border-[#CBD5E1] rounded-sm px-3 py-2 text-sm text-[#0F172A] font-mono uppercase focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
-                    Contact Flat(s) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. 101 or 101, 102"
-                    value={rwaContactFlatNumber}
-                    onChange={(inputEvent) =>
-                      setRwaContactFlatNumber(inputEvent.target.value.toUpperCase())
-                    }
-                    className="w-full bg-white border border-[#CBD5E1] rounded-sm px-3 py-2 text-sm text-[#0F172A] font-mono uppercase focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
-                    Subscribed Plan *
-                  </label>
-                  <select
-                    value={selectedPlanId}
-                    onChange={(inputEvent) =>
-                      setSelectedPlanId(Number(inputEvent.target.value))
-                    }
+              <div>
+                <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
+                  Subscribed Plan *
+                </label>
+                <select
+                  value={selectedPlanId}
+                  onChange={(inputEvent) =>
+                    setSelectedPlanId(Number(inputEvent.target.value))
+                  }
                     className="w-full bg-white border border-[#CBD5E1] rounded-sm px-3 py-2 text-sm text-[#0F172A] font-semibold focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                   >
                     {availableSubscriptionPlans.map((planItem) => (
                       <option key={planItem.plan_id} value={planItem.plan_id}>
-                        {planItem.plan_name} (₹{planItem.base_price_inr})
+                        {planItem.pricing_model === "PER_FLAT"
+                          ? `${planItem.plan_name} (₹${planItem.per_flat_monthly_price_inr}/flat/mo • ${planItem.billing_cycle})`
+                          : `${planItem.plan_name} (₹${planItem.base_price_inr} • ${planItem.billing_cycle})`}
                       </option>
                     ))}
                   </select>
-                </div>
               </div>
 
-              {/* Wings & Flat Topology Setup */}
-              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#0F172A] uppercase flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-blue-600" />
-                    Wings &amp; Base Flat Topology
-                  </span>
-                  <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
-                    Total:{" "}
-                    {wingConfigs.reduce(
-                      (runningSum, wingRow) =>
-                        runningSum +
-                        computeWingFlatPreview(
-                          wingRow,
-                          numberingFormat,
-                          includeWingPrefix,
-                          startingSequenceNumber
-                        ).count,
-                      0
-                    )}{" "}
-                    Flats
-                  </span>
-                </div>
+              {(() => {
+                const activePlanRecord = availableSubscriptionPlans.find(
+                  (planItem) => Number(planItem.plan_id) === Number(selectedPlanId)
+                );
+                if (!activePlanRecord || activePlanRecord.pricing_model !== "PER_FLAT") {
+                  return null;
+                }
+                const effectiveFlatsCount = Math.max(0, Number(billableFlatsCountOverride) || 0);
+                const cycleMonthsCount =
+                  activePlanRecord.billing_cycle === "MONTHLY"
+                    ? 1
+                    : activePlanRecord.billing_cycle === "QUARTERLY"
+                    ? 3
+                    : 12;
+                const perFlatRate = Number(activePlanRecord.per_flat_monthly_price_inr || 0);
+                const estimatedBaseAmount = perFlatRate * effectiveFlatsCount * cycleMonthsCount;
+                const estimatedTotalWithGst = Math.round(estimatedBaseAmount * 1.18 * 100) / 100;
 
-                <div className="grid grid-cols-2 gap-2 items-center">
-                  <select
-                    value={numberingFormat}
-                    onChange={(inputEvent) => setNumberingFormat(inputEvent.target.value)}
-                    className="bg-white border border-[#CBD5E1] rounded-sm px-2.5 py-1.5 text-xs text-[#0F172A] font-medium focus:outline-none focus:border-blue-600"
-                  >
-                    {NUMBERING_FORMAT_OPTIONS.map((formatOption) => (
-                      <option key={formatOption.value} value={formatOption.value}>
-                        {formatOption.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-1.5 text-xs text-[#334155] font-medium cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={includeWingPrefix}
-                        onChange={(inputEvent) => setIncludeWingPrefix(inputEvent.target.checked)}
-                        className="rounded border-slate-300 text-blue-600"
-                      />
-                      <span>Prefix Wing (e.g. A-101)</span>
-                    </label>
-                    {numberingFormat === "SEQUENTIAL" && (
-                      <input
-                        type="number"
-                        min="1"
-                        title="Starting number (e.g. 1 or 1001)"
-                        placeholder="Start #"
-                        value={startingSequenceNumber}
-                        onChange={(inputEvent) =>
-                          setStartingSequenceNumber(inputEvent.target.value)
-                        }
-                        className="w-20 bg-white border border-[#CBD5E1] rounded-sm px-2 py-1 text-xs font-mono text-[#0F172A]"
-                      />
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                  {wingConfigs.map((wingRow) => {
-                    const wingPreview = computeWingFlatPreview(
-                      wingRow,
-                      numberingFormat,
-                      includeWingPrefix,
-                      startingSequenceNumber
-                    );
-                    return (
-                      <div
-                        key={wingRow.local_id}
-                        className="p-2 bg-white border border-[#E2E8F0] rounded space-y-1.5"
-                      >
-                        <div className="grid grid-cols-12 gap-1.5 items-center">
-                          <div className="col-span-2">
-                            <label className="text-[10px] font-semibold text-[#64748B] block">
-                              Wing
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={wingRow.wing_name}
-                              onChange={(inputEvent) =>
-                                handleUpdateWingConfigRow(
-                                  wingRow.local_id,
-                                  "wing_name",
-                                  inputEvent.target.value.toUpperCase()
-                                )
-                              }
-                              className="w-full bg-white border border-[#CBD5E1] rounded-sm px-2 py-1 text-xs font-mono uppercase text-[#0F172A]"
-                            />
-                          </div>
-                          <div className="col-span-2">
-                            <label className="text-[10px] font-semibold text-[#64748B] block">
-                              From Flr
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={wingRow.start_floor_number}
-                              onChange={(inputEvent) =>
-                                handleUpdateWingConfigRow(
-                                  wingRow.local_id,
-                                  "start_floor_number",
-                                  inputEvent.target.value
-                                )
-                              }
-                              className="w-full bg-white border border-[#CBD5E1] rounded-sm px-2 py-1 text-xs font-mono text-[#0F172A]"
-                            />
-                          </div>
-                          <div className="col-span-2">
-                            <label className="text-[10px] font-semibold text-[#64748B] block">
-                              To Flr
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={wingRow.end_floor_number}
-                              onChange={(inputEvent) =>
-                                handleUpdateWingConfigRow(
-                                  wingRow.local_id,
-                                  "end_floor_number",
-                                  inputEvent.target.value
-                                )
-                              }
-                              className="w-full bg-white border border-[#CBD5E1] rounded-sm px-2 py-1 text-xs font-mono text-[#0F172A]"
-                            />
-                          </div>
-                          <div className="col-span-2">
-                            <label className="text-[10px] font-semibold text-[#64748B] block">
-                              Flats/Flr
-                            </label>
-                            <input
-                              type="number"
-                              min="1"
-                              max="50"
-                              value={wingRow.flats_per_floor_count}
-                              onChange={(inputEvent) =>
-                                handleUpdateWingConfigRow(
-                                  wingRow.local_id,
-                                  "flats_per_floor_count",
-                                  inputEvent.target.value
-                                )
-                              }
-                              className="w-full bg-white border border-[#CBD5E1] rounded-sm px-2 py-1 text-xs font-mono text-[#0F172A]"
-                            />
-                          </div>
-                          <div className="col-span-3">
-                            <label className="text-[10px] font-semibold text-[#64748B] block">
-                              Exact Total (Opt.)
-                            </label>
-                            <input
-                              type="number"
-                              min="1"
-                              placeholder="Auto"
-                              value={wingRow.total_flats}
-                              onChange={(inputEvent) =>
-                                handleUpdateWingConfigRow(
-                                  wingRow.local_id,
-                                  "total_flats",
-                                  inputEvent.target.value
-                                )
-                              }
-                              className="w-full bg-white border border-[#CBD5E1] rounded-sm px-2 py-1 text-xs font-mono text-[#0F172A]"
-                            />
-                          </div>
-                          <div className="col-span-1 flex justify-end pt-3">
-                            {wingConfigs.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveWingConfigRow(wingRow.local_id)}
-                                className="text-rose-600 hover:text-rose-700 p-1"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="text-[11px] text-[#64748B] font-mono">
-                            Preview: <strong className="text-[#0F172A]">{wingPreview.count} flats</strong> ({wingPreview.sampleText})
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUpdateWingConfigRow(
-                                wingRow.local_id,
-                                "is_floor_customization_open",
-                                !wingRow.is_floor_customization_open
-                              )
-                            }
-                            className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 shrink-0"
-                          >
-                            {wingRow.is_floor_customization_open
-                              ? "Hide Floor Overrides"
-                              : "Customize Per Floor"}
-                          </button>
-                        </div>
-
-                        {wingRow.is_floor_customization_open && (
-                          <div className="pt-2 mt-1 border-t border-slate-100">
-                            <div className="text-[10px] font-semibold text-[#64748B] uppercase mb-1.5">
-                              Flats per floor (leave blank to use default {wingRow.flats_per_floor_count || 4}):
-                            </div>
-                            <div className="grid grid-cols-5 gap-1.5">
-                              {Array.from(
-                                {
-                                  length: Math.max(
-                                    0,
-                                    Math.min(
-                                      50,
-                                      (parseInt(wingRow.end_floor_number, 10) || 1) -
-                                        (parseInt(wingRow.start_floor_number, 10) || 1) +
-                                        1
-                                    )
-                                  ),
-                                },
-                                (_, offsetIndex) =>
-                                  (parseInt(wingRow.start_floor_number, 10) || 1) + offsetIndex
-                              ).map((floorNumber) => {
-                                const customCount =
-                                  (wingRow.floor_flats_map || {})[floorNumber] ?? "";
-                                return (
-                                  <div
-                                    key={floorNumber}
-                                    className="flex items-center justify-between bg-[#F8FAFC] border border-[#E2E8F0] rounded px-1.5 py-1"
-                                  >
-                                    <span className="text-[10px] font-mono text-[#475569]">
-                                      F{floorNumber}
-                                    </span>
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      max="50"
-                                      placeholder={String(wingRow.flats_per_floor_count || 4)}
-                                      value={customCount}
-                                      onChange={(inputEvent) =>
-                                        handleUpdateWingFloorFlatCount(
-                                          wingRow.local_id,
-                                          floorNumber,
-                                          inputEvent.target.value
-                                        )
-                                      }
-                                      className="w-10 bg-white border border-[#CBD5E1] rounded px-1 py-0.5 text-[11px] font-mono text-right text-[#0F172A]"
-                                    />
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
+                return (
+                  <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-md space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-xs font-bold text-blue-900 block">
+                          Per-Flat Plan Billing Estimate
+                        </span>
+                        <span className="text-[11px] text-blue-700">
+                          ₹{perFlatRate.toLocaleString("en-IN")}/flat/mo × {effectiveFlatsCount} flats × {cycleMonthsCount} mo ={" "}
+                          <strong>₹{estimatedBaseAmount.toLocaleString("en-IN")}</strong>{" "}
+                          (+18% GST = ₹{estimatedTotalWithGst.toLocaleString("en-IN")})
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleAddWingConfigRow}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700"
-                >
-                  + Add Another Wing (Different Flat Count)
-                </button>
-              </div>
+                      <div className="w-32 shrink-0">
+                        <label className="text-[10px] font-bold text-blue-900 uppercase block mb-0.5">
+                          Billable Flats *
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          required
+                          placeholder="e.g. 100"
+                          value={billableFlatsCountOverride}
+                          onChange={(inputEvent) => setBillableFlatsCountOverride(inputEvent.target.value)}
+                          className="w-full bg-white border border-blue-300 rounded-sm px-2.5 py-1 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Contracts & Onboarding Documents Upload */}
               <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md space-y-3">
@@ -1265,7 +848,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-800">
                 <p className="font-bold">Automated Setup Pipeline:</p>
                 <p className="mt-0.5 text-blue-700">
-                  1. Auto-generates unique society code • 2. Stores signed contracts • 3. Syncs contact flat(s) on first-time Admin login • 4. Generates initial GST invoice.
+                  1. Auto-generates unique society code • 2. Stores signed contracts • 3. Creates Society Admin activation link • 4. Generates initial GST invoice.
                 </p>
               </div>
 
@@ -1292,7 +875,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
       {/* Society Onboarding Documents & Contracts Modal */}
       {documentsSocietyRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4">
           <div className="bg-white border border-[#CBD5E1] rounded-lg w-full max-w-xl p-6 space-y-4 shadow-[0_20px_25px_-5px_rgba(15,23,42,0.08)]">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div>
@@ -1408,7 +991,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
       {/* Edit Entitlements Modal */}
       {editingSocietyRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4">
           <div className="bg-white border border-[#CBD5E1] rounded-lg w-full max-w-lg p-6 space-y-4 shadow-[0_20px_25px_-5px_rgba(15,23,42,0.08)]">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div>
@@ -1434,10 +1017,10 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                   {entitlementsErrorMessage}
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
-                    Max Gates Allowed
+                    Max Gates
                   </label>
                   <input
                     type="number"
@@ -1456,7 +1039,25 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
-                    Photo Retention Days
+                    Billable Flats
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editingSocietyRecord.billable_flats_count ?? 0}
+                    onChange={(inputEvent) =>
+                      setEditingSocietyRecord({
+                        ...editingSocietyRecord,
+                        billable_flats_count: inputEvent.target.value,
+                      })
+                    }
+                    className="w-full bg-white border border-[#CBD5E1] rounded-sm px-3 py-2 text-sm text-[#0F172A] focus:outline-none focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
+                    Photo Retention
                   </label>
                   <input
                     type="number"

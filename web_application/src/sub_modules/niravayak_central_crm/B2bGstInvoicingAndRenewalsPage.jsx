@@ -13,9 +13,33 @@ export function B2bGstInvoicingAndRenewalsPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedSocietyId, setSelectedSocietyId] = useState("");
   const [baseAmountInr, setBaseAmountInr] = useState("19999");
+  const [billedFlatsCount, setBilledFlatsCount] = useState("");
+  const [perFlatRateInr, setPerFlatRateInr] = useState("");
   const [billingStart, setBillingStart] = useState("2026-04-01");
   const [billingEnd, setBillingEnd] = useState("2027-03-31");
   const [submittingInvoice, setSubmittingInvoice] = useState(false);
+
+  const applySocietyPlanDefaults = (societyRecord) => {
+    if (!societyRecord) return;
+    if (societyRecord.pricing_model === "PER_FLAT") {
+      const flatsCount = Number(societyRecord.billable_flats_count || 0);
+      const flatRate = Number(societyRecord.per_flat_monthly_price_inr || 0);
+      const cycleMonths =
+        societyRecord.billing_cycle === "MONTHLY"
+          ? 1
+          : societyRecord.billing_cycle === "QUARTERLY"
+          ? 3
+          : 12;
+      const computedAmount = Math.round(flatRate * flatsCount * cycleMonths * 100) / 100;
+      setBilledFlatsCount(flatsCount > 0 ? String(flatsCount) : "");
+      setPerFlatRateInr(flatRate > 0 ? String(flatRate) : "");
+      setBaseAmountInr(computedAmount > 0 ? String(computedAmount) : "");
+    } else {
+      setBilledFlatsCount("");
+      setPerFlatRateInr("");
+      setBaseAmountInr(String(societyRecord.base_price_inr ?? "19999"));
+    }
+  };
 
   const fetchInvoices = async () => {
     setIsLoadingInvoices(true);
@@ -37,7 +61,13 @@ export function B2bGstInvoicingAndRenewalsPage() {
       if (clientsJson.success && Array.isArray(clientsJson.data)) {
         setSocietyClients(clientsJson.data);
         if (clientsJson.data.length > 0) {
-          setSelectedSocietyId((prev) => prev || String(clientsJson.data[0].society_id));
+          setSelectedSocietyId((prev) => {
+            if (!prev) {
+              applySocietyPlanDefaults(clientsJson.data[0]);
+              return String(clientsJson.data[0].society_id);
+            }
+            return prev;
+          });
         }
       }
     } catch (networkFetchError) {
@@ -62,6 +92,8 @@ export function B2bGstInvoicingAndRenewalsPage() {
         body: JSON.stringify({
           society_id: Number(selectedSocietyId),
           base_amount_inr: parseFloat(baseAmountInr),
+          billed_flats_count: billedFlatsCount ? Number(billedFlatsCount) : null,
+          per_flat_rate_inr: perFlatRateInr ? parseFloat(perFlatRateInr) : null,
           billing_period_start: billingStart,
           billing_period_end: billingEnd,
         }),
@@ -284,7 +316,14 @@ export function B2bGstInvoicingAndRenewalsPage() {
                 </label>
                 <select
                   value={selectedSocietyId}
-                  onChange={(e) => setSelectedSocietyId(e.target.value)}
+                  onChange={(changeEvent) => {
+                    const nextSocietyId = changeEvent.target.value;
+                    setSelectedSocietyId(nextSocietyId);
+                    const matchedSociety = societyClients.find(
+                      (societyItem) => String(societyItem.society_id) === String(nextSocietyId)
+                    );
+                    applySocietyPlanDefaults(matchedSociety);
+                  }}
                   className="w-full border border-[#CBD5E1] rounded-md px-3 py-2 text-sm"
                   required
                 >
@@ -295,6 +334,27 @@ export function B2bGstInvoicingAndRenewalsPage() {
                   ))}
                 </select>
               </div>
+              {(() => {
+                const selectedSociety = societyClients.find(
+                  (societyItem) => String(societyItem.society_id) === String(selectedSocietyId)
+                );
+                if (!selectedSociety || selectedSociety.pricing_model !== "PER_FLAT") {
+                  return null;
+                }
+                const cycleMonths =
+                  selectedSociety.billing_cycle === "MONTHLY"
+                    ? 1
+                    : selectedSociety.billing_cycle === "QUARTERLY"
+                    ? 3
+                    : 12;
+                return (
+                  <div className="bg-blue-50 border border-blue-200 rounded-md p-2.5 text-xs text-blue-900">
+                    <strong>{selectedSociety.plan_name}</strong>: ₹
+                    {Number(selectedSociety.per_flat_monthly_price_inr || 0).toLocaleString("en-IN")}/flat/mo ×{" "}
+                    {selectedSociety.billable_flats_count || 0} flats × {cycleMonths} mo ({selectedSociety.billing_cycle})
+                  </div>
+                );
+              })()}
               <div>
                 <label className="block text-xs font-semibold text-[#334155] mb-1">
                   Base Amount (INR, +18% GST auto-calculated)

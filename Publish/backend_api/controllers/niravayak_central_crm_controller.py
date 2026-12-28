@@ -182,7 +182,11 @@ def create_niravayak_central_crm_blueprint(
             return jsonify({"success": False, "message": "Invalid JSON body."}), 400
 
         try:
+            pricing_model = str(request_payload.get("pricing_model", "FIXED")).upper()
             base_price_inr = float(request_payload.get("base_price_inr", 0.0))
+            per_flat_monthly_price_inr = float(
+                request_payload.get("per_flat_monthly_price_inr", 0.0)
+            )
             max_gates_allowed = int(request_payload.get("max_gates_allowed", 2))
             photo_retention_days = int(request_payload.get("photo_retention_days", 45))
         except (TypeError, ValueError):
@@ -192,7 +196,9 @@ def create_niravayak_central_crm_blueprint(
             onboarding_service.create_new_subscription_plan(
                 plan_name=str(request_payload.get("plan_name", "Custom Plan")),
                 billing_cycle=str(request_payload.get("billing_cycle", "YEARLY")),
+                pricing_model=pricing_model,
                 base_price_inr=base_price_inr,
+                per_flat_monthly_price_inr=per_flat_monthly_price_inr,
                 max_gates_allowed=max_gates_allowed,
                 photo_retention_days=photo_retention_days,
                 enable_walkin_approval=bool(
@@ -235,7 +241,11 @@ def create_niravayak_central_crm_blueprint(
             return jsonify({"success": False, "message": "Invalid JSON body."}), 400
 
         try:
+            pricing_model = str(request_payload.get("pricing_model", "FIXED")).upper()
             base_price_inr = float(request_payload.get("base_price_inr", 0.0))
+            per_flat_monthly_price_inr = float(
+                request_payload.get("per_flat_monthly_price_inr", 0.0)
+            )
             max_gates_allowed = int(request_payload.get("max_gates_allowed", 2))
             photo_retention_days = int(request_payload.get("photo_retention_days", 45))
         except (TypeError, ValueError):
@@ -246,7 +256,9 @@ def create_niravayak_central_crm_blueprint(
                 plan_id=plan_id,
                 plan_name=str(request_payload.get("plan_name", "")),
                 billing_cycle=str(request_payload.get("billing_cycle", "YEARLY")),
+                pricing_model=pricing_model,
                 base_price_inr=base_price_inr,
+                per_flat_monthly_price_inr=per_flat_monthly_price_inr,
                 max_gates_allowed=max_gates_allowed,
                 photo_retention_days=photo_retention_days,
                 enable_walkin_approval=bool(request_payload.get("enable_walkin_approval", True)),
@@ -371,6 +383,11 @@ def create_niravayak_central_crm_blueprint(
                     onboarding_documents=request_payload.get("onboarding_documents"),
                     uploaded_by_user_id=uploader_user_id,
                     topology_config=request_payload.get("topology_config"),
+                    billable_flats_count=(
+                        int(request_payload["billable_flats_count"])
+                        if request_payload.get("billable_flats_count") not in (None, "")
+                        else None
+                    ),
                 )
             )
         except ValueError as validation_error:
@@ -545,6 +562,11 @@ def create_niravayak_central_crm_blueprint(
                 subscription_expiry_date=str(
                     request_payload.get("subscription_expiry_date", "2027-12-31")
                 ),
+                billable_flats_count=(
+                    int(request_payload["billable_flats_count"])
+                    if request_payload.get("billable_flats_count") not in (None, "")
+                    else None
+                ),
             )
         )
 
@@ -583,12 +605,24 @@ def create_niravayak_central_crm_blueprint(
                 ),
                 400,
             )
+        billed_flats_count = request_payload.get("billed_flats_count")
+        per_flat_rate_inr = request_payload.get("per_flat_rate_inr")
         is_successful, response_message, invoice_data = (
             onboarding_service.generate_manual_b2b_invoice(
                 society_id=int(society_id),
                 base_amount_inr=float(base_amount_inr),
                 billing_period_start=str(billing_period_start),
                 billing_period_end=str(billing_period_end),
+                billed_flats_count=(
+                    int(billed_flats_count)
+                    if billed_flats_count not in (None, "")
+                    else None
+                ),
+                per_flat_rate_inr=(
+                    float(per_flat_rate_inr)
+                    if per_flat_rate_inr not in (None, "")
+                    else None
+                ),
             )
         )
         if not is_successful:

@@ -97,7 +97,51 @@ class SocietyAdministrationService:
             for flat_item in flats_list:
                 flat_item["members"] = members_by_flat_id.get(flat_item["flat_id"], [])
 
-            return {"wings": wings_list, "flats": flats_list}
+            quota_info = self._topology_repository.get_society_flat_quota_readonly(
+                database_cursor=database_cursor,
+                society_id=society_id,
+            )
+            return {
+                "wings": wings_list,
+                "flats": flats_list,
+                "billable_flats_count": int(quota_info.get("billable_flats_count") or 0) if quota_info else 0,
+                "pricing_model": str(quota_info.get("pricing_model") or "FIXED") if quota_info else "FIXED",
+            }
+
+    def _validate_society_flat_quota(
+        self,
+        database_cursor: Any,
+        society_id: int,
+        flats_to_add_count: int,
+    ) -> None:
+        """
+        Enforces billable_flats_count when a society is on a PER_FLAT plan (or has a flat quota set).
+        Uses SELECT ... FOR UPDATE on the society row to prevent concurrent over-provisioning.
+        """
+        quota_record: Optional[Dict[str, Any]] = (
+            self._topology_repository.get_society_flat_quota_for_update(
+                database_cursor=database_cursor,
+                society_id=society_id,
+            )
+        )
+        if not quota_record:
+            raise ValueError("Society record not found.")
+
+        pricing_model: str = str(quota_record.get("pricing_model") or "FIXED").upper()
+        billable_flats_limit: int = int(quota_record.get("billable_flats_count") or 0)
+        if pricing_model != "PER_FLAT" and billable_flats_limit <= 0:
+            return
+
+        current_flats_count: int = self._topology_repository.count_flats_for_society(
+            database_cursor=database_cursor,
+            society_id=society_id,
+        )
+        if current_flats_count + flats_to_add_count > billable_flats_limit:
+            raise ValueError(
+                f"Flat limit exceeded: your subscription allows {billable_flats_limit} flats "
+                f"({current_flats_count} already exist, cannot add {flats_to_add_count} more). "
+                "Please contact Niravayak Global to increase your flat limit."
+            )
 
     def bulk_generate_wings_and_flats(
         self,
@@ -123,6 +167,19 @@ class SocietyAdministrationService:
         total_wings_created_count = 0
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            non_empty_wings = [
+                raw_wing.strip().upper() for raw_wing in wing_names_list if raw_wing.strip()
+            ]
+            planned_flats_count = (
+                len(non_empty_wings)
+                * (end_floor_number - start_floor_number + 1)
+                * flats_per_floor_count
+            )
+            self._validate_society_flat_quota(
+                database_cursor=database_cursor,
+                society_id=society_id,
+                flats_to_add_count=planned_flats_count,
+            )
             for raw_wing_name in wing_names_list:
                 cleaned_wing_name: str = raw_wing_name.strip().upper()
                 if not cleaned_wing_name:
@@ -210,6 +267,11 @@ class SocietyAdministrationService:
             raise ValueError("Wing name and flat number cannot be empty.")
 
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            self._validate_society_flat_quota(
+                database_cursor=database_cursor,
+                society_id=society_id,
+                flats_to_add_count=1,
+            )
             existing_wing: Optional[Dict[str, Any]] = (
                 self._topology_repository.find_wing_by_name(
                     database_cursor=database_cursor,

@@ -6,8 +6,6 @@ import { DesktopWebPortalLayout } from "./layouts/DesktopWebPortalLayout";
 import { NiravayakLeadPipelinePage } from "./sub_modules/niravayak_central_crm/NiravayakLeadPipelinePage";
 import { OnboardedSocietyClientsAndEntitlementsPage } from "./sub_modules/niravayak_central_crm/OnboardedSocietyClientsAndEntitlementsPage";
 import { SubscriptionPlanMasterPage } from "./sub_modules/niravayak_central_crm/SubscriptionPlanMasterPage";
-import { B2bGstInvoicingAndRenewalsPage } from "./sub_modules/niravayak_central_crm/B2bGstInvoicingAndRenewalsPage";
-import { CentralWingAndFlatProvisionerPage } from "./sub_modules/niravayak_central_crm/CentralWingAndFlatProvisionerPage";
 import { CentralSuperAdminLoginPage } from "./sub_modules/niravayak_central_crm/CentralSuperAdminLoginPage";
 
 // Society Admin Portal Pages (Module 2)
@@ -122,23 +120,13 @@ export function DesktopApplicationRouter() {
     },
     {
       targetPath: "/CRM/clients",
-      displayLabel: "Society Clients & Flags",
+      displayLabel: "Society Clients & Feature Entitlements",
       iconComponent: Building2,
     },
     {
-      targetPath: "/CRM/provisioner",
-      displayLabel: "Wing & Flat Provisioner",
-      iconComponent: Layers,
-    },
-    {
       targetPath: "/CRM/plans",
-      displayLabel: "Subscription Plans",
+      displayLabel: "Subscription Plan Master",
       iconComponent: CreditCard,
-    },
-    {
-      targetPath: "/CRM/invoices",
-      displayLabel: "B2B GST Invoicing",
-      iconComponent: FileSpreadsheet,
     },
   ];
 
@@ -327,18 +315,10 @@ export function DesktopApplicationRouter() {
                 element={<OnboardedSocietyClientsAndEntitlementsPage />}
               />
               <Route
-                path="provisioner"
-                element={<CentralWingAndFlatProvisionerPage />}
-              />
-              <Route
                 path="plans"
                 element={<SubscriptionPlanMasterPage />}
               />
-              <Route
-                path="invoices"
-                element={<B2bGstInvoicingAndRenewalsPage />}
-              />
-              <Route path="*" element={<Navigate to="/CRM/login" replace />} />
+              <Route path="*" element={<Navigate to="/CRM/leads" replace />} />
             </Routes>
           </DesktopWebPortalLayout>
         }

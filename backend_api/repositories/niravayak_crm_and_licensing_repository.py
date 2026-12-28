@@ -33,12 +33,13 @@ class NiravayakCrmAndLicensingRepository:
         Retrieves all available subscription plans.
         """
         select_plans_query: str = (
-            "SELECT plan_id, plan_name, billing_cycle, base_price_inr, "
+            "SELECT plan_id, plan_name, billing_cycle, pricing_model, "
+            "base_price_inr, per_flat_monthly_price_inr, "
             "max_gates_allowed, photo_retention_days, enable_walkin_approval, "
             "enable_preapproval_passcode, enable_visitor_photo, enable_leave_at_gate, "
             "enable_notice_board, created_at "
             "FROM subscription_plans "
-            "ORDER BY base_price_inr ASC"
+            "ORDER BY pricing_model ASC, base_price_inr ASC, per_flat_monthly_price_inr ASC"
         )
         database_cursor.execute(select_plans_query)
         subscription_plan_records: List[Dict[str, Any]] = database_cursor.fetchall()
@@ -53,7 +54,8 @@ class NiravayakCrmAndLicensingRepository:
         Retrieves a single subscription plan by ID.
         """
         select_plan_query: str = (
-            "SELECT plan_id, plan_name, billing_cycle, base_price_inr, "
+            "SELECT plan_id, plan_name, billing_cycle, pricing_model, "
+            "base_price_inr, per_flat_monthly_price_inr, "
             "max_gates_allowed, photo_retention_days, enable_walkin_approval, "
             "enable_preapproval_passcode, enable_visitor_photo, enable_leave_at_gate, "
             "enable_notice_board, created_at "
@@ -79,23 +81,28 @@ class NiravayakCrmAndLicensingRepository:
         enable_visitor_photo: bool,
         enable_leave_at_gate: bool,
         enable_notice_board: bool,
+        pricing_model: str = "FIXED",
+        per_flat_monthly_price_inr: float = 0.0,
     ) -> int:
         """
         Inserts a new subscription plan record.
         """
         insert_plan_query: str = (
             "INSERT INTO subscription_plans ("
-            "plan_name, billing_cycle, base_price_inr, max_gates_allowed, "
+            "plan_name, billing_cycle, pricing_model, base_price_inr, "
+            "per_flat_monthly_price_inr, max_gates_allowed, "
             "photo_retention_days, enable_walkin_approval, enable_preapproval_passcode, "
             "enable_visitor_photo, enable_leave_at_gate, enable_notice_board"
-            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
         )
         database_cursor.execute(
             insert_plan_query,
             (
                 plan_name,
                 billing_cycle,
+                pricing_model,
                 base_price_inr,
+                per_flat_monthly_price_inr,
                 max_gates_allowed,
                 photo_retention_days,
                 enable_walkin_approval,
@@ -121,13 +128,16 @@ class NiravayakCrmAndLicensingRepository:
         enable_visitor_photo: bool,
         enable_leave_at_gate: bool,
         enable_notice_board: bool,
+        pricing_model: str = "FIXED",
+        per_flat_monthly_price_inr: float = 0.0,
     ) -> int:
         """
         Updates an existing subscription plan record.
         """
         update_plan_query: str = (
             "UPDATE subscription_plans SET "
-            "plan_name = %s, billing_cycle = %s, base_price_inr = %s, "
+            "plan_name = %s, billing_cycle = %s, pricing_model = %s, "
+            "base_price_inr = %s, per_flat_monthly_price_inr = %s, "
             "max_gates_allowed = %s, photo_retention_days = %s, "
             "enable_walkin_approval = %s, enable_preapproval_passcode = %s, "
             "enable_visitor_photo = %s, enable_leave_at_gate = %s, "
@@ -139,7 +149,9 @@ class NiravayakCrmAndLicensingRepository:
             (
                 plan_name,
                 billing_cycle,
+                pricing_model,
                 base_price_inr,
+                per_flat_monthly_price_inr,
                 max_gates_allowed,
                 photo_retention_days,
                 enable_walkin_approval,
@@ -264,12 +276,13 @@ class NiravayakCrmAndLicensingRepository:
             "s.city_name, s.state_name, "
             "s.gstin_number, s.rwa_contact_person_name, s.rwa_contact_phone_number, "
             "s.rwa_contact_email_address, s.rwa_contact_wing_name, s.rwa_contact_flat_number, "
-            "s.subscribed_plan_id, s.max_gates_allowed, "
+            "s.subscribed_plan_id, s.billable_flats_count, s.max_gates_allowed, "
             "s.photo_retention_days, s.enable_walkin_approval, s.enable_preapproval_passcode, "
             "s.enable_visitor_photo, s.enable_leave_at_gate, s.enable_notice_board, "
             "s.license_status, s.subscription_start_date, s.subscription_expiry_date, "
             "s.created_at, "
-            "p.plan_name, p.billing_cycle, p.base_price_inr, "
+            "p.plan_name, p.billing_cycle, p.pricing_model, "
+            "p.base_price_inr, p.per_flat_monthly_price_inr, "
             "u.user_id AS bootstrap_admin_user_id, "
             "u.bootstrap_activation_token, "
             "u.is_bootstrap_pending, "
@@ -302,12 +315,13 @@ class NiravayakCrmAndLicensingRepository:
             "s.city_name, s.state_name, "
             "s.gstin_number, s.rwa_contact_person_name, s.rwa_contact_phone_number, "
             "s.rwa_contact_email_address, s.rwa_contact_wing_name, s.rwa_contact_flat_number, "
-            "s.subscribed_plan_id, s.max_gates_allowed, "
+            "s.subscribed_plan_id, s.billable_flats_count, s.max_gates_allowed, "
             "s.photo_retention_days, s.enable_walkin_approval, s.enable_preapproval_passcode, "
             "s.enable_visitor_photo, s.enable_leave_at_gate, s.enable_notice_board, "
             "s.license_status, s.subscription_start_date, s.subscription_expiry_date, "
             "s.created_at, "
-            "p.plan_name, "
+            "p.plan_name, p.billing_cycle, p.pricing_model, "
+            "p.base_price_inr, p.per_flat_monthly_price_inr, "
             "u.bootstrap_activation_token, u.is_bootstrap_pending "
             "FROM societies s "
             "JOIN subscription_plans p ON s.subscribed_plan_id = p.plan_id "
@@ -360,6 +374,7 @@ class NiravayakCrmAndLicensingRepository:
         license_status: str,
         subscription_start_date: str,
         subscription_expiry_date: str,
+        billable_flats_count: int = 0,
     ) -> int:
         """
         Inserts an onboarded society client inside an active ACID transaction.
@@ -370,11 +385,11 @@ class NiravayakCrmAndLicensingRepository:
             "billing_address, area_name, pin_code, city_name, state_name, gstin_number, "
             "rwa_contact_person_name, rwa_contact_phone_number, rwa_contact_email_address, "
             "rwa_contact_wing_name, rwa_contact_flat_number, "
-            "subscribed_plan_id, max_gates_allowed, photo_retention_days, "
+            "subscribed_plan_id, billable_flats_count, max_gates_allowed, photo_retention_days, "
             "enable_walkin_approval, enable_preapproval_passcode, enable_visitor_photo, "
             "enable_leave_at_gate, enable_notice_board, license_status, "
             "subscription_start_date, subscription_expiry_date"
-            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
         )
         database_cursor.execute(
             insert_society_query,
@@ -394,6 +409,7 @@ class NiravayakCrmAndLicensingRepository:
                 rwa_contact_wing_name,
                 rwa_contact_flat_number,
                 subscribed_plan_id,
+                billable_flats_count,
                 max_gates_allowed,
                 photo_retention_days,
                 enable_walkin_approval,
@@ -486,6 +502,37 @@ class NiravayakCrmAndLicensingRepository:
         database_cursor.execute(delete_document_query, (society_id, document_id))
         return database_cursor.rowcount
 
+    def count_flats_for_society(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+    ) -> int:
+        """
+        Returns the total number of flats provisioned for a society.
+        """
+        count_query: str = "SELECT COUNT(*) AS flat_count FROM flats WHERE society_id = %s"
+        database_cursor.execute(count_query, (society_id,))
+        count_row: Optional[Dict[str, Any]] = database_cursor.fetchone()
+        return int(count_row["flat_count"]) if count_row else 0
+
+    def get_society_flat_quota_for_update(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Locks the society row for update and returns its subscription pricing model and flat quota.
+        """
+        quota_query: str = (
+            "SELECT s.society_id, s.billable_flats_count, p.pricing_model "
+            "FROM societies s "
+            "JOIN subscription_plans p ON s.subscribed_plan_id = p.plan_id "
+            "WHERE s.society_id = %s "
+            "FOR UPDATE"
+        )
+        database_cursor.execute(quota_query, (society_id,))
+        return database_cursor.fetchone()
+
     def update_society_entitlements_and_license(
         self,
         database_cursor: DictCursor,
@@ -499,34 +546,62 @@ class NiravayakCrmAndLicensingRepository:
         enable_notice_board: bool,
         license_status: str,
         subscription_expiry_date: str,
+        billable_flats_count: Optional[int] = None,
     ) -> int:
         """
-        Updates entitlement feature flags, gates limit, photo retention, and license status.
+        Updates entitlement feature flags, gates limit, photo retention, flat quota, and license status.
         """
-        update_society_query: str = (
-            "UPDATE societies SET "
-            "max_gates_allowed = %s, photo_retention_days = %s, "
-            "enable_walkin_approval = %s, enable_preapproval_passcode = %s, "
-            "enable_visitor_photo = %s, enable_leave_at_gate = %s, "
-            "enable_notice_board = %s, license_status = %s, "
-            "subscription_expiry_date = %s "
-            "WHERE society_id = %s"
-        )
-        database_cursor.execute(
-            update_society_query,
-            (
-                max_gates_allowed,
-                photo_retention_days,
-                enable_walkin_approval,
-                enable_preapproval_passcode,
-                enable_visitor_photo,
-                enable_leave_at_gate,
-                enable_notice_board,
-                license_status,
-                subscription_expiry_date,
-                society_id,
-            ),
-        )
+        if billable_flats_count is not None:
+            update_society_query: str = (
+                "UPDATE societies SET "
+                "max_gates_allowed = %s, photo_retention_days = %s, "
+                "enable_walkin_approval = %s, enable_preapproval_passcode = %s, "
+                "enable_visitor_photo = %s, enable_leave_at_gate = %s, "
+                "enable_notice_board = %s, license_status = %s, "
+                "subscription_expiry_date = %s, billable_flats_count = %s "
+                "WHERE society_id = %s"
+            )
+            database_cursor.execute(
+                update_society_query,
+                (
+                    max_gates_allowed,
+                    photo_retention_days,
+                    enable_walkin_approval,
+                    enable_preapproval_passcode,
+                    enable_visitor_photo,
+                    enable_leave_at_gate,
+                    enable_notice_board,
+                    license_status,
+                    subscription_expiry_date,
+                    max(0, int(billable_flats_count)),
+                    society_id,
+                ),
+            )
+        else:
+            update_society_query = (
+                "UPDATE societies SET "
+                "max_gates_allowed = %s, photo_retention_days = %s, "
+                "enable_walkin_approval = %s, enable_preapproval_passcode = %s, "
+                "enable_visitor_photo = %s, enable_leave_at_gate = %s, "
+                "enable_notice_board = %s, license_status = %s, "
+                "subscription_expiry_date = %s "
+                "WHERE society_id = %s"
+            )
+            database_cursor.execute(
+                update_society_query,
+                (
+                    max_gates_allowed,
+                    photo_retention_days,
+                    enable_walkin_approval,
+                    enable_preapproval_passcode,
+                    enable_visitor_photo,
+                    enable_leave_at_gate,
+                    enable_notice_board,
+                    license_status,
+                    subscription_expiry_date,
+                    society_id,
+                ),
+            )
         return database_cursor.rowcount
 
     def insert_initial_society_admin_user(
@@ -576,7 +651,8 @@ class NiravayakCrmAndLicensingRepository:
         select_invoices_query: str = (
             "SELECT "
             "i.invoice_id, i.society_id, i.invoice_number, i.base_amount_inr, "
-            "i.gst_amount_inr, i.total_amount_inr, i.payment_status, "
+            "i.gst_amount_inr, i.total_amount_inr, i.billed_flats_count, "
+            "i.per_flat_rate_inr, i.payment_status, "
             "i.billing_period_start, i.billing_period_end, i.created_at, "
             "s.society_legal_name, s.society_unique_code, s.gstin_number "
             "FROM b2b_invoices i "
@@ -598,6 +674,8 @@ class NiravayakCrmAndLicensingRepository:
         payment_status: str,
         billing_period_start: str,
         billing_period_end: str,
+        billed_flats_count: Optional[int] = None,
+        per_flat_rate_inr: Optional[float] = None,
     ) -> int:
         """
         Inserts a generated B2B invoice atomically inside an ACID transaction.
@@ -605,8 +683,9 @@ class NiravayakCrmAndLicensingRepository:
         insert_invoice_query: str = (
             "INSERT INTO b2b_invoices ("
             "society_id, invoice_number, base_amount_inr, gst_amount_inr, "
-            "total_amount_inr, payment_status, billing_period_start, billing_period_end"
-            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
+            "total_amount_inr, billed_flats_count, per_flat_rate_inr, "
+            "payment_status, billing_period_start, billing_period_end"
+            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
         )
         database_cursor.execute(
             insert_invoice_query,
@@ -616,6 +695,8 @@ class NiravayakCrmAndLicensingRepository:
                 base_amount_inr,
                 gst_amount_inr,
                 total_amount_inr,
+                billed_flats_count,
+                per_flat_rate_inr,
                 payment_status,
                 billing_period_start,
                 billing_period_end,

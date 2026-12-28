@@ -487,6 +487,54 @@ class SocietyTopologyAndUserRepository:
         database_cursor.execute(select_flat_query, (society_id, wing_name, flat_number))
         return database_cursor.fetchone()
 
+    def count_flats_for_society(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+    ) -> int:
+        """
+        Returns the total number of flats provisioned for a society.
+        """
+        count_query: str = "SELECT COUNT(*) AS flat_count FROM flats WHERE society_id = %s"
+        database_cursor.execute(count_query, (society_id,))
+        count_row: Optional[Dict[str, Any]] = database_cursor.fetchone()
+        return int(count_row["flat_count"]) if count_row else 0
+
+    def get_society_flat_quota_for_update(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Locks the society row for update and returns its pricing model and billable flat quota.
+        """
+        quota_query: str = (
+            "SELECT s.society_id, s.billable_flats_count, p.pricing_model "
+            "FROM societies s "
+            "JOIN subscription_plans p ON s.subscribed_plan_id = p.plan_id "
+            "WHERE s.society_id = %s "
+            "FOR UPDATE"
+        )
+        database_cursor.execute(quota_query, (society_id,))
+        return database_cursor.fetchone()
+
+    def get_society_flat_quota_readonly(
+        self,
+        database_cursor: DictCursor,
+        society_id: int,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Reads the society's pricing model and billable flat quota without locking.
+        """
+        quota_query: str = (
+            "SELECT s.society_id, s.billable_flats_count, p.pricing_model "
+            "FROM societies s "
+            "JOIN subscription_plans p ON s.subscribed_plan_id = p.plan_id "
+            "WHERE s.society_id = %s"
+        )
+        database_cursor.execute(quota_query, (society_id,))
+        return database_cursor.fetchone()
+
     def insert_flat(
         self,
         database_cursor: DictCursor,
