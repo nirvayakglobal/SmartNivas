@@ -28,6 +28,7 @@ import { PollsAndDocumentsManagementPage } from "./sub_modules/society_admin_por
 import { SocietyAdminLoginPage } from "./sub_modules/society_admin_portal/SocietyAdminLoginPage";
 import { SocietyAdminBootstrapActivationPage } from "./sub_modules/society_admin_portal/SocietyAdminBootstrapActivationPage";
 import { UnifiedPortalLoginPage } from "./sub_modules/auth/UnifiedPortalLoginPage";
+import { SmartNivasProductWebsite } from "./sub_modules/public_website/SmartNivasProductWebsite";
 
 import {
   Users,
@@ -487,8 +488,11 @@ export function DesktopApplicationRouter() {
         }
       />
 
-      {/* Default root redirect to Niravayak Global CRM Login */}
-      <Route path="*" element={<Navigate to="/CRM/login" replace />} />
+      {/* Public Smart Nivas Product Website */}
+      <Route path="/" element={<SmartNivasProductWebsite />} />
+
+      {/* Fallback redirect to Public Website */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
