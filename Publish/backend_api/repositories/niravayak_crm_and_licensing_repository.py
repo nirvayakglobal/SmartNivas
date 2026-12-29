@@ -34,7 +34,7 @@ class NiravayakCrmAndLicensingRepository:
         """
         select_plans_query: str = (
             "SELECT plan_id, plan_name, billing_cycle, pricing_model, "
-            "base_price_inr, per_flat_monthly_price_inr, "
+            "base_price_inr, per_flat_monthly_price_inr, max_flats_allowed, "
             "max_gates_allowed, photo_retention_days, enable_walkin_approval, "
             "enable_preapproval_passcode, enable_visitor_photo, enable_leave_at_gate, "
             "enable_notice_board, created_at "
@@ -55,7 +55,7 @@ class NiravayakCrmAndLicensingRepository:
         """
         select_plan_query: str = (
             "SELECT plan_id, plan_name, billing_cycle, pricing_model, "
-            "base_price_inr, per_flat_monthly_price_inr, "
+            "base_price_inr, per_flat_monthly_price_inr, max_flats_allowed, "
             "max_gates_allowed, photo_retention_days, enable_walkin_approval, "
             "enable_preapproval_passcode, enable_visitor_photo, enable_leave_at_gate, "
             "enable_notice_board, created_at "
@@ -83,6 +83,7 @@ class NiravayakCrmAndLicensingRepository:
         enable_notice_board: bool,
         pricing_model: str = "FIXED",
         per_flat_monthly_price_inr: float = 0.0,
+        max_flats_allowed: int = 100,
     ) -> int:
         """
         Inserts a new subscription plan record.
@@ -90,10 +91,10 @@ class NiravayakCrmAndLicensingRepository:
         insert_plan_query: str = (
             "INSERT INTO subscription_plans ("
             "plan_name, billing_cycle, pricing_model, base_price_inr, "
-            "per_flat_monthly_price_inr, max_gates_allowed, "
+            "per_flat_monthly_price_inr, max_flats_allowed, max_gates_allowed, "
             "photo_retention_days, enable_walkin_approval, enable_preapproval_passcode, "
             "enable_visitor_photo, enable_leave_at_gate, enable_notice_board"
-            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+            ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
         )
         database_cursor.execute(
             insert_plan_query,
@@ -103,6 +104,7 @@ class NiravayakCrmAndLicensingRepository:
                 pricing_model,
                 base_price_inr,
                 per_flat_monthly_price_inr,
+                max_flats_allowed,
                 max_gates_allowed,
                 photo_retention_days,
                 enable_walkin_approval,
@@ -130,6 +132,7 @@ class NiravayakCrmAndLicensingRepository:
         enable_notice_board: bool,
         pricing_model: str = "FIXED",
         per_flat_monthly_price_inr: float = 0.0,
+        max_flats_allowed: int = 100,
     ) -> int:
         """
         Updates an existing subscription plan record.
@@ -138,7 +141,7 @@ class NiravayakCrmAndLicensingRepository:
             "UPDATE subscription_plans SET "
             "plan_name = %s, billing_cycle = %s, pricing_model = %s, "
             "base_price_inr = %s, per_flat_monthly_price_inr = %s, "
-            "max_gates_allowed = %s, photo_retention_days = %s, "
+            "max_flats_allowed = %s, max_gates_allowed = %s, photo_retention_days = %s, "
             "enable_walkin_approval = %s, enable_preapproval_passcode = %s, "
             "enable_visitor_photo = %s, enable_leave_at_gate = %s, "
             "enable_notice_board = %s "
@@ -152,6 +155,7 @@ class NiravayakCrmAndLicensingRepository:
                 pricing_model,
                 base_price_inr,
                 per_flat_monthly_price_inr,
+                max_flats_allowed,
                 max_gates_allowed,
                 photo_retention_days,
                 enable_walkin_approval,

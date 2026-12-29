@@ -725,10 +725,38 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                 const activePlanRecord = availableSubscriptionPlans.find(
                   (planItem) => Number(planItem.plan_id) === Number(selectedPlanId)
                 );
-                if (!activePlanRecord || activePlanRecord.pricing_model !== "PER_FLAT") {
+                if (!activePlanRecord) {
                   return null;
                 }
                 const effectiveFlatsCount = Math.max(0, Number(billableFlatsCountOverride) || 0);
+                if (activePlanRecord.pricing_model !== "PER_FLAT") {
+                  return (
+                    <div className="p-3 bg-slate-50 border border-[#E2E8F0] rounded-md flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-xs font-bold text-[#0F172A] block">
+                          Fixed Plan Flat Limit
+                        </span>
+                        <span className="text-[11px] text-[#64748B]">
+                          Maximum number of flats the Society Admin is permitted to create.
+                        </span>
+                      </div>
+                      <div className="w-36 shrink-0">
+                        <label className="text-[10px] font-bold text-[#334155] uppercase block mb-0.5">
+                          Total Flats Allowed *
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          required
+                          placeholder="e.g. 66"
+                          value={billableFlatsCountOverride}
+                          onChange={(inputEvent) => setBillableFlatsCountOverride(inputEvent.target.value)}
+                          className="w-full bg-white border border-[#CBD5E1] rounded-sm px-2.5 py-1 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
+                    </div>
+                  );
+                }
                 const cycleMonthsCount =
                   activePlanRecord.billing_cycle === "MONTHLY"
                     ? 1
@@ -1039,11 +1067,11 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
-                    Billable Flats
+                    Max Flats Allowed
                   </label>
                   <input
                     type="number"
-                    min="0"
+                    min="1"
                     value={editingSocietyRecord.billable_flats_count ?? 0}
                     onChange={(inputEvent) =>
                       setEditingSocietyRecord({

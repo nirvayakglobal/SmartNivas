@@ -40,6 +40,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   Coins,
+  Plus,
 } from "lucide-react";
 
 export function ResidentDirectoryAndCsvImportPage() {
@@ -120,6 +121,9 @@ export function ResidentDirectoryAndCsvImportPage() {
   const [societyTopologyData, setSocietyTopologyData] = useState({
     wings: [],
     flats: [],
+    max_flats_allowed: 0,
+    billable_flats_count: 0,
+    pricing_model: "FIXED",
   });
   const [isLoadingTopology, setIsLoadingTopology] = useState(true);
   const [selectedWingFilter, setSelectedWingFilter] = useState("ALL");
@@ -129,6 +133,39 @@ export function ResidentDirectoryAndCsvImportPage() {
   const [topologySearchKeyword, setTopologySearchKeyword] = useState("");
   const [selectedFlatForDetails, setSelectedFlatForDetails] = useState(null);
   const [copiedPhoneNumber, setCopiedPhoneNumber] = useState(null);
+
+  // Bulk Wings & Flats Setup Modal State
+  const [isBulkTopologyModalOpen, setIsBulkTopologyModalOpen] = useState(false);
+  const [bulkWingConfigs, setBulkWingConfigs] = useState([
+    {
+      local_id: "wing_row_1",
+      wing_name: "A",
+      start_floor_number: 1,
+      end_floor_number: 2,
+      flats_per_floor_count: 2,
+      floor_flats_map: {},
+      is_floor_customization_open: false,
+    },
+  ]);
+  const [bulkNumberingFormat, setBulkNumberingFormat] = useState("FLOOR_PREFIX_3DIGIT");
+  const [bulkIncludeWingPrefix, setBulkIncludeWingPrefix] = useState(false);
+  const [bulkStartingSequenceNumber, setBulkStartingSequenceNumber] = useState("1");
+  const [bulkCustomPattern, setBulkCustomPattern] = useState("{wing}-{floor}{unit2}");
+  const [isBulkPreviewOpen, setIsBulkPreviewOpen] = useState(false);
+  const [bulkPreviewFlatsMap, setBulkPreviewFlatsMap] = useState({});
+  const [isSubmittingBulkTopology, setIsSubmittingBulkTopology] = useState(false);
+  const [bulkTopologyErrorMessage, setBulkTopologyErrorMessage] = useState("");
+
+  // Single Flat Add / Edit Modal State
+  const [isSingleFlatModalOpen, setIsSingleFlatModalOpen] = useState(false);
+  const [editingFlatRecord, setEditingFlatRecord] = useState(null);
+  const [singleFlatWingName, setSingleFlatWingName] = useState("A");
+  const [singleFlatFloorNumber, setSingleFlatFloorNumber] = useState("1");
+  const [singleFlatNumber, setSingleFlatNumber] = useState("");
+  const [singleFlatOccupancyStatus, setSingleFlatOccupancyStatus] = useState("VACANT");
+  const [isSubmittingSingleFlat, setIsSubmittingSingleFlat] = useState(false);
+  const [singleFlatErrorMessage, setSingleFlatErrorMessage] = useState("");
+  const [isDeletingFlatId, setIsDeletingFlatId] = useState(null);
 
   // ---------------------------------------------------------------------------
   // STATE: FLAT OWNERSHIP SALE / TRANSFER & HISTORY
@@ -791,6 +828,14 @@ B,201,Priya Sharma,9825333333,TENANT`;
   }, [filteredFlatsList]);
 
   const totalFlatsCount = societyTopologyData.flats.length;
+  const hasTopologySetup = totalFlatsCount > 0;
+  const maxFlatsAllowed = Number(
+    societyTopologyData.max_flats_allowed ||
+      societyTopologyData.billable_flats_count ||
+      0
+  );
+  const remainingFlatsAllowed = Math.max(0, maxFlatsAllowed - totalFlatsCount);
+  const isAtFlatQuotaLimit = maxFlatsAllowed > 0 && totalFlatsCount >= maxFlatsAllowed;
   const occupiedFlatsCount = societyTopologyData.flats.filter(
     (flatItem) =>
       flatItem.occupancy_status === "OWNER_OCCUPIED" ||
@@ -800,6 +845,442 @@ B,201,Priya Sharma,9825333333,TENANT`;
   const totalWingsCount = societyTopologyData.wings.length;
   const overallOccupancyPercent =
     totalFlatsCount > 0 ? Math.round((occupiedFlatsCount / totalFlatsCount) * 100) : 0;
+
+  const computeWingFlatsCount = (wingRow) => {
+    const cleanedName = (wingRow.wing_name || "").trim();
+    if (!cleanedName) return 0;
+    const startFloor = Number(wingRow.start_floor_number);
+    const endFloor = Number(wingRow.end_floor_number);
+    const defaultFlatsPerFloor = Number(wingRow.flats_per_floor_count);
+    if (
+      Number.isNaN(startFloor) ||
+      Number.isNaN(endFloor) ||
+      Number.isNaN(defaultFlatsPerFloor) ||
+      endFloor < startFloor ||
+      defaultFlatsPerFloor < 0
+    ) {
+      return 0;
+    }
+    const floorMap = wingRow.floor_flats_map || {};
+    let wingTotal = 0;
+    for (let floorIndex = startFloor; floorIndex <= endFloor; floorIndex += 1) {
+      const overrideVal = floorMap[floorIndex];
+      const floorCount =
+        overrideVal !== undefined && overrideVal !== "" && overrideVal !== null
+          ? Math.max(0, Number(overrideVal) || 0)
+          : Math.max(0, defaultFlatsPerFloor);
+      wingTotal += floorCount;
+    }
+    return wingTotal;
+  };
+
+  const plannedBulkFlatsCount = useMemo(() => {
+    return bulkWingConfigs.reduce(
+      (runningTotal, wingRow) => runningTotal + computeWingFlatsCount(wingRow),
+      0
+    );
+  }, [bulkWingConfigs]);
+
+  const isBulkExceedingFlatQuota =
+    maxFlatsAllowed > 0 && totalFlatsCount + plannedBulkFlatsCount > maxFlatsAllowed;
+
+  const handleAddBulkWingRow = () => {
+    const nextLetterCode = 65 + bulkWingConfigs.length;
+    const defaultWingLabel =
+      nextLetterCode <= 90
+        ? String.fromCharCode(nextLetterCode)
+        : `W${bulkWingConfigs.length + 1}`;
+    setBulkWingConfigs((previousWings) => [
+      ...previousWings,
+      {
+        local_id: `wing_row_${Date.now()}_${previousWings.length}`,
+        wing_name: defaultWingLabel,
+        start_floor_number: 1,
+        end_floor_number: 2,
+        flats_per_floor_count: 2,
+        floor_flats_map: {},
+        is_floor_customization_open: false,
+      },
+    ]);
+  };
+
+  const handleUpdateBulkWingRow = (targetLocalId, fieldName, fieldValue) => {
+    setBulkWingConfigs((previousWings) =>
+      previousWings.map((wingRow) =>
+        wingRow.local_id === targetLocalId
+          ? { ...wingRow, [fieldName]: fieldValue }
+          : wingRow
+      )
+    );
+  };
+
+  const handleUpdateBulkWingFloorFlatCount = (
+    targetLocalId,
+    floorNumber,
+    newCountValue
+  ) => {
+    setBulkWingConfigs((previousWings) =>
+      previousWings.map((wingRow) => {
+        if (wingRow.local_id !== targetLocalId) return wingRow;
+        const updatedFloorMap = { ...(wingRow.floor_flats_map || {}) };
+        if (newCountValue === "" || newCountValue === null) {
+          delete updatedFloorMap[floorNumber];
+        } else {
+          updatedFloorMap[floorNumber] = newCountValue;
+        }
+        return { ...wingRow, floor_flats_map: updatedFloorMap };
+      })
+    );
+  };
+
+  const handleRemoveBulkWingRow = (targetLocalId) => {
+    setBulkWingConfigs((previousWings) =>
+      previousWings.filter((wingRow) => wingRow.local_id !== targetLocalId)
+    );
+  };
+
+  const formatFlatNumberFromSpec = ({
+    wingName,
+    floorNumber,
+    unitIndex,
+    sequenceCounter,
+  }) => {
+    const cleanedWing = (wingName || "A").trim().toUpperCase() || "A";
+    if (bulkNumberingFormat === "CUSTOM") {
+      const activePattern = (bulkCustomPattern || "{floor}{unit2}").trim() || "{floor}{unit2}";
+      const rendered = activePattern
+        .replaceAll("{wing}", cleanedWing)
+        .replaceAll("{floor}", String(floorNumber))
+        .replaceAll("{unit2}", String(unitIndex).padStart(2, "0"))
+        .replaceAll("{unit}", String(unitIndex))
+        .replaceAll("{seq3}", String(sequenceCounter).padStart(3, "0"))
+        .replaceAll("{seq}", String(sequenceCounter))
+        .toUpperCase();
+      return bulkIncludeWingPrefix && !activePattern.includes("{wing}")
+        ? `${cleanedWing}-${rendered}`
+        : rendered;
+    }
+
+    let baseNumber = "";
+    if (bulkNumberingFormat === "FLOOR_PREFIX_3DIGIT") {
+      baseNumber = `${floorNumber}${String(unitIndex).padStart(2, "0")}`;
+    } else if (bulkNumberingFormat === "FLOOR_PREFIX_4DIGIT") {
+      baseNumber = `${floorNumber}${String(unitIndex).padStart(3, "0")}`;
+    } else if (bulkNumberingFormat === "SEQUENTIAL") {
+      baseNumber = String(sequenceCounter);
+    } else {
+      baseNumber = `${floorNumber}-${unitIndex}`;
+    }
+    return bulkIncludeWingPrefix ? `${cleanedWing}-${baseNumber}` : baseNumber;
+  };
+
+  const generatePreviewListForWing = (wingRow) => {
+    const cleanedWing = (wingRow.wing_name || "").trim().toUpperCase();
+    if (!cleanedWing) return [];
+    const startFloor = Number(wingRow.start_floor_number);
+    const endFloor = Number(wingRow.end_floor_number);
+    const defaultFlatsPerFloor = Number(wingRow.flats_per_floor_count);
+    if (
+      Number.isNaN(startFloor) ||
+      Number.isNaN(endFloor) ||
+      Number.isNaN(defaultFlatsPerFloor) ||
+      endFloor < startFloor ||
+      defaultFlatsPerFloor < 0
+    ) {
+      return [];
+    }
+    const floorMap = wingRow.floor_flats_map || {};
+    let sequenceCounter = Math.max(1, Number(bulkStartingSequenceNumber) || 1);
+    const previewItems = [];
+    for (let floorIndex = startFloor; floorIndex <= endFloor; floorIndex += 1) {
+      const overrideVal = floorMap[floorIndex];
+      const floorCount =
+        overrideVal !== undefined && overrideVal !== "" && overrideVal !== null
+          ? Math.max(0, Number(overrideVal) || 0)
+          : Math.max(0, defaultFlatsPerFloor);
+      for (let unitIndex = 1; unitIndex <= floorCount; unitIndex += 1) {
+        const flatLabel = formatFlatNumberFromSpec({
+          wingName: cleanedWing,
+          floorNumber: floorIndex,
+          unitIndex,
+          sequenceCounter,
+        });
+        sequenceCounter += 1;
+        previewItems.push({
+          flat_key: `${wingRow.local_id}_${floorIndex}_${unitIndex}`,
+          floor_number: floorIndex,
+          flat_number: flatLabel,
+        });
+      }
+    }
+    return previewItems;
+  };
+
+  const rebuildAllBulkPreviewFlats = () => {
+    const nextPreviewMap = {};
+    bulkWingConfigs.forEach((wingRow) => {
+      nextPreviewMap[wingRow.local_id] = generatePreviewListForWing(wingRow);
+    });
+    setBulkPreviewFlatsMap(nextPreviewMap);
+  };
+
+  const sampleDisplayInfo = useMemo(() => {
+    const firstWing = bulkWingConfigs.find(
+      (wingRow) => (wingRow.wing_name || "").trim().length > 0
+    );
+    const sampleWingName = (firstWing?.wing_name || "A").trim().toUpperCase();
+    const startSeq = Math.max(1, Number(bulkStartingSequenceNumber) || 1);
+    const sampleOne = formatFlatNumberFromSpec({
+      wingName: sampleWingName,
+      floorNumber: 1,
+      unitIndex: 1,
+      sequenceCounter: startSeq,
+    });
+    const sampleTwo = formatFlatNumberFromSpec({
+      wingName: sampleWingName,
+      floorNumber: 1,
+      unitIndex: 2,
+      sequenceCounter: startSeq + 1,
+    });
+    const sampleThree = formatFlatNumberFromSpec({
+      wingName: sampleWingName,
+      floorNumber: 2,
+      unitIndex: 1,
+      sequenceCounter: startSeq + 2,
+    });
+    return {
+      wingName: sampleWingName,
+      samples: [sampleOne, sampleTwo, sampleThree],
+    };
+  }, [
+    bulkWingConfigs,
+    bulkNumberingFormat,
+    bulkIncludeWingPrefix,
+    bulkStartingSequenceNumber,
+    bulkCustomPattern,
+  ]);
+
+  const previewValidationState = useMemo(() => {
+    if (!isBulkPreviewOpen) {
+      return { hasErrors: false, duplicateKeys: new Set(), emptyKeys: new Set() };
+    }
+    const duplicateKeys = new Set();
+    const emptyKeys = new Set();
+    bulkWingConfigs.forEach((wingRow) => {
+      const wingFlats = bulkPreviewFlatsMap[wingRow.local_id] || [];
+      const seenNumbersMap = new Map();
+      wingFlats.forEach((flatEntry) => {
+        const cleaned = (flatEntry.flat_number || "").trim().toUpperCase();
+        if (!cleaned) {
+          emptyKeys.add(flatEntry.flat_key);
+          return;
+        }
+        if (seenNumbersMap.has(cleaned)) {
+          duplicateKeys.add(seenNumbersMap.get(cleaned));
+          duplicateKeys.add(flatEntry.flat_key);
+        } else {
+          seenNumbersMap.set(cleaned, flatEntry.flat_key);
+        }
+      });
+    });
+    return {
+      hasErrors: duplicateKeys.size > 0 || emptyKeys.size > 0,
+      duplicateKeys,
+      emptyKeys,
+    };
+  }, [isBulkPreviewOpen, bulkPreviewFlatsMap, bulkWingConfigs]);
+
+  const handleUpdatePreviewFlatNumber = (wingLocalId, flatKey, nextFlatNumber) => {
+    setBulkPreviewFlatsMap((previousMap) => ({
+      ...previousMap,
+      [wingLocalId]: (previousMap[wingLocalId] || []).map((flatEntry) =>
+        flatEntry.flat_key === flatKey
+          ? { ...flatEntry, flat_number: nextFlatNumber }
+          : flatEntry
+      ),
+    }));
+  };
+
+  const handleBulkTopologySubmit = async (formSubmitEvent) => {
+    formSubmitEvent.preventDefault();
+    if (isBulkExceedingFlatQuota) {
+      setBulkTopologyErrorMessage(
+        `You are not permitted to add more flats. Your subscription allows ${maxFlatsAllowed} flats (${totalFlatsCount} already exist, cannot add ${plannedBulkFlatsCount} more).`
+      );
+      return;
+    }
+    if (isBulkPreviewOpen && previewValidationState.hasErrors) {
+      setBulkTopologyErrorMessage(
+        "Please fix empty or duplicate flat numbers highlighted in the preview before creating."
+      );
+      return;
+    }
+    setIsSubmittingBulkTopology(true);
+    setBulkTopologyErrorMessage("");
+    setImportFeedbackMessage("");
+    setImportErrorMessage("");
+
+    try {
+      const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
+      const httpApiResponse = await fetch("/api/admin/topology/bulk-generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${storedAuthToken}`,
+        },
+        body: JSON.stringify({
+          topology_config: {
+            numbering_format: bulkNumberingFormat,
+            include_wing_prefix: bulkIncludeWingPrefix,
+            starting_sequence_number: Math.max(
+              1,
+              Number(bulkStartingSequenceNumber) || 1
+            ),
+            custom_pattern:
+              bulkNumberingFormat === "CUSTOM" ? bulkCustomPattern : null,
+            wings_config: bulkWingConfigs
+              .filter((wingRow) => (wingRow.wing_name || "").trim().length > 0)
+              .map((wingRow) => {
+                const customPreviewList =
+                  isBulkPreviewOpen && bulkPreviewFlatsMap[wingRow.local_id]
+                    ? bulkPreviewFlatsMap[wingRow.local_id].map((flatEntry) => ({
+                        floor_number: flatEntry.floor_number,
+                        flat_number: (flatEntry.flat_number || "").trim().toUpperCase(),
+                      }))
+                    : null;
+                return {
+                  wing_name: wingRow.wing_name.trim().toUpperCase(),
+                  start_floor_number: Number(wingRow.start_floor_number) || 1,
+                  end_floor_number: Number(wingRow.end_floor_number) || 1,
+                  flats_per_floor_count: Number(wingRow.flats_per_floor_count) || 1,
+                  floor_flats_map: wingRow.floor_flats_map || {},
+                  ...(customPreviewList ? { custom_flats: customPreviewList } : {}),
+                };
+              }),
+          },
+        }),
+      });
+      const responseJsonData = await httpApiResponse.json();
+      if (responseJsonData.success) {
+        setIsBulkTopologyModalOpen(false);
+        setImportFeedbackMessage(responseJsonData.message);
+        fetchSocietyTopology(true);
+      } else {
+        setBulkTopologyErrorMessage(
+          responseJsonData.message || "Failed to generate wings and flats."
+        );
+      }
+    } catch (networkError) {
+      setBulkTopologyErrorMessage("Network error while generating wings and flats.");
+    } finally {
+      setIsSubmittingBulkTopology(false);
+    }
+  };
+
+  const handleOpenAddSingleFlatModal = () => {
+    setEditingFlatRecord(null);
+    setSingleFlatWingName(
+      societyTopologyData.wings[0]?.wing_name || "A"
+    );
+    setSingleFlatFloorNumber("1");
+    setSingleFlatNumber("");
+    setSingleFlatOccupancyStatus("VACANT");
+    setSingleFlatErrorMessage("");
+    setIsSingleFlatModalOpen(true);
+  };
+
+  const handleOpenEditSingleFlatModal = (flatRecord) => {
+    setEditingFlatRecord(flatRecord);
+    setSingleFlatWingName(flatRecord.wing_name || "A");
+    setSingleFlatFloorNumber(String(flatRecord.floor_number ?? 1));
+    setSingleFlatNumber(flatRecord.flat_number || "");
+    setSingleFlatOccupancyStatus(flatRecord.occupancy_status || "VACANT");
+    setSingleFlatErrorMessage("");
+    setIsSingleFlatModalOpen(true);
+  };
+
+  const handleSingleFlatSubmit = async (formSubmitEvent) => {
+    formSubmitEvent.preventDefault();
+    setIsSubmittingSingleFlat(true);
+    setSingleFlatErrorMessage("");
+
+    try {
+      const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
+      const endpointUrl = editingFlatRecord
+        ? `/api/admin/topology/flats/${editingFlatRecord.flat_id}`
+        : "/api/admin/topology/flats";
+      const httpMethod = editingFlatRecord ? "PATCH" : "POST";
+
+      const httpApiResponse = await fetch(endpointUrl, {
+        method: httpMethod,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${storedAuthToken}`,
+        },
+        body: JSON.stringify({
+          wing_name: singleFlatWingName.trim().toUpperCase(),
+          floor_number: Number(singleFlatFloorNumber) || 1,
+          flat_number: singleFlatNumber.trim().toUpperCase(),
+          occupancy_status: singleFlatOccupancyStatus,
+        }),
+      });
+      const responseJsonData = await httpApiResponse.json();
+      if (responseJsonData.success) {
+        setIsSingleFlatModalOpen(false);
+        setSelectedFlatForDetails(null);
+        setImportFeedbackMessage(responseJsonData.message);
+        fetchSocietyTopology(true);
+      } else {
+        setSingleFlatErrorMessage(
+          responseJsonData.message || "Failed to save flat."
+        );
+      }
+    } catch (networkError) {
+      setSingleFlatErrorMessage("Network error while saving flat.");
+    } finally {
+      setIsSubmittingSingleFlat(false);
+    }
+  };
+
+  const handleDeleteFlat = async (flatRecord) => {
+    if (!flatRecord) return;
+    if (flatRecord.members && flatRecord.members.length > 0) {
+      setImportErrorMessage(
+        `Cannot delete Flat ${flatRecord.wing_name}-${flatRecord.flat_number} while residents are assigned to it.`
+      );
+      return;
+    }
+    if (
+      !window.confirm(
+        `Delete Flat ${flatRecord.wing_name}-${flatRecord.flat_number}? This frees 1 slot in your subscription flat quota.`
+      )
+    ) {
+      return;
+    }
+    setIsDeletingFlatId(flatRecord.flat_id);
+    try {
+      const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
+      const httpApiResponse = await fetch(
+        `/api/admin/topology/flats/${flatRecord.flat_id}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${storedAuthToken}` },
+        }
+      );
+      const responseJsonData = await httpApiResponse.json();
+      if (responseJsonData.success) {
+        setSelectedFlatForDetails(null);
+        setImportFeedbackMessage(responseJsonData.message);
+        fetchSocietyTopology(true);
+      } else {
+        setImportErrorMessage(responseJsonData.message || "Failed to delete flat.");
+      }
+    } catch (networkError) {
+      setImportErrorMessage("Network error while deleting flat.");
+    } finally {
+      setIsDeletingFlatId(null);
+    }
+  };
 
   const displayedMatrixWings = useMemo(() => {
     if (groupedWingsMatrix.length === 0) return [];
@@ -821,14 +1302,51 @@ B,201,Priya Sharma,9825333333,TENANT`;
   const activeMatrixWingGroup = displayedMatrixWings[0] || null;
 
   const renderActionButtons = () => (
-    <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+    <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={() => {
+          setBulkTopologyErrorMessage("");
+          setIsBulkTopologyModalOpen(true);
+        }}
+        disabled={isAtFlatQuotaLimit}
+        title={
+          isAtFlatQuotaLimit
+            ? `Subscription flat limit (${maxFlatsAllowed}) reached`
+            : "Create wings and flats in bulk"
+        }
+        className="flex items-center gap-1 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-2.5 py-1.5 rounded-xl text-xs shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+      >
+        <Building className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+        <span>Setup Wings & Flats</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={handleOpenAddSingleFlatModal}
+        disabled={!hasTopologySetup || isAtFlatQuotaLimit}
+        title={
+          !hasTopologySetup
+            ? "Set up wings and flats first"
+            : isAtFlatQuotaLimit
+            ? `Subscription flat limit (${maxFlatsAllowed}) reached`
+            : "Add a single flat"
+        }
+        className="flex items-center gap-1 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-2.5 py-1.5 rounded-xl text-xs shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+      >
+        <Plus className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+        <span>Add Flat</span>
+      </button>
+
       <button
         type="button"
         onClick={() => handleOpenTransferModal(null)}
-        className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
+        disabled={!hasTopologySetup}
+        title={!hasTopologySetup ? "Set up wings and flats first" : "Transfer flat ownership"}
+        className="flex items-center gap-1 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-2.5 py-1.5 rounded-xl text-xs shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
       >
-        <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-600" />
-        <span>Transfer Ownership</span>
+        <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+        <span>Transfer</span>
       </button>
 
       <button
@@ -838,28 +1356,33 @@ B,201,Priya Sharma,9825333333,TENANT`;
           setImportErrorMessage("");
           setIsImportModalOpen(true);
         }}
-        className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
+        disabled={!hasTopologySetup}
+        title={!hasTopologySetup ? "Set up wings and flats first" : "Bulk import residents via CSV"}
+        className="flex items-center gap-1 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-2.5 py-1.5 rounded-xl text-xs shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
       >
-        <Upload className="w-3.5 h-3.5 text-blue-600" />
-        <span>Bulk CSV Import</span>
+        <Upload className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+        <span>Import CSV</span>
       </button>
 
       <button
         type="button"
         onClick={handleExportCsv}
-        disabled={societyResidentsList.length === 0}
-        className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs shadow-xs transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap"
+        disabled={!hasTopologySetup || societyResidentsList.length === 0}
+        title={!hasTopologySetup ? "Set up wings and flats first" : "Export residents CSV"}
+        className="flex items-center gap-1 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 font-semibold px-2.5 py-1.5 rounded-xl text-xs shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
       >
-        <Download className="w-3.5 h-3.5 text-slate-500" />
-        <span>Export CSV</span>
+        <Download className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+        <span>Export</span>
       </button>
 
       <button
         type="button"
         onClick={() => setIsAddResidentModalOpen(true)}
-        className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-1.5 rounded-xl text-xs shadow-sm transition-all cursor-pointer whitespace-nowrap"
+        disabled={!hasTopologySetup}
+        title={!hasTopologySetup ? "Set up wings and flats first" : "Add a resident"}
+        className="flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-xl text-xs shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
       >
-        <UserPlus className="w-3.5 h-3.5" />
+        <UserPlus className="w-3.5 h-3.5 shrink-0" />
         <span>Add Resident</span>
       </button>
     </div>
@@ -987,9 +1510,22 @@ B,201,Priya Sharma,9825333333,TENANT`;
               <div className="text-xs font-semibold text-[#64748B]">Total Apartments</div>
               <div className="text-2xl font-extrabold text-[#0F172A] font-heading leading-tight">
                 {totalFlatsCount}
+                {maxFlatsAllowed > 0 && (
+                  <span className="text-sm font-bold text-[#64748B] ml-1">
+                    / {maxFlatsAllowed}
+                  </span>
+                )}
               </div>
-              <div className="text-xs text-indigo-600 font-medium truncate">
-                Centrally Provisioned
+              <div
+                className={`text-xs font-medium truncate ${
+                  isAtFlatQuotaLimit ? "text-amber-600" : "text-indigo-600"
+                }`}
+              >
+                {maxFlatsAllowed > 0
+                  ? remainingFlatsAllowed > 0
+                    ? `${remainingFlatsAllowed} remaining in subscription`
+                    : "Subscription limit reached"
+                  : "Subscription limit not set"}
               </div>
             </div>
           </div>
@@ -1064,11 +1600,13 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
         <button
           type="button"
-          onClick={() => handleSelectTab("MEMBERS_PER_FLAT")}
-          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+          onClick={() => hasTopologySetup && handleSelectTab("MEMBERS_PER_FLAT")}
+          disabled={!hasTopologySetup}
+          title={!hasTopologySetup ? "Set up wings and flats first" : "View members and residents"}
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
             activeTab === "MEMBERS_PER_FLAT"
-              ? "bg-blue-600 text-white shadow-sm"
-              : "bg-white text-slate-600 border border-[#E2E8F0] hover:text-slate-900 hover:border-slate-300"
+              ? "bg-blue-600 text-white shadow-sm cursor-pointer"
+              : "bg-white text-slate-600 border border-[#E2E8F0] hover:text-slate-900 hover:border-slate-300 cursor-pointer"
           }`}
         >
           <Users className="w-4 h-4" />
@@ -1077,11 +1615,13 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
         <button
           type="button"
-          onClick={() => handleSelectTab("MOBILE_APP_APPROVAL")}
-          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 relative ${
+          onClick={() => hasTopologySetup && handleSelectTab("MOBILE_APP_APPROVAL")}
+          disabled={!hasTopologySetup}
+          title={!hasTopologySetup ? "Set up wings and flats first" : "Review mobile app approvals"}
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all shrink-0 relative disabled:opacity-50 disabled:cursor-not-allowed ${
             activeTab === "MOBILE_APP_APPROVAL"
-              ? "bg-blue-600 text-white shadow-sm"
-              : "bg-white text-slate-600 border border-[#E2E8F0] hover:text-slate-900 hover:border-slate-300"
+              ? "bg-blue-600 text-white shadow-sm cursor-pointer"
+              : "bg-white text-slate-600 border border-[#E2E8F0] hover:text-slate-900 hover:border-slate-300 cursor-pointer"
           }`}
         >
           <Smartphone className="w-4 h-4" />
@@ -1105,10 +1645,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* ===================================================================== */}
       {activeTab === "WINGS_AND_FLATS" && (
         <div className="space-y-4">
-          {/* Single-Line Search, Status Filter, Refresh & Action Buttons Bar */}
+          {/* Search, Status Filter, Refresh & Action Buttons Bar */}
           <div className="bg-white border border-[#E2E8F0] rounded-2xl p-2.5 shadow-card flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
-              <div className="relative w-44 sm:w-52 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="relative w-36 xl:w-40 shrink-0">
                 <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-2.5" />
                 <input
                   type="text"
@@ -1152,6 +1692,27 @@ B,201,Priya Sharma,9825333333,TENANT`;
           {isLoadingTopology ? (
             <div className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] text-sm shadow-card">
               Loading society apartment directory...
+            </div>
+          ) : !hasTopologySetup ? (
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center space-y-3 shadow-card">
+              <Building className="w-10 h-10 text-blue-500 mx-auto" />
+              <div className="text-sm font-bold text-[#0F172A] font-heading">
+                No Wings & Flats Configured Yet
+              </div>
+              <p className="text-xs text-[#64748B] max-w-md mx-auto">
+                Set up your society&apos;s wings and flat numbers first (up to {maxFlatsAllowed || "your subscribed"} flats). Resident onboarding, CSV import, ownership transfer, and mobile approvals will unlock once flats are created.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setBulkTopologyErrorMessage("");
+                  setIsBulkTopologyModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-xs shadow-sm transition-all cursor-pointer"
+              >
+                <Building className="w-3.5 h-3.5" />
+                <span>Setup Wings & Flats</span>
+              </button>
             </div>
           ) : !activeMatrixWingGroup ? (
             <div className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] italic text-sm space-y-2 shadow-card">
@@ -2356,7 +2917,32 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
             {/* Modal Footer with Actions */}
             <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleOpenEditSingleFlatModal(selectedFlatForDetails)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-xl text-xs shadow-2xs transition-all cursor-pointer"
+                >
+                  <Edit2 className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Edit Flat</span>
+                </button>
+
+                {(!selectedFlatForDetails.members || selectedFlatForDetails.members.length === 0) && (
+                  <button
+                    type="button"
+                    disabled={isDeletingFlatId === selectedFlatForDetails.flat_id}
+                    onClick={() => handleDeleteFlat(selectedFlatForDetails)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-xl text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>
+                      {isDeletingFlatId === selectedFlatForDetails.flat_id
+                        ? "Deleting..."
+                        : "Delete Flat"}
+                    </span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -3752,6 +4338,587 @@ B,201,Priya Sharma,9825333333,TENANT`;
                 Close History
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* MODAL: Bulk Wings & Flats Setup (Enforces Subscription Flat Limit)    */}
+      {/* ===================================================================== */}
+      {isBulkTopologyModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white border border-[#CBD5E1] rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
+              <div>
+                <h2 className="text-base font-bold text-[#0F172A] font-heading">
+                  Setup Wings & Flats
+                </h2>
+                <p className="text-xs text-[#64748B]">
+                  Configure different wings and flat counts within your subscription quota.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsBulkTopologyModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleBulkTopologySubmit} className="p-6 space-y-4 overflow-y-auto">
+              {/* Live Subscription Quota Banner */}
+              <div
+                className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                  isBulkExceedingFlatQuota
+                    ? "bg-rose-50 border-rose-200 text-rose-800"
+                    : "bg-blue-50/70 border-blue-200 text-blue-900"
+                }`}
+              >
+                <div>
+                  <span className="font-bold block">
+                    Subscription Flat Quota: {totalFlatsCount + plannedBulkFlatsCount} /{" "}
+                    {maxFlatsAllowed || "Not Set"}
+                  </span>
+                  <span className="text-[11px] opacity-90">
+                    Existing: {totalFlatsCount} • Planned New: {plannedBulkFlatsCount} • Remaining After:{" "}
+                    {maxFlatsAllowed > 0
+                      ? Math.max(0, maxFlatsAllowed - (totalFlatsCount + plannedBulkFlatsCount))
+                      : 0}
+                  </span>
+                </div>
+                {isBulkExceedingFlatQuota && (
+                  <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold text-[11px]">
+                    Exceeds Limit by {totalFlatsCount + plannedBulkFlatsCount - maxFlatsAllowed}
+                  </span>
+                )}
+              </div>
+
+              {bulkTopologyErrorMessage && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{bulkTopologyErrorMessage}</span>
+                </div>
+              )}
+
+              {/* Wing Rows */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                    Wings Configuration
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddBulkWingRow}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Wing</span>
+                  </button>
+                </div>
+
+                {bulkWingConfigs.map((wingRow) => {
+                  const wingFlatsEstimate = computeWingFlatsCount(wingRow);
+                  const startFloorNum = Number(wingRow.start_floor_number) || 1;
+                  const endFloorNum = Number(wingRow.end_floor_number) || startFloorNum;
+                  const floorCountSpan = Math.max(
+                    0,
+                    Math.min(50, endFloorNum - startFloorNum + 1)
+                  );
+                  return (
+                    <div
+                      key={wingRow.local_id}
+                      className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl grid grid-cols-12 gap-2.5 items-end"
+                    >
+                      <div className="col-span-3">
+                        <label className="text-[10px] font-bold text-[#64748B] uppercase block mb-1">
+                          Wing Name
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={wingRow.wing_name}
+                          onChange={(inputEvent) =>
+                            handleUpdateBulkWingRow(
+                              wingRow.local_id,
+                              "wing_name",
+                              inputEvent.target.value
+                            )
+                          }
+                          placeholder="e.g. A"
+                          className="w-full bg-white border border-[#CBD5E1] rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#0F172A] uppercase focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
+
+                      <div className="col-span-3">
+                        <label className="text-[10px] font-bold text-[#64748B] uppercase block mb-1">
+                          Start Floor
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          required
+                          value={wingRow.start_floor_number}
+                          onChange={(inputEvent) =>
+                            handleUpdateBulkWingRow(
+                              wingRow.local_id,
+                              "start_floor_number",
+                              inputEvent.target.value
+                            )
+                          }
+                          className="w-full bg-white border border-[#CBD5E1] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
+
+                      <div className="col-span-3">
+                        <label className="text-[10px] font-bold text-[#64748B] uppercase block mb-1">
+                          End Floor
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          required
+                          value={wingRow.end_floor_number}
+                          onChange={(inputEvent) =>
+                            handleUpdateBulkWingRow(
+                              wingRow.local_id,
+                              "end_floor_number",
+                              inputEvent.target.value
+                            )
+                          }
+                          className="w-full bg-white border border-[#CBD5E1] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
+
+                      <div className="col-span-2">
+                        <label className="text-[10px] font-bold text-[#64748B] uppercase block mb-1">
+                          Flats/Floor
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="50"
+                          required
+                          value={wingRow.flats_per_floor_count}
+                          onChange={(inputEvent) =>
+                            handleUpdateBulkWingRow(
+                              wingRow.local_id,
+                              "flats_per_floor_count",
+                              inputEvent.target.value
+                            )
+                          }
+                          className="w-full bg-white border border-[#CBD5E1] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
+
+                      <div className="col-span-1 flex items-center justify-end pb-1">
+                        {bulkWingConfigs.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveBulkWingRow(wingRow.local_id)}
+                            title="Remove wing"
+                            className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="col-span-12 flex items-center justify-between text-[11px] text-[#64748B]">
+                        <span>
+                          Wing {wingRow.wing_name || "?"}:{" "}
+                          <strong className="text-[#0F172A]">{wingFlatsEstimate}</strong> flats
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateBulkWingRow(
+                              wingRow.local_id,
+                              "is_floor_customization_open",
+                              !wingRow.is_floor_customization_open
+                            )
+                          }
+                          className="font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                        >
+                          {wingRow.is_floor_customization_open
+                            ? "Hide Floor Overrides"
+                            : "Customize Per Floor"}
+                        </button>
+                      </div>
+
+                      {wingRow.is_floor_customization_open && floorCountSpan > 0 && (
+                        <div className="col-span-12 pt-2 border-t border-slate-200 grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                          {Array.from(
+                            { length: floorCountSpan },
+                            (_unusedItem, floorOffset) => startFloorNum + floorOffset
+                          ).map((floorNumber) => {
+                            const customFloorValue =
+                              (wingRow.floor_flats_map || {})[floorNumber] ?? "";
+                            return (
+                              <div
+                                key={floorNumber}
+                                className="flex items-center justify-between bg-white border border-[#E2E8F0] rounded-lg px-2 py-1"
+                              >
+                                <span className="text-[11px] font-mono font-semibold text-[#475569]">
+                                  F{floorNumber}
+                                </span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="50"
+                                  placeholder={String(wingRow.flats_per_floor_count || 4)}
+                                  value={customFloorValue}
+                                  onChange={(inputEvent) =>
+                                    handleUpdateBulkWingFloorFlatCount(
+                                      wingRow.local_id,
+                                      floorNumber,
+                                      inputEvent.target.value
+                                    )
+                                  }
+                                  className="w-11 bg-[#F8FAFC] border border-[#CBD5E1] rounded px-1 py-0.5 text-[11px] font-mono text-right text-[#0F172A] focus:outline-none focus:border-blue-600"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Numbering Format, Custom Pattern, Starting Number & Live Sample */}
+              <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-6">
+                    <label className="text-xs font-semibold text-[#334155] block mb-1">
+                      Flat Numbering Format
+                    </label>
+                    <select
+                      value={bulkNumberingFormat}
+                      onChange={(inputEvent) => {
+                        setBulkNumberingFormat(inputEvent.target.value);
+                        setIsBulkPreviewOpen(false);
+                      }}
+                      className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                    >
+                      <option value="FLOOR_PREFIX_3DIGIT">Floor Prefix 3-Digit (101, 102, 201)</option>
+                      <option value="FLOOR_PREFIX_4DIGIT">Floor Prefix 4-Digit (1001, 1002)</option>
+                      <option value="FLOOR_DASH">Floor-Unit Dash (1-1, 1-2, 2-1)</option>
+                      <option value="SEQUENTIAL">Sequential (1, 2, 3...)</option>
+                      <option value="CUSTOM">Custom Pattern (Tokens)</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-3">
+                    <label className="text-xs font-semibold text-[#334155] block mb-1">
+                      Starting Number
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={bulkStartingSequenceNumber}
+                      onChange={(inputEvent) => {
+                        setBulkStartingSequenceNumber(inputEvent.target.value);
+                        setIsBulkPreviewOpen(false);
+                      }}
+                      className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-3 flex items-end pb-1.5">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-[#334155] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={bulkIncludeWingPrefix}
+                        onChange={(inputEvent) => {
+                          setBulkIncludeWingPrefix(inputEvent.target.checked);
+                          setIsBulkPreviewOpen(false);
+                        }}
+                        className="rounded border-[#CBD5E1] text-blue-600"
+                      />
+                      <span>Wing Prefix</span>
+                    </label>
+                  </div>
+                </div>
+
+                {bulkNumberingFormat === "CUSTOM" && (
+                  <div className="p-3 bg-slate-50 border border-[#E2E8F0] rounded-xl space-y-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <label className="text-xs font-semibold text-[#334155]">
+                        Custom Pattern Template
+                      </label>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {["{wing}", "{floor}", "{unit}", "{unit2}", "{seq}", "{seq3}"].map(
+                          (tokenTag) => (
+                            <button
+                              key={tokenTag}
+                              type="button"
+                              onClick={() => {
+                                setBulkCustomPattern((prev) => `${prev}${tokenTag}`);
+                                setIsBulkPreviewOpen(false);
+                              }}
+                              className="px-1.5 py-0.5 bg-white hover:bg-blue-50 border border-[#CBD5E1] rounded text-[10px] font-mono font-semibold text-blue-700 cursor-pointer"
+                            >
+                              {tokenTag}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                    <input
+                      type="text"
+                      value={bulkCustomPattern}
+                      onChange={(inputEvent) => {
+                        setBulkCustomPattern(inputEvent.target.value);
+                        setIsBulkPreviewOpen(false);
+                      }}
+                      placeholder="e.g. {wing}-{floor}{unit2} or PH-{unit}"
+                      className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-1.5 text-xs font-mono font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                    />
+                  </div>
+                )}
+
+                {/* Live System Display Sample */}
+                <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                      System Display Sample
+                    </div>
+                    <div className="text-xs text-[#334155]">
+                      Wing <strong className="text-[#0F172A]">{sampleDisplayInfo.wingName}</strong>{" "}
+                      •{" "}
+                      <span className="font-mono font-bold text-blue-700">
+                        {sampleDisplayInfo.samples.join(", ")}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-[#64748B]">
+                      This format is how wings &amp; flats will appear across Directory, Billing, Gate, and Resident apps.
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isBulkPreviewOpen) {
+                        rebuildAllBulkPreviewFlats();
+                        setIsBulkPreviewOpen(true);
+                      } else {
+                        setIsBulkPreviewOpen(false);
+                      }
+                    }}
+                    disabled={plannedBulkFlatsCount <= 0}
+                    className="px-3 py-1.5 bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    {isBulkPreviewOpen ? "Hide Preview" : "Preview & Rename Flats"}
+                  </button>
+                </div>
+
+                {/* Inline Editable Preview Grid */}
+                {isBulkPreviewOpen && (
+                  <div className="p-3 bg-slate-50 border border-[#CBD5E1] rounded-xl space-y-3 max-h-60 overflow-y-auto">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#0F172A]">
+                        Preview &amp; Inline Rename ({plannedBulkFlatsCount} Flats)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={rebuildAllBulkPreviewFlats}
+                        className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                      >
+                        Reset to Pattern
+                      </button>
+                    </div>
+
+                    {previewValidationState.hasErrors && (
+                      <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-[11px] font-semibold">
+                        Duplicate or empty flat numbers detected. Fix highlighted units before creating.
+                      </div>
+                    )}
+
+                    {bulkWingConfigs
+                      .filter((wingRow) => (wingRow.wing_name || "").trim().length > 0)
+                      .map((wingRow) => {
+                        const wingPreviewFlats = bulkPreviewFlatsMap[wingRow.local_id] || [];
+                        return (
+                          <div key={wingRow.local_id} className="space-y-1.5">
+                            <div className="text-[11px] font-bold text-[#334155]">
+                              Wing {wingRow.wing_name.trim().toUpperCase()} ({wingPreviewFlats.length})
+                            </div>
+                            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5">
+                              {wingPreviewFlats.map((flatEntry) => {
+                                const isInvalid =
+                                  previewValidationState.duplicateKeys.has(flatEntry.flat_key) ||
+                                  previewValidationState.emptyKeys.has(flatEntry.flat_key);
+                                return (
+                                  <div key={flatEntry.flat_key} className="relative">
+                                    <span className="text-[9px] font-mono text-[#64748B] block pl-1">
+                                      F{flatEntry.floor_number}
+                                    </span>
+                                    <input
+                                      type="text"
+                                      value={flatEntry.flat_number}
+                                      onChange={(inputEvent) =>
+                                        handleUpdatePreviewFlatNumber(
+                                          wingRow.local_id,
+                                          flatEntry.flat_key,
+                                          inputEvent.target.value
+                                        )
+                                      }
+                                      className={`w-full bg-white border rounded-lg px-2 py-1 text-xs font-mono font-bold uppercase focus:outline-none ${
+                                        isInvalid
+                                          ? "border-rose-500 text-rose-700 bg-rose-50"
+                                          : "border-[#CBD5E1] text-[#0F172A] focus:border-blue-600"
+                                      }`}
+                                    />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setIsBulkTopologyModalOpen(false)}
+                  className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-[#CBD5E1] rounded-xl text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    isSubmittingBulkTopology ||
+                    isBulkExceedingFlatQuota ||
+                    plannedBulkFlatsCount <= 0 ||
+                    (isBulkPreviewOpen && previewValidationState.hasErrors)
+                  }
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  {isSubmittingBulkTopology
+                    ? "Generating..."
+                    : `Create ${plannedBulkFlatsCount} Flats`}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* MODAL: Add / Edit Single Flat                                         */}
+      {/* ===================================================================== */}
+      {isSingleFlatModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white border border-[#CBD5E1] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#0F172A] font-heading">
+                {editingFlatRecord ? "Edit Flat" : "Add Single Flat"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsSingleFlatModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSingleFlatSubmit} className="p-6 space-y-4">
+              {singleFlatErrorMessage && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{singleFlatErrorMessage}</span>
+                </div>
+              )}
+
+              {!editingFlatRecord && (
+                <div>
+                  <label className="text-xs font-semibold text-[#334155] block mb-1">
+                    Wing Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={singleFlatWingName}
+                    onChange={(inputEvent) => setSingleFlatWingName(inputEvent.target.value)}
+                    placeholder="e.g. A"
+                    className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-bold uppercase text-[#0F172A] focus:outline-none focus:border-blue-600"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#334155] block mb-1">
+                    Floor Number *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={singleFlatFloorNumber}
+                    onChange={(inputEvent) => setSingleFlatFloorNumber(inputEvent.target.value)}
+                    className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-[#334155] block mb-1">
+                    Flat Number *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={singleFlatNumber}
+                    onChange={(inputEvent) => setSingleFlatNumber(inputEvent.target.value)}
+                    placeholder="e.g. 101"
+                    className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-bold uppercase text-[#0F172A] focus:outline-none focus:border-blue-600"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[#334155] block mb-1">
+                  Occupancy Status
+                </label>
+                <select
+                  value={singleFlatOccupancyStatus}
+                  onChange={(inputEvent) => setSingleFlatOccupancyStatus(inputEvent.target.value)}
+                  className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
+                >
+                  <option value="VACANT">Vacant</option>
+                  <option value="OWNER_OCCUPIED">Owner Occupied</option>
+                  <option value="TENANT_OCCUPIED">Tenant Occupied</option>
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setIsSingleFlatModalOpen(false)}
+                  className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-[#CBD5E1] rounded-xl text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingSingleFlat}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  {isSubmittingSingleFlat
+                    ? "Saving..."
+                    : editingFlatRecord
+                    ? "Save Changes"
+                    : "Add Flat"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

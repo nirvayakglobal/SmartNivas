@@ -30,6 +30,7 @@ CREATE TABLE subscription_plans (
     pricing_model ENUM('FIXED', 'PER_FLAT') NOT NULL DEFAULT 'FIXED',
     base_price_inr DECIMAL(10,2) NOT NULL,
     per_flat_monthly_price_inr DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    max_flats_allowed INT NOT NULL DEFAULT 100,
     max_gates_allowed INT NOT NULL DEFAULT 2,
     photo_retention_days INT NOT NULL DEFAULT 45,
     enable_walkin_approval BOOLEAN NOT NULL DEFAULT TRUE,

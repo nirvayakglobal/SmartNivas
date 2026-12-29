@@ -509,7 +509,7 @@ class SocietyTopologyAndUserRepository:
         Locks the society row for update and returns its pricing model and billable flat quota.
         """
         quota_query: str = (
-            "SELECT s.society_id, s.billable_flats_count, p.pricing_model "
+            "SELECT s.society_id, s.billable_flats_count, p.pricing_model, p.max_flats_allowed AS plan_max_flats_allowed "
             "FROM societies s "
             "JOIN subscription_plans p ON s.subscribed_plan_id = p.plan_id "
             "WHERE s.society_id = %s "
@@ -527,7 +527,7 @@ class SocietyTopologyAndUserRepository:
         Reads the society's pricing model and billable flat quota without locking.
         """
         quota_query: str = (
-            "SELECT s.society_id, s.billable_flats_count, p.pricing_model "
+            "SELECT s.society_id, s.billable_flats_count, p.pricing_model, p.max_flats_allowed AS plan_max_flats_allowed "
             "FROM societies s "
             "JOIN subscription_plans p ON s.subscribed_plan_id = p.plan_id "
             "WHERE s.society_id = %s"

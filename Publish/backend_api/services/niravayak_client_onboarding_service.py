@@ -704,20 +704,24 @@ class NiravayakClientOnboardingService:
                 )
 
             # 7. Calculate GST & Generate Initial B2B Invoice
+            plan_pricing_model: str = str(
+                plan_record.get("pricing_model") or "FIXED"
+            ).upper()
+            default_plan_max_flats: int = max(0, int(plan_record.get("max_flats_allowed") or 0))
             effective_billable_flats: int = (
                 requested_billable_flats
                 if requested_billable_flats > 0
-                else flats_created_count
+                else (
+                    flats_created_count
+                    if flats_created_count > 0
+                    else (default_plan_max_flats if plan_pricing_model == "FIXED" else 0)
+                )
             )
             if effective_billable_flats > 0 and requested_billable_flats == 0:
                 database_cursor.execute(
                     "UPDATE societies SET billable_flats_count = %s WHERE society_id = %s",
                     (effective_billable_flats, new_society_id),
                 )
-
-            plan_pricing_model: str = str(
-                plan_record.get("pricing_model") or "FIXED"
-            ).upper()
             cycle_months_count: int = (
                 1 if billing_cycle == "MONTHLY" else (3 if billing_cycle == "QUARTERLY" else 12)
             )
@@ -966,6 +970,7 @@ class NiravayakClientOnboardingService:
         enable_notice_board: bool,
         pricing_model: str = "FIXED",
         per_flat_monthly_price_inr: float = 0.0,
+        max_flats_allowed: int = 100,
     ) -> Tuple[bool, str, Optional[int]]:
         normalized_pricing_model: str = str(pricing_model or "FIXED").strip().upper()
         normalized_billing_cycle: str = str(billing_cycle or "YEARLY").strip().upper()
@@ -975,6 +980,8 @@ class NiravayakClientOnboardingService:
             return False, "Invalid billing cycle. Allowed: MONTHLY, QUARTERLY, YEARLY.", None
         if not plan_name.strip():
             return False, "Plan name cannot be empty.", None
+        if max_flats_allowed <= 0:
+            return False, "Default max flats allowed must be at least 1.", None
         if normalized_pricing_model == "PER_FLAT":
             if per_flat_monthly_price_inr <= 0:
                 return False, "Per-flat monthly price must be greater than zero.", None
@@ -994,6 +1001,7 @@ class NiravayakClientOnboardingService:
                 pricing_model=normalized_pricing_model,
                 base_price_inr=effective_base_price,
                 per_flat_monthly_price_inr=effective_per_flat_price,
+                max_flats_allowed=int(max_flats_allowed),
                 max_gates_allowed=max_gates_allowed,
                 photo_retention_days=photo_retention_days,
                 enable_walkin_approval=enable_walkin_approval,
@@ -1019,6 +1027,7 @@ class NiravayakClientOnboardingService:
         enable_notice_board: bool,
         pricing_model: str = "FIXED",
         per_flat_monthly_price_inr: float = 0.0,
+        max_flats_allowed: int = 100,
     ) -> Tuple[bool, str]:
         normalized_pricing_model: str = str(pricing_model or "FIXED").strip().upper()
         normalized_billing_cycle: str = str(billing_cycle or "YEARLY").strip().upper()
@@ -1028,6 +1037,8 @@ class NiravayakClientOnboardingService:
             return False, "Invalid billing cycle. Allowed: MONTHLY, QUARTERLY, YEARLY."
         if not plan_name.strip():
             return False, "Plan name cannot be empty."
+        if max_flats_allowed <= 0:
+            return False, "Default max flats allowed must be at least 1."
         if normalized_pricing_model == "PER_FLAT":
             if per_flat_monthly_price_inr <= 0:
                 return False, "Per-flat monthly price must be greater than zero."
@@ -1048,6 +1059,7 @@ class NiravayakClientOnboardingService:
                 pricing_model=normalized_pricing_model,
                 base_price_inr=effective_base_price,
                 per_flat_monthly_price_inr=effective_per_flat_price,
+                max_flats_allowed=int(max_flats_allowed),
                 max_gates_allowed=max_gates_allowed,
                 photo_retention_days=photo_retention_days,
                 enable_walkin_approval=enable_walkin_approval,

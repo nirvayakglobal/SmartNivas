@@ -187,6 +187,7 @@ def create_niravayak_central_crm_blueprint(
             per_flat_monthly_price_inr = float(
                 request_payload.get("per_flat_monthly_price_inr", 0.0)
             )
+            max_flats_allowed = int(request_payload.get("max_flats_allowed", 100))
             max_gates_allowed = int(request_payload.get("max_gates_allowed", 2))
             photo_retention_days = int(request_payload.get("photo_retention_days", 45))
         except (TypeError, ValueError):
@@ -199,6 +200,7 @@ def create_niravayak_central_crm_blueprint(
                 pricing_model=pricing_model,
                 base_price_inr=base_price_inr,
                 per_flat_monthly_price_inr=per_flat_monthly_price_inr,
+                max_flats_allowed=max_flats_allowed,
                 max_gates_allowed=max_gates_allowed,
                 photo_retention_days=photo_retention_days,
                 enable_walkin_approval=bool(
@@ -246,6 +248,7 @@ def create_niravayak_central_crm_blueprint(
             per_flat_monthly_price_inr = float(
                 request_payload.get("per_flat_monthly_price_inr", 0.0)
             )
+            max_flats_allowed = int(request_payload.get("max_flats_allowed", 100))
             max_gates_allowed = int(request_payload.get("max_gates_allowed", 2))
             photo_retention_days = int(request_payload.get("photo_retention_days", 45))
         except (TypeError, ValueError):
@@ -259,6 +262,7 @@ def create_niravayak_central_crm_blueprint(
                 pricing_model=pricing_model,
                 base_price_inr=base_price_inr,
                 per_flat_monthly_price_inr=per_flat_monthly_price_inr,
+                max_flats_allowed=max_flats_allowed,
                 max_gates_allowed=max_gates_allowed,
                 photo_retention_days=photo_retention_days,
                 enable_walkin_approval=bool(request_payload.get("enable_walkin_approval", True)),
@@ -671,106 +675,30 @@ def create_niravayak_central_crm_blueprint(
     @central_crm_blueprint.route("/provisioner/societies/<int:society_id>/bulk-generate", methods=["POST"])
     @require_super_admin
     def handle_bulk_provision_flats(society_id: int):
-        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
-        if not request_payload:
-            return jsonify({"success": False, "message": "Invalid JSON body."}), 400
-
-        try:
-            wing_names = request_payload.get("wing_names", [])
-            start_floor_number = int(request_payload.get("start_floor_number", 1))
-            end_floor_number = int(request_payload.get("end_floor_number", 5))
-            flats_per_floor_count = int(request_payload.get("flats_per_floor_count", 4))
-            numbering_pattern = str(request_payload.get("numbering_pattern", "FLOOR_PREFIX"))
-            flat_type = str(request_payload.get("flat_type", "REGULAR"))
-            super_builtup_area_sqft = float(request_payload.get("super_builtup_area_sqft", 1000.0))
-            topology_config = request_payload.get("topology_config")
-        except (TypeError, ValueError):
-            return jsonify({"success": False, "message": "Invalid numeric value in bulk provisioner payload."}), 400
-
-        try:
-            is_successful, response_message, summary_data = (
-                onboarding_service.bulk_provision_wings_and_flats(
-                    society_id=society_id,
-                    wing_names_list=wing_names,
-                    start_floor_number=start_floor_number,
-                    end_floor_number=end_floor_number,
-                    flats_per_floor_count=flats_per_floor_count,
-                    numbering_pattern=numbering_pattern,
-                    flat_type=flat_type,
-                    super_builtup_area_sqft=super_builtup_area_sqft,
-                    topology_config=topology_config,
-                )
-            )
-            return (
-                jsonify(
-                    {
-                        "success": is_successful,
-                        "message": response_message,
-                        "data": summary_data,
-                    }
-                ),
-                201,
-            )
-        except ValueError as validation_error:
-            return (
-                jsonify(
-                    {
-                        "success": False,
-                        "error_code": "PROVISIONING_FAILED",
-                        "message": str(validation_error),
-                    }
-                ),
-                400,
-            )
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error_code": "CRM_PROVISIONING_DISABLED",
+                    "message": "Wing and flat creation has been moved to the Society Admin Portal.",
+                }
+            ),
+            403,
+        )
 
     @central_crm_blueprint.route("/provisioner/societies/<int:society_id>/flats", methods=["POST"])
     @require_super_admin
     def handle_provision_single_flat(society_id: int):
-        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
-        if not request_payload:
-            return jsonify({"success": False, "message": "Invalid JSON body."}), 400
-
-        try:
-            wing_name = str(request_payload.get("wing_name", "")).strip()
-            floor_number = int(request_payload.get("floor_number", 1))
-            flat_number = str(request_payload.get("flat_number", "")).strip()
-            flat_type = str(request_payload.get("flat_type", "REGULAR"))
-            super_builtup_area_sqft = float(request_payload.get("super_builtup_area_sqft", 1000.0))
-        except (TypeError, ValueError):
-            return jsonify({"success": False, "message": "Invalid numeric value in flat payload."}), 400
-
-        try:
-            is_successful, response_message, flat_data = (
-                onboarding_service.provision_single_flat(
-                    society_id=society_id,
-                    wing_name=wing_name,
-                    floor_number=floor_number,
-                    flat_number=flat_number,
-                    flat_type=flat_type,
-                    super_builtup_area_sqft=super_builtup_area_sqft,
-                )
-            )
-            return (
-                jsonify(
-                    {
-                        "success": is_successful,
-                        "message": response_message,
-                        "data": flat_data,
-                    }
-                ),
-                201,
-            )
-        except ValueError as validation_error:
-            return (
-                jsonify(
-                    {
-                        "success": False,
-                        "error_code": "PROVISION_FLAT_FAILED",
-                        "message": str(validation_error),
-                    }
-                ),
-                400,
-            )
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error_code": "CRM_PROVISIONING_DISABLED",
+                    "message": "Wing and flat creation has been moved to the Society Admin Portal.",
+                }
+            ),
+            403,
+        )
 
     @central_crm_blueprint.route("/provisioner/societies/<int:society_id>/flats/<int:flat_id>", methods=["PATCH"])
     @require_super_admin

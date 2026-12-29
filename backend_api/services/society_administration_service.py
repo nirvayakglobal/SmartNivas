@@ -13,6 +13,7 @@ Follows SOLID principles (DIP constructor injection), ACID principles, and SKILL
 
 import csv
 import io
+import math
 from typing import Any, Dict, List, Optional, Tuple
 from werkzeug.security import generate_password_hash
 
@@ -101,10 +102,22 @@ class SocietyAdministrationService:
                 database_cursor=database_cursor,
                 society_id=society_id,
             )
+            billable_flats_count = (
+                int(quota_info.get("billable_flats_count") or 0) if quota_info else 0
+            )
+            plan_max_flats_allowed = (
+                int(quota_info.get("plan_max_flats_allowed") or 0) if quota_info else 0
+            )
+            effective_max_flats_allowed = (
+                billable_flats_count
+                if billable_flats_count > 0
+                else plan_max_flats_allowed
+            )
             return {
                 "wings": wings_list,
                 "flats": flats_list,
-                "billable_flats_count": int(quota_info.get("billable_flats_count") or 0) if quota_info else 0,
+                "billable_flats_count": billable_flats_count,
+                "max_flats_allowed": effective_max_flats_allowed,
                 "pricing_model": str(quota_info.get("pricing_model") or "FIXED") if quota_info else "FIXED",
             }
 
@@ -115,7 +128,8 @@ class SocietyAdministrationService:
         flats_to_add_count: int,
     ) -> None:
         """
-        Enforces billable_flats_count when a society is on a PER_FLAT plan (or has a flat quota set).
+        Enforces the society's subscribed flat limit (billable_flats_count, or plan default max_flats_allowed)
+        across BOTH FIXED and PER_FLAT plans.
         Uses SELECT ... FOR UPDATE on the society row to prevent concurrent over-provisioning.
         """
         quota_record: Optional[Dict[str, Any]] = (
@@ -127,36 +141,317 @@ class SocietyAdministrationService:
         if not quota_record:
             raise ValueError("Society record not found.")
 
-        pricing_model: str = str(quota_record.get("pricing_model") or "FIXED").upper()
         billable_flats_limit: int = int(quota_record.get("billable_flats_count") or 0)
-        if pricing_model != "PER_FLAT" and billable_flats_limit <= 0:
-            return
+        plan_max_flats_limit: int = int(quota_record.get("plan_max_flats_allowed") or 0)
+        effective_flats_limit: int = (
+            billable_flats_limit if billable_flats_limit > 0 else plan_max_flats_limit
+        )
+        if effective_flats_limit <= 0:
+            raise ValueError(
+                "Flat limit is not configured for your subscription. "
+                "Please contact Niravayak Global to set your allowed flat count."
+            )
 
         current_flats_count: int = self._topology_repository.count_flats_for_society(
             database_cursor=database_cursor,
             society_id=society_id,
         )
-        if current_flats_count + flats_to_add_count > billable_flats_limit:
+        if current_flats_count + flats_to_add_count > effective_flats_limit:
             raise ValueError(
-                f"Flat limit exceeded: your subscription allows {billable_flats_limit} flats "
-                f"({current_flats_count} already exist, cannot add {flats_to_add_count} more). "
-                "Please contact Niravayak Global to increase your flat limit."
+                f"You are not permitted to add more flats. Your subscription allows {effective_flats_limit} flats "
+                f"({current_flats_count} already exist, cannot add {flats_to_add_count} more)."
             )
+
+    @staticmethod
+    def _generate_flat_specs_for_wing(
+        wing_name: str,
+        start_floor_number: int = 1,
+        end_floor_number: Optional[int] = None,
+        flats_per_floor_count: int = 4,
+        numbering_format: str = "FLOOR_PREFIX_3DIGIT",
+        include_wing_prefix: bool = False,
+        total_flats_override: Optional[int] = None,
+        starting_sequence_number: int = 1,
+        floor_flats_map: Optional[Dict[int, int]] = None,
+        custom_pattern: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        cleaned_wing_name: str = wing_name.strip().upper()
+        if not cleaned_wing_name:
+            raise ValueError("Wing name cannot be empty.")
+
+        resolved_flats_per_floor: int = max(
+            0, int(flats_per_floor_count if flats_per_floor_count is not None else 4)
+        )
+        resolved_start_floor: int = int(
+            start_floor_number if start_floor_number is not None else 1
+        )
+        normalized_floor_map: Dict[int, int] = {}
+        if floor_flats_map:
+            for floor_key, flat_count_val in floor_flats_map.items():
+                parsed_floor_key: int = int(floor_key)
+                parsed_flat_count: int = int(flat_count_val)
+                if parsed_flat_count < 0 or parsed_flat_count > 50:
+                    raise ValueError(
+                        f"Flats count for Floor {parsed_floor_key} in Wing '{cleaned_wing_name}' must be between 0 and 50."
+                    )
+                normalized_floor_map[parsed_floor_key] = parsed_flat_count
+
+        if total_flats_override is not None and int(total_flats_override) > 0:
+            target_total_flats: Optional[int] = int(total_flats_override)
+            divisor_count: int = max(1, resolved_flats_per_floor)
+            minimum_floors_needed: int = math.ceil(target_total_flats / divisor_count)
+            resolved_end_floor: int = max(
+                int(end_floor_number) if end_floor_number is not None else resolved_start_floor,
+                resolved_start_floor + minimum_floors_needed - 1,
+            )
+        else:
+            target_total_flats = None
+            resolved_end_floor = int(
+                end_floor_number if end_floor_number is not None else resolved_start_floor
+            )
+
+        if resolved_start_floor > resolved_end_floor:
+            raise ValueError(
+                f"Start floor cannot exceed end floor for Wing '{cleaned_wing_name}'."
+            )
+        if resolved_flats_per_floor > 50:
+            raise ValueError("Flats per floor cannot exceed 50.")
+
+        normalized_format: str = str(numbering_format or "FLOOR_PREFIX_3DIGIT").strip().upper()
+        generated_flat_specs: List[Dict[str, Any]] = []
+        sequence_counter: int = int(starting_sequence_number or 1)
+
+        for floor_index in range(resolved_start_floor, resolved_end_floor + 1):
+            units_on_current_floor: int = normalized_floor_map.get(
+                floor_index, resolved_flats_per_floor
+            )
+            for unit_index in range(1, units_on_current_floor + 1):
+                if target_total_flats is not None and len(generated_flat_specs) >= target_total_flats:
+                    break
+
+                if normalized_format == "CUSTOM":
+                    active_pattern: str = str(
+                        custom_pattern or "{floor}{unit2}"
+                    ).strip() or "{floor}{unit2}"
+                    rendered_flat: str = (
+                        active_pattern.replace("{wing}", cleaned_wing_name)
+                        .replace("{floor}", str(floor_index))
+                        .replace("{unit2}", f"{unit_index:02d}")
+                        .replace("{unit}", str(unit_index))
+                        .replace("{seq3}", f"{sequence_counter:03d}")
+                        .replace("{seq}", str(sequence_counter))
+                    ).upper()
+                    sequence_counter += 1
+                    final_flat_number: str = (
+                        f"{cleaned_wing_name}-{rendered_flat}"
+                        if (include_wing_prefix and "{wing}" not in active_pattern)
+                        else rendered_flat
+                    )
+                else:
+                    if normalized_format in ("FLOOR_PREFIX", "FLOOR_PREFIX_3DIGIT"):
+                        base_flat_number: str = f"{floor_index}{unit_index:02d}"
+                    elif normalized_format == "FLOOR_PREFIX_4DIGIT":
+                        base_flat_number = f"{floor_index}{unit_index:03d}"
+                    elif normalized_format == "SEQUENTIAL":
+                        base_flat_number = str(sequence_counter)
+                        sequence_counter += 1
+                    else:
+                        base_flat_number = f"{floor_index}-{unit_index}"
+
+                    final_flat_number = (
+                        f"{cleaned_wing_name}-{base_flat_number}"
+                        if include_wing_prefix
+                        else base_flat_number
+                    )
+                generated_flat_specs.append(
+                    {
+                        "wing_name": cleaned_wing_name,
+                        "floor_number": floor_index,
+                        "flat_number": final_flat_number,
+                    }
+                )
+
+            if target_total_flats is not None and len(generated_flat_specs) >= target_total_flats:
+                break
+
+        return generated_flat_specs
 
     def bulk_generate_wings_and_flats(
         self,
         society_id: int,
         wing_names_list: List[str],
-        start_floor_number: int,
-        end_floor_number: int,
-        flats_per_floor_count: int,
-        numbering_pattern: str = "FLOOR_PREFIX",  # "FLOOR_PREFIX" (e.g. 101, 102) or "SEQUENTIAL"
+        start_floor_number: int = 1,
+        end_floor_number: int = 5,
+        flats_per_floor_count: int = 4,
+        numbering_pattern: str = "FLOOR_PREFIX",
+        topology_config: Optional[Dict[str, Any]] = None,
     ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """
         ATOMIC ACID WORKFLOW:
-        Generates wings and flats. If any flat number already exists in a given wing,
-        the transaction raises an IntegrityError and rolls back the entire batch.
+        Generates wings and flats (supporting per-wing topology_config or uniform wing_names_list).
+        Enforces the society's subscribed flat limit before inserting any rows.
         """
+        if topology_config and topology_config.get("wings_config"):
+            wings_config_list: List[Dict[str, Any]] = topology_config.get("wings_config") or []
+            numbering_format: str = str(
+                topology_config.get("numbering_format", "FLOOR_PREFIX_3DIGIT")
+            )
+            include_wing_prefix: bool = bool(
+                topology_config.get("include_wing_prefix", False)
+            )
+            starting_sequence_number: int = int(
+                topology_config.get("starting_sequence_number", 1) or 1
+            )
+            custom_pattern: Optional[str] = topology_config.get("custom_pattern")
+
+            all_wing_batches: List[Tuple[str, List[Dict[str, Any]]]] = []
+            planned_flats_count: int = 0
+            for wing_item in wings_config_list:
+                raw_wing_name: str = str(wing_item.get("wing_name") or "").strip().upper()
+                if not raw_wing_name:
+                    continue
+
+                custom_flats_payload = wing_item.get("custom_flats")
+                if isinstance(custom_flats_payload, list) and len(custom_flats_payload) > 0:
+                    seen_numbers_in_wing = set()
+                    wing_specs: List[Dict[str, Any]] = []
+                    for custom_flat_entry in custom_flats_payload:
+                        cleaned_flat_num = str(
+                            custom_flat_entry.get("flat_number") or ""
+                        ).strip().upper()
+                        if not cleaned_flat_num:
+                            raise ValueError(
+                                f"Flat number cannot be empty in Wing '{raw_wing_name}'."
+                            )
+                        if cleaned_flat_num in seen_numbers_in_wing:
+                            raise ValueError(
+                                f"Duplicate flat number '{cleaned_flat_num}' in Wing '{raw_wing_name}'."
+                            )
+                        seen_numbers_in_wing.add(cleaned_flat_num)
+                        wing_specs.append(
+                            {
+                                "wing_name": raw_wing_name,
+                                "floor_number": int(
+                                    custom_flat_entry.get("floor_number")
+                                    if custom_flat_entry.get("floor_number") is not None
+                                    else 1
+                                ),
+                                "flat_number": cleaned_flat_num,
+                            }
+                        )
+                else:
+                    raw_floor_map = wing_item.get("floor_flats_map") or {}
+                    parsed_floor_map: Dict[int, int] = {}
+                    if isinstance(raw_floor_map, dict):
+                        for floor_key, count_val in raw_floor_map.items():
+                            if count_val not in (None, ""):
+                                parsed_floor_map[int(floor_key)] = int(count_val)
+
+                    total_flats_value = wing_item.get("total_flats")
+                    parsed_total_flats: Optional[int] = (
+                        int(total_flats_value)
+                        if total_flats_value not in (None, "", 0, "0")
+                        else None
+                    )
+                    end_floor_value = wing_item.get("end_floor_number")
+                    parsed_end_floor: Optional[int] = (
+                        int(end_floor_value)
+                        if end_floor_value not in (None, "")
+                        else None
+                    )
+                    raw_start_floor = wing_item.get("start_floor_number")
+                    parsed_start_floor: int = (
+                        int(raw_start_floor) if raw_start_floor not in (None, "") else 1
+                    )
+                    raw_flats_per_floor = wing_item.get("flats_per_floor_count")
+                    parsed_flats_per_floor: int = (
+                        int(raw_flats_per_floor) if raw_flats_per_floor not in (None, "") else 4
+                    )
+                    raw_start_seq = wing_item.get("starting_sequence_number")
+                    parsed_start_seq: int = (
+                        int(raw_start_seq)
+                        if raw_start_seq not in (None, "")
+                        else starting_sequence_number
+                    )
+
+                    wing_specs = self._generate_flat_specs_for_wing(
+                        wing_name=raw_wing_name,
+                        start_floor_number=parsed_start_floor,
+                        end_floor_number=parsed_end_floor,
+                        flats_per_floor_count=parsed_flats_per_floor,
+                        numbering_format=str(wing_item.get("numbering_format") or numbering_format),
+                        include_wing_prefix=bool(
+                            wing_item.get("include_wing_prefix", include_wing_prefix)
+                        ),
+                        total_flats_override=parsed_total_flats,
+                        starting_sequence_number=parsed_start_seq,
+                        floor_flats_map=parsed_floor_map,
+                        custom_pattern=wing_item.get("custom_pattern") or custom_pattern,
+                    )
+                if wing_specs:
+                    all_wing_batches.append((raw_wing_name, wing_specs))
+                    planned_flats_count += len(wing_specs)
+
+            if not all_wing_batches or planned_flats_count == 0:
+                raise ValueError("At least one wing with at least one flat must be configured.")
+
+            total_wings_created_count = 0
+            total_flats_created_count = 0
+            with self._database_connection_manager.database_transaction_scope() as database_cursor:
+                self._validate_society_flat_quota(
+                    database_cursor=database_cursor,
+                    society_id=society_id,
+                    flats_to_add_count=planned_flats_count,
+                )
+                for cleaned_wing_name, wing_specs in all_wing_batches:
+                    existing_wing = self._topology_repository.find_wing_by_name(
+                        database_cursor=database_cursor,
+                        society_id=society_id,
+                        wing_name=cleaned_wing_name,
+                    )
+                    if existing_wing:
+                        active_wing_id: int = int(existing_wing["wing_id"])
+                    else:
+                        active_wing_id = self._topology_repository.insert_wing(
+                            database_cursor=database_cursor,
+                            society_id=society_id,
+                            wing_name=cleaned_wing_name,
+                        )
+                        total_wings_created_count += 1
+
+                    for flat_spec in wing_specs:
+                        conflicting_flat = (
+                            self._topology_repository.find_flat_by_wing_and_number(
+                                database_cursor=database_cursor,
+                                wing_id=active_wing_id,
+                                flat_number=flat_spec["flat_number"],
+                            )
+                        )
+                        if conflicting_flat:
+                            raise ValueError(
+                                f"Flat '{flat_spec['flat_number']}' already exists in Wing '{cleaned_wing_name}'. "
+                                "Entire batch has been rolled back to maintain schema consistency."
+                            )
+
+                        self._topology_repository.insert_flat(
+                            database_cursor=database_cursor,
+                            society_id=society_id,
+                            wing_id=active_wing_id,
+                            flat_number=flat_spec["flat_number"],
+                            floor_number=flat_spec["floor_number"],
+                            occupancy_status="VACANT",
+                        )
+                        total_flats_created_count += 1
+
+            return (
+                True,
+                f"Bulk generation completed: {total_flats_created_count} flats created across {len(all_wing_batches)} wings.",
+                {
+                    "wings_created_count": total_wings_created_count,
+                    "flats_created_count": total_flats_created_count,
+                },
+            )
+
         if not wing_names_list:
             return False, "At least one wing name must be specified.", None
 
