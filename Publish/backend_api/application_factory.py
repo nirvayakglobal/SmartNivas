@@ -306,7 +306,23 @@ def create_smart_nivas_flask_application(
         )
 
     # Static file serving and SPA fallback for Desktop Web Application
-    # Routes: /CRM, /CRM/*, /Society, /Society/*, and legacy /central, /admin
+    # Routes: / (Public Website), /CRM, /CRM/*, /Society, /Society/*, and legacy /central, /admin
+    @flask_application.route("/")
+    def serve_public_website_root():
+        if os.path.exists(web_application_distribution_directory):
+            return send_from_directory(
+                web_application_distribution_directory, "index.html"
+            )
+        return (
+            jsonify(
+                {
+                    "message": "Desktop Web Application bundle is being compiled or not yet built.",
+                    "portal_target": "/",
+                }
+            ),
+            200,
+        )
+
     @flask_application.route("/CRM", defaults={"subpath": ""})
     @flask_application.route("/CRM/", defaults={"subpath": ""})
     @flask_application.route("/CRM/<path:subpath>")

@@ -1,241 +1,225 @@
-export const HERO_METRICS = [
+export const NAVIGATION_ITEMS = [
+  { href: "#top", label: "Home", isPrimaryActive: true },
+  { href: "#roles", label: "Role Apps" },
+  { href: "#security", label: "Gate Security" },
   {
-    metricValue: "3",
-    metricLabel: "Connected Apps & Portals",
+    href: "#management-tools",
+    label: "Features",
+    dropdownItems: [
+      { href: "#management-tools", label: "All Platform Features" },
+      { href: "#roles", label: "Role-Based Apps" },
+      { href: "#demo-video", label: "Product Demo Video" },
+    ],
+  },
+  { href: "#privacy", label: "Data Privacy" },
+  { href: "#contact", label: "Contact" },
+];
+
+export const HERO_TRUST_HIGHLIGHTS = [
+  {
+    highlightKey: "secure-access",
+    title: "100%",
+    subtitle: "Secure Access",
   },
   {
-    metricValue: "100%",
-    metricLabel: "Digital Gate & Billing",
+    highlightKey: "real-time",
+    title: "Real-Time",
+    subtitle: "Monitoring",
   },
   {
-    metricValue: "EN • GU • HI",
-    metricLabel: "Multilingual Mobile Apps",
+    highlightKey: "community",
+    title: "Smarter",
+    subtitle: "Community Living",
   },
 ];
 
-export const ECOSYSTEM_PILLARS = [
+export const ROLE_ECOSYSTEM_CARDS = [
   {
-    pillarKey: "society-admin",
-    badgeText: "Desktop Web ERP",
+    roleKey: "society-admin",
     title: "Society Admin Portal",
     description:
-      "A complete command center for managing committees and RWAs. Bulk-generate wings and flats, import resident directories via CSV, manage maintenance billing and expenses, publish digital notices, and audit live visitor registers.",
-    highlights: [
-      "Wing, floor & flat bulk provisioning",
-      "Maintenance billing, TDS & expense ledgers",
-      "Role-based committee access & approvals",
-    ],
+      "Manage wings & flats, CSV resident imports, maintenance billing, expense ledgers, committees, and live visitor registers.",
+    learnMoreHref: "#management-tools",
+    accentTone: "blue",
+    deviceVariant: "laptop",
   },
   {
-    pillarKey: "resident-member",
-    badgeText: "Android & iOS App",
-    title: "Resident Member Mobile App",
-    description:
-      "Designed for flat owners, tenants, and family members. Receive instant visitor approval rings at the gate, issue 6-digit guest passcodes, pay maintenance dues, raise helpdesk tickets, and track daily helpers.",
-    highlights: [
-      "1-tap visitor Approve, Deny & Leave at Gate",
-      "Pre-approved 6-digit PIN & QR guest passes",
-      "Dues, notices, polls, vehicles & amenities",
-    ],
-  },
-  {
-    pillarKey: "security-guard",
-    badgeText: "Gate Mobile & Tablet App",
+    roleKey: "security-guard",
     title: "Security Guard Gate App",
     description:
-      "Built for fast, accurate gate operations with zero friction. Guards capture walk-in visitor photos, scan pre-approved QR passes, check daily staff in and out, and operate within a verified society GPS geofence.",
-    highlights: [
-      "Camera photo capture & 1-tap frequent autofill",
-      "QR code & 6-digit passcode verification",
-      "Live inside register & GPS perimeter check",
-    ],
+      "GPS-geofenced gate operations in EN, HI & GU with walk-in photo capture, 6-digit QR pass verification, and daily staff logs.",
+    learnMoreHref: "#security",
+    accentTone: "emerald",
+    deviceVariant: "phone-guard",
+  },
+  {
+    roleKey: "resident-member",
+    title: "Resident Mobile App",
+    description:
+      "1-tap visitor Approve/Deny alerts, guest passcodes, maintenance payments, SOS, helpdesk, amenities, and society notices.",
+    learnMoreHref: "#privacy",
+    accentTone: "indigo",
+    deviceVariant: "phone-resident",
   },
 ];
 
-export const CORE_CAPABILITY_CARDS = [
+export const GATE_SECURITY_BULLETS = [
+  "Walk-In Photo Entry, 6-Digit PIN & QR Pass Scan",
+  "GPS-Geofenced Gate Perimeter & Daily Staff Logs",
+  "Instant Push Alerts & Live Inside Visitor Register",
+];
+
+export const PLATFORM_CAPABILITY_CATEGORIES = [
+  { categoryKey: "ALL", label: "All Features" },
+  { categoryKey: "WEB_ADMIN", label: "Society Admin Web Portal" },
+  { categoryKey: "MEMBER_APP", label: "Resident Member App" },
+  { categoryKey: "GUARD_APP", label: "Security Guard Gate App" },
+];
+
+export const COMMITTEE_MANAGEMENT_TOOLS = [
+  // Society Admin Web Portal
   {
-    badgeLabel: "Gate Security",
-    title: "Walk-In Photo Entry & QR Passes",
+    toolKey: "wings-flats-csv",
+    categoryKey: "WEB_ADMIN",
+    moduleBadge: "Web Portal",
+    title: "Wings, Flats & CSV Onboarding",
     description:
-      "Guards log guests, deliveries, cabs, and service visits with compressed photo capture, vehicle numbers, and instant 6-digit or QR pass verification.",
+      "Bulk-generate towers and units, import residents via CSV, and manage occupancy & ownership transfers.",
+    iconTone: "indigo",
   },
   {
-    badgeLabel: "Resident App",
-    title: "Instant 1-Tap Visitor Approval",
+    toolKey: "committee-rbac",
+    categoryKey: "WEB_ADMIN",
+    moduleBadge: "Web Portal",
+    title: "Committee & RBAC Access Matrix",
     description:
-      "Real-time push alerts notify flat residents the moment a visitor arrives. First-responder atomic approval prevents conflicting family decisions.",
+      "Assign committee portfolios and granular role-based permissions across every admin module.",
+    iconTone: "violet",
   },
   {
-    badgeLabel: "Finance & Billing",
-    title: "Maintenance Dues & Accounting",
+    toolKey: "maintenance-billing",
+    categoryKey: "WEB_ADMIN",
+    moduleBadge: "Web Portal",
+    title: "Maintenance Billing & Income",
     description:
-      "Generate monthly maintenance bills, track resident payments, manage vendor expenses and AMC contracts, and export clean financial reports.",
+      "Generate monthly or yearly bills, verify resident payment proofs, and track dues & collections.",
+    iconTone: "emerald",
   },
   {
-    badgeLabel: "Society Setup",
-    title: "Bulk Wings, Flats & CSV Import",
+    toolKey: "expenses-amc",
+    categoryKey: "WEB_ADMIN",
+    moduleBadge: "Web Portal",
+    title: "Expenses, Vendors & AMC",
     description:
-      "Provision entire multi-wing towers in seconds, onboard hundreds of residents via CSV upload, and manage ownership transfers and app approvals.",
+      "Record expense vouchers, manage vendor payables, TDS/GST deductions, and AMC renewals.",
+    iconTone: "amber",
   },
   {
-    badgeLabel: "Community Hub",
-    title: "Notices, Polls, Docs & Helpdesk",
+    toolKey: "financial-reports",
+    categoryKey: "WEB_ADMIN",
+    moduleBadge: "Web Portal",
+    title: "Financial Reports & Audits",
     description:
-      "Keep every household informed with digital notice boards, society polls, shared documents, amenity bookings, and photo-backed complaint tracking.",
+      "Export income & expense statements, collection summaries, and society audit reports.",
+    iconTone: "blue",
   },
   {
-    badgeLabel: "Staff & Geofencing",
-    title: "Daily Helpers & Guard GPS Fence",
+    toolKey: "society-ads",
+    categoryKey: "WEB_ADMIN",
+    moduleBadge: "Web Portal",
+    title: "Society Advertisements",
     description:
-      "Track maids, drivers, and milkmen with gate check-in/out logs, while GPS geofencing ensures security guards log entries from inside the society gate.",
+      "Publish targeted community banners to the resident app and track impressions, clicks & feedback.",
+    iconTone: "green",
+  },
+
+  // Resident Member Mobile App
+  {
+    toolKey: "visitor-approval",
+    categoryKey: "MEMBER_APP",
+    moduleBadge: "Member App",
+    title: "1-Tap Visitor Approval & PIN",
+    description:
+      "Approve, deny, or choose Leave at Gate from push alerts, and issue 6-digit guest QR/PIN passes.",
+    iconTone: "blue",
+  },
+  {
+    toolKey: "member-payments",
+    categoryKey: "MEMBER_APP",
+    moduleBadge: "Member App",
+    title: "Dues Payment & Receipts",
+    description:
+      "Check pending flat maintenance dues, upload payment proof, and access payment history.",
+    iconTone: "emerald",
+  },
+  {
+    toolKey: "helpdesk-tickets",
+    categoryKey: "MEMBER_APP",
+    moduleBadge: "Member App",
+    title: "Helpdesk & Photo Complaints",
+    description:
+      "Raise maintenance complaints with photo attachments and track live resolution updates.",
+    iconTone: "amber",
+  },
+  {
+    toolKey: "amenities-vehicles",
+    categoryKey: "MEMBER_APP",
+    moduleBadge: "Member App",
+    title: "Amenities, Vehicles & Family",
+    description:
+      "Book society amenities, register vehicles & parking slots, and manage family member logins.",
+    iconTone: "violet",
+  },
+  {
+    toolKey: "notices-polls-vault",
+    categoryKey: "MEMBER_APP",
+    moduleBadge: "Member App",
+    title: "Notices, Polls & Document Vault",
+    description:
+      "Read digital notices, vote in society polls, download shared documents, and view emergency contacts.",
+    iconTone: "indigo",
+  },
+  {
+    toolKey: "member-sos-staff",
+    categoryKey: "MEMBER_APP",
+    moduleBadge: "Member App",
+    title: "Daily Staff & 1-Tap SOS",
+    description:
+      "Track household helpers' gate attendance and trigger instant emergency SOS alerts.",
+    iconTone: "green",
+  },
+
+  // Security Guard Gate App
+  {
+    toolKey: "guard-walkin-qr",
+    categoryKey: "GUARD_APP",
+    moduleBadge: "Guard App",
+    title: "Walk-In Photo & QR Scanner",
+    description:
+      "Capture visitor photos, use 1-tap frequent visitor autofill, and scan 6-digit QR guest passes.",
+    iconTone: "blue",
+  },
+  {
+    toolKey: "guard-geofence-inside",
+    categoryKey: "GUARD_APP",
+    moduleBadge: "Guard App",
+    title: "GPS Geofence & Inside Register",
+    description:
+      "Verify guard presence within the society GPS perimeter and track active visitors inside until exit.",
+    iconTone: "emerald",
+  },
+  {
+    toolKey: "guard-staff-multilang",
+    categoryKey: "GUARD_APP",
+    moduleBadge: "Guard App",
+    title: "Daily Staff & 3-Language UI",
+    description:
+      "Check domestic staff in and out by code with full English, Hindi, and Gujarati support.",
+    iconTone: "indigo",
   },
 ];
 
-export const WALKTHROUGH_STEPS = [
-  {
-    stepNumber: "01",
-    stepTag: "Society Admin Portal",
-    title: "Command Center & Live Telemetry",
-    description:
-      "Managing committees get a real-time overview of total flats, pending resident app approvals, active visitors inside, open helpdesk tickets, and monthly billing collection.",
-    deviceType: "desktop",
-    previewTitle: "Society Admin Dashboard",
-    previewSubtitle: "Shilp Serenity Co-op Housing Society",
-    previewStats: [
-      { label: "Total Flats", value: "66" },
-      { label: "Visitors Inside", value: "14" },
-      { label: "Pending Dues", value: "₹18,400" },
-    ],
-    previewRows: [
-      { label: "Wing A • Flat A-402", status: "Owner Occupied", tone: "blue" },
-      { label: "Main Gate • Ramesh Patel", status: "Approved (Guest)", tone: "emerald" },
-      { label: "Helpdesk #HD-108", status: "In Progress", tone: "amber" },
-    ],
-  },
-  {
-    stepNumber: "02",
-    stepTag: "Society Admin Portal",
-    title: "Wings, Flats & CSV Resident Onboarding",
-    description:
-      "Bulk-generate wings and floors, import resident lists from CSV, approve mobile app registrations, and manage flat occupancy and ownership transfers effortlessly.",
-    deviceType: "desktop",
-    previewTitle: "Resident Directory & Flats",
-    previewSubtitle: "Wing A • 11 Floors • 66 Units Provisioned",
-    previewStats: [
-      { label: "Approved Residents", value: "142" },
-      { label: "Pending Requests", value: "3" },
-      { label: "Vehicles Linked", value: "89" },
-    ],
-    previewRows: [
-      { label: "A-101 • Mehta Family", status: "App Active", tone: "emerald" },
-      { label: "A-204 • Shah Household", status: "App Active", tone: "emerald" },
-      { label: "B-301 • New Tenant", status: "Awaiting Approval", tone: "amber" },
-    ],
-  },
-  {
-    stepNumber: "03",
-    stepTag: "Security Guard Gate App",
-    title: "Walk-In Entry & Passcode Scanning",
-    description:
-      "At the gate, guards select the destination flat, capture a visitor photo, or scan a 6-digit QR pass in seconds—available in English, Gujarati, and Hindi.",
-    deviceType: "mobile-guard",
-    previewTitle: "GATE SECURITY • MAIN GATE",
-    previewSubtitle: "Inside Society Zone (GPS Verified)",
-    previewVisitor: {
-      name: "Ramesh Patel",
-      category: "DELIVERY • Zomato",
-      flat: "Wing A - 402",
-      phone: "+91 98765 43210",
-    },
-  },
-  {
-    stepNumber: "04",
-    stepTag: "Resident Member App",
-    title: "1-Tap Gate Approval & Pre-Approved Passes",
-    description:
-      "Residents see the visitor's photo and details on their phone and tap Approve, Deny, or Leave at Gate. For expected guests, share a 6-digit PIN or QR pass beforehand.",
-    deviceType: "mobile-resident",
-    previewTitle: "Incoming Gate Visitor",
-    previewSubtitle: "Main Gate • Waiting for your decision",
-    previewVisitor: {
-      name: "Ramesh Patel",
-      category: "DELIVERY • Zomato",
-      flat: "Flat A-402",
-      passcode: "482915",
-    },
-  },
-  {
-    stepNumber: "05",
-    stepTag: "Society Admin Portal",
-    title: "Maintenance Billing, Expenses & Reports",
-    description:
-      "Automate monthly maintenance invoices, record society vendor expenses, track AMC renewals, and download audit-ready income & expense statements.",
-    deviceType: "desktop",
-    previewTitle: "Maintenance & Accounting",
-    previewSubtitle: "FY 2026-27 • Automated Ledger",
-    previewStats: [
-      { label: "Collected (Dec)", value: "₹2,46,000" },
-      { label: "Expenses", value: "₹84,500" },
-      { label: "Collection Rate", value: "93%" },
-    ],
-    previewRows: [
-      { label: "A-402 • Dec Maintenance", status: "Paid • ₹3,500", tone: "emerald" },
-      { label: "Lift AMC • Kone Elevators", status: "Scheduled", tone: "blue" },
-      { label: "B-102 • Dec Maintenance", status: "Due • ₹3,500", tone: "amber" },
-    ],
-  },
-  {
-    stepNumber: "06",
-    stepTag: "Member & Admin Sync",
-    title: "Notices, Polls, Helpdesk & Daily Staff",
-    description:
-      "Committee notices and society polls sync instantly to every resident's phone, while daily helpers and domestic staff are tracked cleanly at every gate.",
-    deviceType: "mobile-resident",
-    previewTitle: "Community & Daily Staff",
-    previewSubtitle: "Flat A-402 • Everything in one place",
-    previewNotices: [
-      { title: "Water Tank Cleaning Notice", meta: "Today • 10:00 AM - 2:00 PM" },
-      { title: "AGM Voting Poll Open", meta: "Closes in 2 days • 74% voted" },
-      { title: "Savita Ben (Housekeeping)", meta: "Checked in at Main Gate • 8:15 AM" },
-    ],
-  },
-];
-
-export const DEMO_SIMULATION_STAGES = [
-  {
-    stageKey: "guard-entry",
-    stepLabel: "Step 1 of 4",
-    actorLabel: "Security Guard Gate App",
-    headline: "Guard logs walk-in visitor at Main Gate",
-    detail:
-      "Ramesh Patel (Zomato Delivery) arrives for Flat A-402. Guard captures a photo and taps Notify Resident.",
-    badgeText: "GPS Geofence Verified",
-  },
-  {
-    stageKey: "push-alert",
-    stepLabel: "Step 2 of 4",
-    actorLabel: "Instant Push Notification",
-    headline: "Resident phone rings with visitor photo",
-    detail:
-      "All registered family members in Flat A-402 receive a real-time gate approval alert within seconds.",
-    badgeText: "Real-Time Sync",
-  },
-  {
-    stageKey: "resident-approve",
-    stepLabel: "Step 3 of 4",
-    actorLabel: "Resident Member Mobile App",
-    headline: "Resident approves entry with 1 tap",
-    detail:
-      "Resident taps Approve (or Leave at Gate). Atomic locking ensures only the first decision is recorded.",
-    badgeText: "Approved by Flat A-402",
-  },
-  {
-    stageKey: "admin-register",
-    stepLabel: "Step 4 of 4",
-    actorLabel: "Society Admin Portal",
-    headline: "Live Visitor Register updates automatically",
-    detail:
-      "Committee admins see the timestamped entry, photo, gate, and exit status in the Society Visitor Log Register.",
-    badgeText: "Audit Trail Logged",
-  },
+export const DATA_PRIVACY_HIGHLIGHTS = [
+  "Complete Data Isolation",
+  "Highest Privacy Standards",
 ];

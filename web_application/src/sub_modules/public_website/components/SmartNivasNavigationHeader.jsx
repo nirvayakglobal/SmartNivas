@@ -1,72 +1,127 @@
 import React, { useState } from "react";
-import { Menu, X, PlayCircle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Menu, X, ChevronDown, ArrowRight } from "lucide-react";
+import { NAVIGATION_ITEMS } from "../data/smartNivasWebsiteContent";
 
-const NAVIGATION_LINKS = [
-  { href: "#overview", label: "Overview" },
-  { href: "#capabilities", label: "Capabilities" },
-  { href: "#demo-video", label: "Demo Video" },
-  { href: "#walkthrough", label: "Walkthrough" },
-];
-
-export function SmartNivasNavigationHeader() {
+export function SmartNivasNavigationHeader({ onOpenDemoModal }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isFeaturesDropdownOpen, setIsFeaturesDropdownOpen] = useState(false);
 
   return (
     <header
       id="top"
-      className="sticky top-0 z-50 bg-surface-canvas/95 backdrop-blur border-b border-border-subtle"
+      className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-border-subtle"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
         {/* Left: Brand Mark + Title + Tagline */}
         <a
           href="#top"
-          className="flex items-center gap-3 group focus:outline-none"
+          className="flex items-center gap-2.5 group focus:outline-none flex-shrink-0"
         >
-          <div className="w-10 h-10 rounded-lg bg-primary-tint border border-border-focus/60 flex items-center justify-center overflow-hidden shadow-card">
+          <div className="w-10 h-10 rounded-xl bg-white border border-border-subtle/80 flex items-center justify-center overflow-hidden shadow-card p-0.5">
             <img
-              src="/smartnivas_icon.png"
-              alt="Smart Nivas Icon"
-              className="w-8 h-8 object-contain"
+              src="/smartnivas_mark.png"
+              alt="Smart Nivas"
+              className="w-9 h-9 object-contain"
             />
           </div>
           <div className="flex flex-col">
-            <span className="font-heading font-bold text-base tracking-tight text-ink-primary leading-none">
-              SMART NIVAS
+            <span className="font-heading font-bold text-lg tracking-tight text-ink-primary leading-none">
+              Smart Nivas
             </span>
-            <span className="text-[11px] font-medium text-ink-muted tracking-wide mt-1">
-              Secure • Transparent • Connected
+            <span className="text-[11px] font-medium text-ink-muted tracking-tight mt-0.5">
+              Secure. Compliant. Connected.
             </span>
           </div>
         </a>
 
-        {/* Center-Right: Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-7">
-          {NAVIGATION_LINKS.map((navigationItem) => (
-            <a
-              key={navigationItem.href}
-              href={navigationItem.href}
-              className="text-sm font-medium text-ink-secondary hover:text-blue-700 transition-colors whitespace-nowrap"
-            >
-              {navigationItem.label}
-            </a>
-          ))}
+        {/* Center: Desktop Pill Navigation Bar */}
+        <nav className="hidden lg:flex items-center gap-1 rounded-full bg-[#F4F7FB] border border-border-subtle/90 px-2 py-1.5 shadow-card">
+          {NAVIGATION_ITEMS.map((navigationItem) => {
+            if (navigationItem.dropdownItems) {
+              return (
+                <div
+                  key={navigationItem.label}
+                  className="relative"
+                  onMouseEnter={() => setIsFeaturesDropdownOpen(true)}
+                  onMouseLeave={() => setIsFeaturesDropdownOpen(false)}
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setIsFeaturesDropdownOpen((previousState) => !previousState)
+                    }
+                    className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-sm font-medium text-ink-secondary hover:text-primary hover:bg-white/80 transition-all"
+                  >
+                    <span>{navigationItem.label}</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-ink-muted" />
+                  </button>
+
+                  {isFeaturesDropdownOpen && (
+                    <div className="absolute left-0 top-full pt-2 w-52 z-50">
+                      <div className="rounded-xl bg-white border border-border-subtle shadow-floating py-1.5">
+                        {navigationItem.dropdownItems.map((dropdownItem) =>
+                          dropdownItem.href === "#demo-video" ? (
+                            <button
+                              key={dropdownItem.label}
+                              type="button"
+                              onClick={() => {
+                                setIsFeaturesDropdownOpen(false);
+                                if (onOpenDemoModal) onOpenDemoModal();
+                              }}
+                              className="w-full text-left px-4 py-2 text-sm text-ink-secondary hover:bg-primary-tint hover:text-primary transition-colors"
+                            >
+                              {dropdownItem.label}
+                            </button>
+                          ) : (
+                            <a
+                              key={dropdownItem.label}
+                              href={dropdownItem.href}
+                              onClick={() => setIsFeaturesDropdownOpen(false)}
+                              className="block px-4 py-2 text-sm text-ink-secondary hover:bg-primary-tint hover:text-primary transition-colors"
+                            >
+                              {dropdownItem.label}
+                            </a>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <a
+                key={navigationItem.label}
+                href={navigationItem.href}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
+                  navigationItem.isPrimaryActive
+                    ? "bg-white text-primary font-semibold shadow-sm"
+                    : "text-ink-secondary hover:text-primary hover:bg-white/80"
+                }`}
+              >
+                {navigationItem.label}
+              </a>
+            );
+          })}
         </nav>
 
-        {/* Far Right: Primary Pill CTA + Mobile/Tablet Hamburger */}
-        <div className="flex items-center gap-3">
+        {/* Right: Book Demo Pill CTA */}
+        <div className="flex items-center gap-2.5 flex-shrink-0">
           <a
-            href="#demo-video"
-            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-card transition-all active:scale-[0.98] whitespace-nowrap"
+            href="#contact"
+            className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white text-sm font-semibold shadow-card transition-all active:scale-[0.98] whitespace-nowrap"
           >
-            <PlayCircle className="w-4 h-4" />
-            Watch Demo
+            <span>Book Demo</span>
+            <ArrowRight className="w-4 h-4" />
           </a>
 
           <button
             type="button"
             aria-label="Toggle navigation menu"
             onClick={() => setIsMobileMenuOpen((previousState) => !previousState)}
-            className="lg:hidden p-2 rounded-md border border-border-subtle bg-surface-canvas text-ink-primary hover:bg-surface-muted"
+            className="lg:hidden p-2 rounded-lg border border-border-subtle bg-white text-ink-primary hover:bg-surface-muted"
           >
             {isMobileMenuOpen ? (
               <X className="w-5 h-5" />
@@ -79,24 +134,34 @@ export function SmartNivasNavigationHeader() {
 
       {/* Mobile & Tablet Dropdown Drawer */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden bg-surface-canvas border-b border-border-subtle px-4 py-4 space-y-3 shadow-floating">
-          {NAVIGATION_LINKS.map((navigationItem) => (
+        <div className="lg:hidden bg-white border-b border-border-subtle px-4 py-4 space-y-2 shadow-floating">
+          {NAVIGATION_ITEMS.map((navigationItem) => (
             <a
-              key={navigationItem.href}
+              key={navigationItem.label}
               href={navigationItem.href}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="block py-2 text-sm font-medium text-ink-secondary hover:text-primary"
+              className="block py-2 px-2 rounded-md text-sm font-medium text-ink-secondary hover:bg-primary-tint hover:text-primary"
             >
               {navigationItem.label}
             </a>
           ))}
-          <a
-            href="#demo-video"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-md bg-slate-900 text-white text-sm font-semibold"
+          <button
+            type="button"
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              if (onOpenDemoModal) onOpenDemoModal();
+            }}
+            className="block w-full text-left py-2 px-2 rounded-md text-sm font-medium text-ink-secondary hover:bg-primary-tint hover:text-primary"
           >
-            <PlayCircle className="w-4 h-4" />
-            Watch Demo
+            Watch Product Demo Video
+          </button>
+          <a
+            href="#contact"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-full bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] text-white text-sm font-semibold mt-2"
+          >
+            <span>Book Demo</span>
+            <ArrowRight className="w-4 h-4" />
           </a>
         </div>
       )}
