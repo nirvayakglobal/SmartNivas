@@ -7,6 +7,7 @@ error handling, and serves compiled static bundles for:
 """
 
 import json
+import logging
 import os
 import mimetypes
 from typing import Optional
@@ -72,6 +73,11 @@ from backend_api.controllers.society_advertisement_controller import (
 from backend_api.controllers.community_engagement_controller import (
     create_community_engagement_blueprint,
 )
+from backend_api.database.apply_per_flat_subscription_plans_migration import (
+    run_per_flat_subscription_plans_migration,
+)
+
+_application_factory_logger = logging.getLogger(__name__)
 
 
 def create_smart_nivas_flask_application(
@@ -81,6 +87,14 @@ def create_smart_nivas_flask_application(
     Creates and configures the Flask application instance.
     Follows factory pattern for clean isolation and testing.
     """
+    try:
+        run_per_flat_subscription_plans_migration()
+    except Exception as migration_error:
+        _application_factory_logger.warning(
+            "Skipped automatic per-flat subscription plans migration on startup: %s",
+            migration_error,
+        )
+
     flask_application: Flask = Flask(__name__)
     flask_application.config["SECRET_KEY"] = application_configuration.flask_secret_key
 
