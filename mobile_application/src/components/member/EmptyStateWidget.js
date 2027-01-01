@@ -25,6 +25,7 @@ export default function EmptyStateWidget({
       {description ? <Text style={styles.description}>{description}</Text> : null}
       {actionLabel && onAction ? (
         <TouchableOpacity
+          testID="empty-state-cta-btn"
           style={styles.ctaBtn}
           onPress={onAction}
           activeOpacity={0.8}

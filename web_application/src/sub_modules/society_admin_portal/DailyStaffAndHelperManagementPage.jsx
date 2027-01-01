@@ -609,6 +609,7 @@ export function DailyStaffAndHelperManagementPage() {
       {/* Pill Tabs Bar */}
       <div className="flex items-center gap-2 overflow-x-auto py-0.5">
         <button
+          data-testid="staff-tab-roster"
           type="button"
           onClick={() => setActiveTab("ROSTER")}
           className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
@@ -622,6 +623,7 @@ export function DailyStaffAndHelperManagementPage() {
         </button>
 
         <button
+          data-testid="staff-tab-reports"
           type="button"
           onClick={() => setActiveTab("REPORTS")}
           className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
@@ -646,6 +648,7 @@ export function DailyStaffAndHelperManagementPage() {
               <div className="relative w-full sm:w-64 shrink-0">
                 <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-2.5" />
                 <input
+                  data-testid="staff-search-input"
                   type="text"
                   placeholder="Search name, phone, flat..."
                   value={searchQuery}
@@ -655,6 +658,7 @@ export function DailyStaffAndHelperManagementPage() {
               </div>
 
               <select
+                data-testid="staff-category-filter"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
@@ -668,6 +672,7 @@ export function DailyStaffAndHelperManagementPage() {
               </select>
 
               <select
+                data-testid="staff-status-filter"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
@@ -692,6 +697,7 @@ export function DailyStaffAndHelperManagementPage() {
 
             <div className="flex items-center gap-2 shrink-0">
               <button
+                data-testid="staff-register-open-btn"
                 type="button"
                 onClick={() => setIsAddStaffModalOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-all cursor-pointer"
@@ -888,6 +894,7 @@ export function DailyStaffAndHelperManagementPage() {
                                 </button>
                               ) : !isBlacklisted && staff.status === "Pending_KYC" ? (
                                 <button
+                                  data-testid={`staff-approve-btn-${staff.staff_id}`}
                                   type="button"
                                   onClick={() => handleApproveStaff(staff.staff_id)}
                                   className="px-2 py-1 text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition cursor-pointer"
@@ -906,6 +913,7 @@ export function DailyStaffAndHelperManagementPage() {
                               ) : null}
 
                               <button
+                                data-testid={`staff-view-docs-btn-${staff.staff_id}`}
                                 type="button"
                                 onClick={() => setViewingStaffDocs(staff)}
                                 className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#334155] bg-white hover:bg-blue-50 hover:text-blue-700 border border-[#E2E8F0] hover:border-blue-200 rounded-lg transition cursor-pointer"
@@ -925,6 +933,7 @@ export function DailyStaffAndHelperManagementPage() {
                                 </button>
                               ) : (
                                 <button
+                                  data-testid={`staff-blacklist-btn-${staff.staff_id}`}
                                   type="button"
                                   onClick={() => {
                                     setSelectedStaffForBlacklist(staff);
@@ -1210,6 +1219,7 @@ export function DailyStaffAndHelperManagementPage() {
                   Reason for Blacklisting (Mandatory) *
                 </label>
                 <textarea
+                  data-testid="staff-blacklist-reason-textarea"
                   rows="4"
                   value={blacklistReason}
                   onChange={(e) => setBlacklistReason(e.target.value)}
@@ -1226,6 +1236,7 @@ export function DailyStaffAndHelperManagementPage() {
             {/* Buttons */}
             <div className="bg-[#F8FAFC] px-6 py-4 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
               <button
+                data-testid="staff-blacklist-cancel-btn"
                 type="button"
                 onClick={() => setSelectedStaffForBlacklist(null)}
                 className="px-4 py-2 text-xs font-semibold text-[#334155] bg-white hover:bg-slate-100 border border-[#E2E8F0] rounded-xl transition cursor-pointer"
@@ -1233,6 +1244,7 @@ export function DailyStaffAndHelperManagementPage() {
                 Cancel
               </button>
               <button
+                data-testid="staff-blacklist-confirm-btn"
                 type="button"
                 disabled={isBlacklistSubmitting}
                 onClick={handleExecuteBlacklist}
@@ -1274,6 +1286,7 @@ export function DailyStaffAndHelperManagementPage() {
                     Full Name *
                   </label>
                   <input
+                    data-testid="staff-register-name-input"
                     type="text"
                     required
                     value={newStaffForm.full_name}
@@ -1290,6 +1303,7 @@ export function DailyStaffAndHelperManagementPage() {
                     Phone Number *
                   </label>
                   <input
+                    data-testid="staff-register-phone-input"
                     type="tel"
                     required
                     value={newStaffForm.phone_number}
@@ -1308,6 +1322,7 @@ export function DailyStaffAndHelperManagementPage() {
                     Category *
                   </label>
                   <select
+                    data-testid="staff-register-category-select"
                     value={newStaffForm.role_category}
                     onChange={(e) =>
                       setNewStaffForm({ ...newStaffForm, role_category: e.target.value })
@@ -1357,6 +1372,7 @@ export function DailyStaffAndHelperManagementPage() {
                   )}
                   <div className="flex-1 min-w-0">
                     <input
+                      data-testid="staff-register-photo-input"
                       type="file"
                       accept="image/png,image/jpeg,image/jpg,image/webp"
                       onChange={(e) => {
@@ -1477,6 +1493,7 @@ export function DailyStaffAndHelperManagementPage() {
                       </select>
 
                       <input
+                        data-testid="staff-register-doc-input"
                         type="file"
                         accept=".pdf,image/png,image/jpeg,image/jpg,image/webp"
                         onChange={(e) => {
@@ -1553,6 +1570,7 @@ export function DailyStaffAndHelperManagementPage() {
 
               <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
                 <button
+                  data-testid="staff-register-cancel-btn"
                   type="button"
                   onClick={() => setIsAddStaffModalOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-[#334155] bg-white hover:bg-slate-100 border border-[#E2E8F0] rounded-xl cursor-pointer"
@@ -1560,6 +1578,7 @@ export function DailyStaffAndHelperManagementPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="staff-register-submit-btn"
                   type="submit"
                   className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs cursor-pointer"
                 >

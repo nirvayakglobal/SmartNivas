@@ -146,11 +146,14 @@ export function NiravayakLeadPipelinePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div data-testid="crm-lead-pipeline-page" className="space-y-6">
       {/* Page Title & Action Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading flex items-center gap-2">
+          <h2
+            data-testid="crm-lead-pipeline-heading"
+            className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading flex items-center gap-2"
+          >
             <Users className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" />
             Society Lead Pipeline
           </h2>
@@ -160,6 +163,7 @@ export function NiravayakLeadPipelinePage() {
         </div>
 
         <button
+          data-testid="crm-capture-lead-btn"
           onClick={() => {
             setEditingLeadId(null);
             setProspectiveSocietyName("");
@@ -188,6 +192,7 @@ export function NiravayakLeadPipelinePage() {
           return (
             <div
               key={pipelineStageItem.key}
+              data-testid={`crm-lead-column-${pipelineStageItem.key}`}
               className="bg-white border border-[#E2E8F0] rounded-lg flex flex-col min-h-[520px] shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]"
             >
               {/* Column Header */}
@@ -197,7 +202,10 @@ export function NiravayakLeadPipelinePage() {
                 >
                   {pipelineStageItem.label}
                 </span>
-                <span className="text-xs font-bold text-[#64748B] bg-white border border-[#E2E8F0] px-2 py-0.5 rounded-full">
+                <span
+                  data-testid={`crm-lead-column-count-${pipelineStageItem.key}`}
+                  className="text-xs font-bold text-[#64748B] bg-white border border-[#E2E8F0] px-2 py-0.5 rounded-full"
+                >
                   {leadsInCurrentStage.length}
                 </span>
               </div>
@@ -205,13 +213,17 @@ export function NiravayakLeadPipelinePage() {
               {/* Column Leads List */}
               <div className="p-3 space-y-3 flex-1 overflow-y-auto bg-[#F7F9FB]">
                 {leadsInCurrentStage.length === 0 ? (
-                  <div className="h-32 flex items-center justify-center text-xs text-[#94A3B8] italic">
+                  <div
+                    data-testid={`crm-lead-column-empty-${pipelineStageItem.key}`}
+                    className="h-32 flex items-center justify-center text-xs text-[#94A3B8] italic"
+                  >
                     No leads in this stage
                   </div>
                 ) : (
                   leadsInCurrentStage.map((leadRecord) => (
                     <div
                       key={leadRecord.lead_id}
+                      data-testid={`crm-lead-card-${leadRecord.lead_id}`}
                       className="p-3.5 bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-md space-y-2 transition-all shadow-[0_1px_2px_0_rgba(15,23,42,0.03)] hover:-translate-y-0.5"
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -220,6 +232,7 @@ export function NiravayakLeadPipelinePage() {
                         </h4>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
+                            data-testid={`crm-edit-lead-${leadRecord.lead_id}`}
                             type="button"
                             onClick={() => openEditLeadModal(leadRecord)}
                             title="Edit Lead"
@@ -262,6 +275,7 @@ export function NiravayakLeadPipelinePage() {
                           Move to:
                         </span>
                         <select
+                          data-testid={`crm-lead-stage-select-${leadRecord.lead_id}`}
                           value={leadRecord.pipeline_stage}
                           onChange={(selectionEvent) =>
                             handleUpdateStage(
@@ -292,14 +306,21 @@ export function NiravayakLeadPipelinePage() {
 
       {/* Capture Lead Modal (Enterprise Light Level 3 Overlay) */}
       {isCapturingNewLeadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div
+          data-testid="crm-lead-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
+        >
           <div className="bg-white border border-[#CBD5E1] rounded-lg w-full max-w-lg p-6 space-y-5 shadow-[0_20px_25px_-5px_rgba(15,23,42,0.08)]">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-              <h3 className="text-lg font-bold text-[#0F172A] font-heading flex items-center gap-2">
+              <h3
+                data-testid="crm-lead-modal-title"
+                className="text-lg font-bold text-[#0F172A] font-heading flex items-center gap-2"
+              >
                 <PlusCircle className="w-5 h-5 text-blue-600" />
                 {editingLeadId ? "Edit Prospective Lead" : "Capture Prospective Society Lead"}
               </h3>
               <button
+                data-testid="crm-lead-modal-close-btn"
                 onClick={() => setIsCapturingNewLeadModalOpen(false)}
                 className="text-[#64748B] hover:text-[#0F172A] text-sm"
               >
@@ -308,7 +329,10 @@ export function NiravayakLeadPipelinePage() {
             </div>
 
             {submissionFeedbackMessage && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
+              <div
+                data-testid="crm-lead-error-banner"
+                className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold"
+              >
                 {submissionFeedbackMessage}
               </div>
             )}
@@ -319,6 +343,7 @@ export function NiravayakLeadPipelinePage() {
                   Prospective Society Name *
                 </label>
                 <input
+                  data-testid="crm-lead-society-name-input"
                   type="text"
                   required
                   placeholder="e.g. Shaligram Prime Heights"
@@ -336,6 +361,7 @@ export function NiravayakLeadPipelinePage() {
                     City Name *
                   </label>
                   <input
+                    data-testid="crm-lead-city-input"
                     type="text"
                     required
                     placeholder="Ahmedabad"
@@ -352,6 +378,7 @@ export function NiravayakLeadPipelinePage() {
                     RWA Contact Person *
                   </label>
                   <input
+                    data-testid="crm-lead-contact-name-input"
                     type="text"
                     required
                     placeholder="Ketanbhai Shah"
@@ -370,6 +397,7 @@ export function NiravayakLeadPipelinePage() {
                     Phone Number *
                   </label>
                   <input
+                    data-testid="crm-lead-phone-input"
                     type="tel"
                     required
                     placeholder="9825000000"
@@ -386,6 +414,7 @@ export function NiravayakLeadPipelinePage() {
                     Email Address
                   </label>
                   <input
+                    data-testid="crm-lead-email-input"
                     type="email"
                     placeholder="ketan@shaligram.com"
                     value={contactEmailAddress}
@@ -402,6 +431,7 @@ export function NiravayakLeadPipelinePage() {
                   Follow-up Notes / Society Requirements
                 </label>
                 <textarea
+                  data-testid="crm-lead-notes-textarea"
                   rows="3"
                   placeholder="e.g. 180 flats, 2 main gates, wants walk-in visitor approvals and parcel leave-at-gate feature."
                   value={followUpNotes}
@@ -414,6 +444,7 @@ export function NiravayakLeadPipelinePage() {
 
               <div className="flex items-center justify-end space-x-3 pt-3 border-t border-[#E2E8F0]">
                 <button
+                  data-testid="crm-lead-cancel-btn"
                   type="button"
                   onClick={() => setIsCapturingNewLeadModalOpen(false)}
                   className="px-4 py-2 text-sm font-semibold text-[#64748B] hover:text-[#0F172A]"
@@ -421,6 +452,7 @@ export function NiravayakLeadPipelinePage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="crm-lead-submit-btn"
                   type="submit"
                   disabled={isSubmittingNewLead}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-sm shadow-sm transition-all text-sm active:scale-[0.98]"

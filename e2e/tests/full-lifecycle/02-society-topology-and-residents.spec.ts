@@ -57,7 +57,20 @@ test.describe.serial("02 — Society Topology, Residents, CSV & Documents", () =
           start_floor_number: 1,
           end_floor_number: 1,
           flats_per_floor_count: 4,
+          numbering_pattern: "FLOOR_PREFIX",
           include_wing_prefix: true,
+          topology_config: {
+            numbering_format: "FLOOR_PREFIX_3DIGIT",
+            include_wing_prefix: true,
+            wings_config: [
+              {
+                wing_name: "A",
+                start_floor: 1,
+                end_floor: 1,
+                flats_per_floor: 4,
+              },
+            ],
+          },
         }),
       });
       return res.status;

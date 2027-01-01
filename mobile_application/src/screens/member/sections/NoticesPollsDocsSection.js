@@ -136,6 +136,7 @@ export default function NoticesPollsDocsSection({
           const active = subTab === item.key;
           return (
             <TouchableOpacity
+              testID={`community-subtab-${item.key}`}
               key={item.key}
               style={[styles.subTabBtn, active && styles.subTabBtnActive]}
               onPress={() => setSubTab(item.key)}
@@ -243,6 +244,7 @@ export default function NoticesPollsDocsSection({
 
                     return (
                       <TouchableOpacity
+                        testID={`poll-option-${opt.id}`}
                         key={opt.id}
                         disabled={hasVoted}
                         onPress={() => toggleOption(poll, opt.id)}
@@ -284,6 +286,7 @@ export default function NoticesPollsDocsSection({
 
                 {!hasVoted && (
                   <TouchableOpacity
+                    testID={`poll-cast-vote-btn-${poll.id}`}
                     style={styles.voteSubmitBtn}
                     onPress={() => {
                       if (selected.length === 0) {
@@ -307,6 +310,7 @@ export default function NoticesPollsDocsSection({
         <View>
           {visibleDocuments.map((doc) => (
             <TouchableOpacity
+              testID={`document-card-${doc.id}`}
               key={doc.id}
               style={[styles.docCard, SHADOWS.card]}
               onPress={() => openRemoteAttachment(doc.fileUrl, doc.title)}

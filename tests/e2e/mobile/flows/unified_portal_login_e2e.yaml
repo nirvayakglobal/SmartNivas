@@ -1,0 +1,140 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# 1. Portal Selection & Guard Society Code Validations
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 15000
+- assertVisible: ".*Member Portal.*"
+- tapOn: "Security Guard Portal"
+
+# Empty society code submit
+- tapOn:
+    text: ".*Verify & Continue.*"
+- assertVisible: "Please enter the Society Code provided by your Society Admin."
+
+# Invalid society code
+- tapOn:
+    text: ".*Society Code.*|.*SN-.*"
+    optional: true
+- inputText: "BAD-CODE-999"
+- tapOn:
+    text: ".*Verify & Continue.*"
+- assertVisible:
+    text: ".*Invalid Society Code.*|.*not found.*"
+
+# Valid society code (with lowercase/spaces to verify auto-trim & uppercase)
+- eraseText: 20
+- inputText: "${E2E_SOCIETY_CODE}"
+- tapOn:
+    text: ".*Verify & Continue.*"
+- extendedWaitUntil:
+    visible: "Enter 4-digit passcode from Admin"
+    timeout: 10000
+
+# 2. Guard Passcode Validations, Eye Toggle & Login
+# Empty / < 4 digit passcode
+- tapOn: "Enter 4-digit passcode from Admin"
+- inputText: "12"
+- tapOn:
+    text: ".*Unlock Gate Terminal.*"
+- assertVisible: "Please enter the 4-digit passcode provided by your Society Admin."
+
+# Eye toggle
+- tapOn:
+    text: "Show guard passcode"
+    optional: true
+- tapOn:
+    text: "Hide guard passcode"
+    optional: true
+
+# Wrong 4-digit passcode
+- tapOn: "Enter 4-digit passcode from Admin"
+- eraseText: 10
+- inputText: "9999"
+- tapOn:
+    text: ".*Unlock Gate Terminal.*"
+- assertVisible:
+    text: ".*Invalid.*|.*passcode.*"
+
+# Valid Guard Passcode login
+- tapOn: "Enter 4-digit passcode from Admin"
+- eraseText: 10
+- inputText: "${E2E_GUARD_PASSCODE}"
+- tapOn:
+    text: ".*Unlock Gate Terminal.*"
+- extendedWaitUntil:
+    visible: ".*Walk-In.*|.*Gate Terminal.*|.*Check-In.*"
+    timeout: 15000
+
+# Reset to Portal Selection for Member Login Tests
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+# 3. Member Password Login Validations
+- assertVisible: "10-digit mobile number"
+- tapOn: "Sign In"
+- assertVisible: "Please enter mobile number and password / PIN."
+
+# Invalid phone (< 10 digits)
+- tapOn: "10-digit mobile number"
+- inputText: "12345"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- inputText: "WrongPass@123"
+- tapOn: "Sign In"
+- assertVisible:
+    text: ".*10-digit.*|.*Invalid.*"
+
+# Eye toggle on Member Password
+- tapOn:
+    text: "Show password"
+    optional: true
+- tapOn:
+    text: "Hide password"
+    optional: true
+
+# 4. Member OTP Login & Forgot Password Mode Validations
+- tapOn: "OTP Login"
+- assertVisible: "Send Login OTP"
+- tapOn: "Send Login OTP"
+- assertVisible:
+    text: ".*10-digit mobile number.*"
+- tapOn: "Password"
+
+- tapOn: "Forgot / Change Password?"
+- assertVisible: "Back to Sign In"
+- tapOn:
+    text: ".*Send.*OTP.*"
+    optional: true
+- assertVisible:
+    text: ".*10-digit mobile number.*"
+- tapOn: "Back to Sign In"
+
+# 5. Valid Member Password Login & Session Verification
+- tapOn: "10-digit mobile number"
+- eraseText: 20
+- inputText: "${E2E_RESIDENT_PHONE}"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- eraseText: 30
+- inputText: "${E2E_RESIDENT_PASSWORD}"
+- tapOn: "Sign In"
+- extendedWaitUntil:
+    visible: ".*Home.*|.*Maintenance.*|.*Visitors.*"
+    timeout: 15000
+- assertNotVisible: "10-digit mobile number"

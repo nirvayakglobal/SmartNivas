@@ -278,6 +278,7 @@ export default function MaintenancePaymentsSection({
           return (
             <View key={String(invId)} style={[styles.billCard, SHADOWS.card]}>
               <TouchableOpacity
+                testID={`member-bill-accordion-${invId}`}
                 style={styles.billHeaderRow}
                 onPress={() => setExpandedInvoiceId(isExpanded ? null : invId)}
                 activeOpacity={0.8}
@@ -327,6 +328,7 @@ export default function MaintenancePaymentsSection({
                   ))}
                   {!isPaid && !isPendingVerification && (
                     <TouchableOpacity
+                      testID={`member-pay-bill-btn-${invId}`}
                       style={styles.payBillBtn}
                       onPress={() => openPaymentSheet(inv)}
                     >
@@ -444,6 +446,7 @@ export default function MaintenancePaymentsSection({
                     const active = paymentMode === mode.key;
                     return (
                       <TouchableOpacity
+                        testID={`member-payment-mode-${mode.key.toLowerCase()}`}
                         key={mode.key}
                         style={[styles.radioBtn, active && styles.radioBtnActive]}
                         onPress={() => setPaymentMode(mode.key)}
@@ -518,6 +521,7 @@ export default function MaintenancePaymentsSection({
                 {/* Resident Paid Proof Upload Toggle & Form */}
                 {!showProofForm ? (
                   <TouchableOpacity
+                    testID="member-i-have-paid-btn"
                     style={styles.paidToggleBtn}
                     onPress={() => setShowProofForm(true)}
                   >
@@ -530,6 +534,7 @@ export default function MaintenancePaymentsSection({
                   <View style={styles.proofFormBox}>
                     <Text style={styles.proofFormTitle}>Submit Payment Proof for Approval</Text>
                     <TextInput
+                      testID="member-payment-utr-input"
                       style={styles.proofInput}
                       placeholder="12-digit UTR / Transaction Reference No."
                       placeholderTextColor="#94A3B8"
@@ -537,6 +542,7 @@ export default function MaintenancePaymentsSection({
                       onChangeText={setUtrReference}
                     />
                     <TextInput
+                      testID="member-payment-notes-input"
                       style={styles.proofInput}
                       placeholder="Optional note (e.g., Paid via GPay)"
                       placeholderTextColor="#94A3B8"
@@ -544,6 +550,7 @@ export default function MaintenancePaymentsSection({
                       onChangeText={setProofNotes}
                     />
                     <TouchableOpacity
+                      testID="member-payment-upload-screenshot-btn"
                       style={styles.uploadScreenshotBtn}
                       onPress={handlePickProofScreenshot}
                     >
@@ -562,6 +569,7 @@ export default function MaintenancePaymentsSection({
                       />
                     )}
                     <TouchableOpacity
+                      testID="member-payment-submit-proof-btn"
                       style={[styles.payBillBtn, { marginTop: 8 }]}
                       onPress={handleSubmitPaymentProof}
                       disabled={submittingProof}

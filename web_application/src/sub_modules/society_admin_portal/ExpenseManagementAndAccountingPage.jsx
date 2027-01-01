@@ -450,6 +450,7 @@ export function ExpenseManagementAndAccountingPage() {
             const isActive = activeTab === tabItem.id;
             return (
               <button
+                data-testid={`ap-tab-${tabItem.id.toLowerCase()}`}
                 key={tabItem.id}
                 type="button"
                 onClick={() => setActiveTab(tabItem.id)}
@@ -478,6 +479,7 @@ export function ExpenseManagementAndAccountingPage() {
         </div>
 
         <button
+          data-testid="ap-record-voucher-btn"
           type="button"
           onClick={() => setIsVoucherModalOpen(true)}
           className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
@@ -505,6 +507,7 @@ export function ExpenseManagementAndAccountingPage() {
               <div className="relative w-full sm:w-64 shrink-0">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
                 <input
+                  data-testid="ap-voucher-search-input"
                   type="text"
                   placeholder="Search voucher, vendor, bill no, UTR..."
                   value={voucherSearchQuery}
@@ -514,6 +517,7 @@ export function ExpenseManagementAndAccountingPage() {
               </div>
 
               <select
+                data-testid="ap-voucher-head-filter"
                 value={selectedHeadFilter}
                 onChange={(event) => setSelectedHeadFilter(event.target.value)}
                 aria-label="Filter by expense head"
@@ -528,6 +532,7 @@ export function ExpenseManagementAndAccountingPage() {
               </select>
 
               <select
+                data-testid="ap-voucher-vendor-filter"
                 value={selectedVendorFilter}
                 onChange={(event) => setSelectedVendorFilter(event.target.value)}
                 aria-label="Filter by vendor"

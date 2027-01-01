@@ -100,7 +100,10 @@ export function SocietyAdminBootstrapActivationPage() {
           <div className="w-12 h-12 mx-auto rounded-lg bg-blue-600 flex items-center justify-center shadow-md shadow-blue-500/20 text-white">
             <KeyRound className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
+          <h1
+            data-testid="activate-page-heading"
+            className="text-2xl font-bold tracking-tight text-[#0F172A] font-heading"
+          >
             Activate Society Admin
           </h1>
           <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider">
@@ -109,12 +112,20 @@ export function SocietyAdminBootstrapActivationPage() {
         </div>
 
         {activationContext?.society && (
-          <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-md space-y-1.5 text-xs">
+          <div
+            data-testid="activate-context-card"
+            className="p-3.5 bg-blue-50 border border-blue-200 rounded-md space-y-1.5 text-xs"
+          >
             <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
               <Building2 className="w-4 h-4 text-blue-600 shrink-0" />
-              <span>{activationContext.society.society_legal_name}</span>
+              <span data-testid="activate-context-society-name">
+                {activationContext.society.society_legal_name}
+              </span>
             </div>
-            <div className="text-blue-700 font-mono text-[11px]">
+            <div
+              data-testid="activate-context-society-code"
+              className="text-blue-700 font-mono text-[11px]"
+            >
               Code: {activationContext.society.society_unique_code}
               {[
                 activationContext.society.area_name,
@@ -132,7 +143,10 @@ export function SocietyAdminBootstrapActivationPage() {
                   .join(", ")}`}
             </div>
             {activationContext.society.rwa_contact_flat_number && (
-              <div className="text-[#334155] flex items-center gap-1.5 pt-0.5">
+              <div
+                data-testid="activate-context-flat-sync"
+                className="text-[#334155] flex items-center gap-1.5 pt-0.5"
+              >
                 <Home className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>
                   Flat to sync:{" "}
@@ -148,22 +162,33 @@ export function SocietyAdminBootstrapActivationPage() {
         )}
 
         {errorMessage && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-md text-rose-700 text-xs font-semibold">
+          <div
+            data-testid="activate-error-banner"
+            className="p-3 bg-rose-50 border border-rose-200 rounded-md text-rose-700 text-xs font-semibold"
+          >
             {errorMessage}
           </div>
         )}
 
-        <form onSubmit={handleActivationSubmit} className="space-y-4">
+        <form
+          data-testid="activate-form"
+          onSubmit={handleActivationSubmit}
+          className="space-y-4"
+        >
           <div>
             <label className="text-xs font-semibold text-[#334155] uppercase flex items-center justify-between mb-1">
               <span>Bootstrap Token *</span>
               {Boolean(tokenFromUrl) && (
-                <span className="text-[10px] text-blue-600 font-semibold normal-case">
+                <span
+                  data-testid="activate-token-autofill-badge"
+                  className="text-[10px] text-blue-600 font-semibold normal-case"
+                >
                   Auto-filled from activation link
                 </span>
               )}
             </label>
             <input
+              data-testid="activate-token-input"
               type="text"
               required
               disabled={Boolean(tokenFromUrl)}
@@ -185,6 +210,7 @@ export function SocietyAdminBootstrapActivationPage() {
               </span>
             </label>
             <input
+              data-testid="activate-mobile-input"
               type="tel"
               disabled
               value={
@@ -204,6 +230,7 @@ export function SocietyAdminBootstrapActivationPage() {
               Your Full Name
             </label>
             <input
+              data-testid="activate-fullname-input"
               type="text"
               placeholder="e.g. Ketanbhai Shah"
               value={adminFullName}
@@ -217,6 +244,7 @@ export function SocietyAdminBootstrapActivationPage() {
               Set New Password (Min 8 Characters) *
             </label>
             <input
+              data-testid="activate-password-input"
               type="password"
               required
               value={newPassword}
@@ -230,6 +258,7 @@ export function SocietyAdminBootstrapActivationPage() {
               Confirm Password *
             </label>
             <input
+              data-testid="activate-confirm-password-input"
               type="password"
               required
               value={confirmPassword}
@@ -239,6 +268,7 @@ export function SocietyAdminBootstrapActivationPage() {
           </div>
 
           <button
+            data-testid="activate-submit-btn"
             type="submit"
             disabled={isActivating}
             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-sm shadow-sm flex items-center justify-center space-x-2 text-sm transition-all active:scale-[0.98]"

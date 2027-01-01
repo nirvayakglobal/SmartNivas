@@ -170,6 +170,7 @@ export function FinancialReportsPage() {
             const isActive = activeReportTab === tabItem.id;
             return (
               <button
+                data-testid={`report-tab-${tabItem.id.toLowerCase()}`}
                 key={tabItem.id}
                 type="button"
                 onClick={() => setActiveReportTab(tabItem.id)}
@@ -189,6 +190,7 @@ export function FinancialReportsPage() {
         <div className="flex items-center justify-end shrink-0">
           {activeReportTab === "DEFAULTERS" && defaultersData?.defaulters?.length > 0 && (
             <button
+              data-testid="report-export-csv"
               type="button"
               onClick={() => exportToCSV("defaulters_aging_report", defaultersData.defaulters)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap"
@@ -200,6 +202,7 @@ export function FinancialReportsPage() {
 
           {activeReportTab === "COLLECTIONS" && collectionData?.receipts?.length > 0 && (
             <button
+              data-testid="report-export-csv"
               type="button"
               onClick={() => exportToCSV("collection_receipts_report", collectionData.receipts)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap"
@@ -211,6 +214,7 @@ export function FinancialReportsPage() {
 
           {activeReportTab === "GST" && gstData?.invoice_register?.length > 0 && (
             <button
+              data-testid="report-export-csv"
               type="button"
               onClick={() => exportToCSV("gst_output_register", gstData.invoice_register)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap"
@@ -222,6 +226,7 @@ export function FinancialReportsPage() {
 
           {activeReportTab === "AD_REVENUE" && adRevenueData?.rows?.length > 0 && (
             <button
+              data-testid="report-export-csv"
               type="button"
               onClick={() => exportToCSV("society_ad_revenue_report", adRevenueData.rows)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap"
@@ -242,6 +247,7 @@ export function FinancialReportsPage() {
               Aging As of Date:
             </span>
             <input
+              data-testid="report-as-of-date"
               type="date"
               value={asOfDate}
               onChange={(e) => setAsOfDate(e.target.value)}
@@ -256,6 +262,7 @@ export function FinancialReportsPage() {
             </span>
             <div className="flex items-center gap-2">
               <input
+                data-testid="report-start-date"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -263,6 +270,7 @@ export function FinancialReportsPage() {
               />
               <span className="text-xs text-[#94A3B8]">to</span>
               <input
+                data-testid="report-end-date"
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
@@ -273,6 +281,7 @@ export function FinancialReportsPage() {
             {activeReportTab === "COLLECTIONS" && (
               <div className="flex items-center gap-1">
                 <button
+                  data-testid="report-groupby-daily"
                   type="button"
                   onClick={() => setGroupBy("DAILY")}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
@@ -284,6 +293,7 @@ export function FinancialReportsPage() {
                   Daily
                 </button>
                 <button
+                  data-testid="report-groupby-monthly"
                   type="button"
                   onClick={() => setGroupBy("MONTHLY")}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
@@ -303,6 +313,7 @@ export function FinancialReportsPage() {
         <div className="relative w-full lg:w-64 shrink-0">
           <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
           <input
+            data-testid="report-search-input"
             type="text"
             placeholder="Search within report..."
             value={searchFilter}

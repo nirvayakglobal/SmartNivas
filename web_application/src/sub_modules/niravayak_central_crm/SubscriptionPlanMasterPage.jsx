@@ -151,7 +151,7 @@ export function SubscriptionPlanMasterPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="subscription-plan-master-page">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -175,13 +175,14 @@ export function SubscriptionPlanMasterPage() {
       </div>
 
       {/* Plan Cards Grid (Enterprise Light Resting Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6" data-testid="plan-cards-grid">
         {subscriptionPlanRecords.map((planItem) => {
           const isProPlan = planItem.plan_name.toLowerCase().includes("pro");
 
           return (
             <div
               key={planItem.plan_id}
+              data-testid={`plan-card-${planItem.plan_id}`}
               className={`rounded-lg border p-6 flex flex-col justify-between transition-all duration-200 relative bg-white ${
                 isProPlan
                   ? "border-blue-500 shadow-[0_10px_15px_-3px_rgba(37,99,235,0.08)] ring-1 ring-blue-500/20"
@@ -189,7 +190,10 @@ export function SubscriptionPlanMasterPage() {
               }`}
             >
               {isProPlan && (
-                <div className="absolute -top-3 right-6 bg-blue-600 text-white text-[10px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full shadow-sm flex items-center gap-1">
+                <div
+                  data-testid={`plan-popular-badge-${planItem.plan_id}`}
+                  className="absolute -top-3 right-6 bg-blue-600 text-white text-[10px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full shadow-sm flex items-center gap-1"
+                >
                   <Sparkles className="w-3 h-3" />
                   Most Popular
                 </div>
@@ -202,6 +206,7 @@ export function SubscriptionPlanMasterPage() {
                       {planItem.plan_name}
                     </h3>
                     <span
+                      data-testid={`plan-pricing-badge-${planItem.plan_id}`}
                       className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                         planItem.pricing_model === "PER_FLAT"
                           ? "bg-blue-50 text-blue-700 border-blue-200"
@@ -312,7 +317,10 @@ export function SubscriptionPlanMasterPage() {
 
       {/* Create Plan Modal */}
       {isCreatingNewPlanModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4">
+        <div
+          data-testid="plan-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4"
+        >
           <div className="bg-white border border-[#CBD5E1] rounded-lg w-full max-w-lg max-h-[90vh] flex flex-col shadow-[0_20px_25px_-5px_rgba(15,23,42,0.08)]">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 pt-5 pb-3 shrink-0">
               <h3 className="text-lg font-bold text-[#0F172A] font-heading flex items-center gap-2">
@@ -320,6 +328,7 @@ export function SubscriptionPlanMasterPage() {
                 Define Subscription Plan Tier
               </h3>
               <button
+                data-testid="plan-modal-close-btn"
                 onClick={() => setIsCreatingNewPlanModalOpen(false)}
                 className="text-[#64748B] hover:text-[#0F172A]"
               >
@@ -329,7 +338,10 @@ export function SubscriptionPlanMasterPage() {
 
             <form onSubmit={handleCreatePlanSubmit} className="overflow-y-auto px-6 py-4 space-y-4">
               {planFormError && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3 py-2 rounded-sm">
+                <div
+                  data-testid="plan-form-error-banner"
+                  className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3 py-2 rounded-sm"
+                >
                   {planFormError}
                 </div>
               )}
@@ -339,6 +351,7 @@ export function SubscriptionPlanMasterPage() {
                   Plan Tier Name *
                 </label>
                 <input
+                  data-testid="plan-name-input"
                   type="text"
                   required
                   placeholder="e.g. Per-Flat Standard"
@@ -360,6 +373,7 @@ export function SubscriptionPlanMasterPage() {
                     const isSelected = pricingModel === modelOption.value;
                     return (
                       <button
+                        data-testid={`plan-pricing-model-${modelOption.value.toLowerCase()}`}
                         key={modelOption.value}
                         type="button"
                         onClick={() => setPricingModel(modelOption.value)}
@@ -384,6 +398,7 @@ export function SubscriptionPlanMasterPage() {
                       Price / Flat / Month (INR) *
                     </label>
                     <input
+                      data-testid="plan-per-flat-price-input"
                       type="number"
                       min="0.01"
                       step="0.01"
@@ -399,6 +414,7 @@ export function SubscriptionPlanMasterPage() {
                       Base Price (INR) *
                     </label>
                     <input
+                      data-testid="plan-base-price-input"
                       type="number"
                       min="0"
                       step="0.01"
@@ -415,6 +431,7 @@ export function SubscriptionPlanMasterPage() {
                     Billing Cycle
                   </label>
                   <select
+                    data-testid="plan-billing-cycle-select"
                     value={billingCycle}
                     onChange={(inputEvent) => setBillingCycle(inputEvent.target.value)}
                     className="w-full bg-white border border-[#CBD5E1] rounded-sm px-3.5 py-2 text-sm text-[#0F172A] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
@@ -427,7 +444,10 @@ export function SubscriptionPlanMasterPage() {
               </div>
 
               {pricingModel === "PER_FLAT" && (
-                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3 space-y-2">
+                <div
+                  data-testid="plan-per-flat-preview"
+                  className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3 space-y-2"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-[#334155] uppercase">
                       Live Per-Flat Calculator Preview
@@ -435,6 +455,7 @@ export function SubscriptionPlanMasterPage() {
                     <div className="flex items-center gap-1.5">
                       <span className="text-[11px] text-[#64748B]">Sample Flats:</span>
                       <input
+                        data-testid="plan-sample-flats-input"
                         type="number"
                         min="1"
                         value={previewSampleFlatsCount}
@@ -450,7 +471,10 @@ export function SubscriptionPlanMasterPage() {
                       ₹{Number(perFlatMonthlyPriceInr || 0).toLocaleString("en-IN")} × {previewSampleFlatsCount} flats ×{" "}
                       {getBillingCycleMonths(billingCycle)} mo
                     </span>
-                    <span className="font-bold text-blue-700">
+                    <span
+                      data-testid="plan-per-flat-preview-total"
+                      className="font-bold text-blue-700"
+                    >
                       ₹
                       {(
                         Number(perFlatMonthlyPriceInr || 0) *
@@ -469,6 +493,7 @@ export function SubscriptionPlanMasterPage() {
                     Max Gates Allowed
                   </label>
                   <input
+                    data-testid="plan-max-gates-input"
                     type="number"
                     min="1"
                     value={maxGatesAllowed}
@@ -482,6 +507,7 @@ export function SubscriptionPlanMasterPage() {
                     Photo Retention Days
                   </label>
                   <input
+                    data-testid="plan-photo-retention-input"
                     type="number"
                     min="15"
                     value={photoRetentionDays}
@@ -507,6 +533,7 @@ export function SubscriptionPlanMasterPage() {
                     className="flex items-center space-x-2 text-xs text-[#334155] cursor-pointer"
                   >
                     <input
+                      data-testid={`plan-flag-${toggleItem.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                       type="checkbox"
                       checked={toggleItem.state}
                       onChange={(event) => toggleItem.setter(event.target.checked)}
@@ -519,6 +546,7 @@ export function SubscriptionPlanMasterPage() {
 
               <div className="flex items-center justify-end space-x-3 pt-3 border-t border-[#E2E8F0]">
                 <button
+                  data-testid="plan-modal-cancel-btn"
                   type="button"
                   onClick={() => setIsCreatingNewPlanModalOpen(false)}
                   className="px-4 py-2 text-sm font-semibold text-[#64748B] hover:text-[#0F172A]"
@@ -526,6 +554,7 @@ export function SubscriptionPlanMasterPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="plan-modal-submit-btn"
                   type="submit"
                   disabled={isSubmittingPlan}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-sm text-sm active:scale-[0.98]"

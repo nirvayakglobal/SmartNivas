@@ -207,6 +207,7 @@ export function TicketDetailModal({
               <div className="grid grid-cols-4 gap-2">
                 {["OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED"].map((st) => (
                   <button
+                    data-testid={`ticket-detail-status-${st.toLowerCase()}`}
                     key={st}
                     onClick={() => onStatusChange(ticket.ticket_id, st)}
                     className={`px-3 py-2 text-xs font-semibold rounded-lg border transition ${
@@ -256,6 +257,7 @@ export function TicketDetailModal({
 
                 {/* Inline Re-assign selector */}
                 <select
+                  data-testid="ticket-detail-assignee-select"
                   aria-label="Map Assignee"
                   value={ticket.assigned_to_id || ""}
                   onChange={(e) => {
@@ -332,6 +334,7 @@ export function TicketDetailModal({
             <form onSubmit={handleSendNote} className="mt-4 pt-3 border-t border-slate-200">
               <div className="flex gap-2">
                 <input
+                  data-testid="ticket-detail-note-input"
                   type="text"
                   placeholder="Type internal technician/admin note..."
                   value={newNote}
@@ -339,6 +342,7 @@ export function TicketDetailModal({
                   className="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                 />
                 <button
+                  data-testid="ticket-detail-note-submit-btn"
                   type="submit"
                   disabled={isSubmittingNote || !newNote.trim()}
                   className="px-3 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 transition flex items-center gap-1 shadow-sm"

@@ -295,6 +295,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Full Name</Text>
               <TextInput
+                testID="reg-details-fullname-input"
                 style={styles.textInput}
                 placeholder="Enter your full name"
                 placeholderTextColor={COLORS.inkPlaceholder}
@@ -307,6 +308,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
               <Text style={styles.inputLabel}>Resident Type</Text>
               <View style={styles.toggleRow}>
                 <TouchableOpacity
+                  testID="reg-details-type-owner-btn"
                   style={[
                     styles.toggleChip,
                     residentType === "OWNER" && styles.toggleChipActive,
@@ -323,6 +325,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  testID="reg-details-type-tenant-btn"
                   style={[
                     styles.toggleChip,
                     residentType === "TENANT" && styles.toggleChipActive,
@@ -357,6 +360,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
                   >
                     {wingsList.map((wingItem) => (
                       <TouchableOpacity
+                        testID={`reg-details-wing-chip-${wingItem.wing_id}`}
                         key={wingItem.wing_id}
                         style={[
                           styles.selectorChip,
@@ -384,6 +388,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
                   <View style={styles.flatGrid}>
                     {filteredFlats.map((flatItem) => (
                       <TouchableOpacity
+                        testID={`reg-details-flat-chip-${flatItem.flat_id}`}
                         key={flatItem.flat_id}
                         style={[
                           styles.flatChip,
@@ -412,6 +417,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
               <Text style={styles.inputLabel}>Create Login Password / PIN</Text>
               <View style={styles.passwordWrapper}>
                 <TextInput
+                  testID="reg-details-password-input"
                   style={styles.passwordInput}
                   placeholder="Min 4 characters"
                   placeholderTextColor={COLORS.inkPlaceholder}
@@ -420,6 +426,8 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
                   onChangeText={setPassword}
                 />
                 <TouchableOpacity
+                  testID="reg-details-password-toggle-btn"
+                  accessibilityLabel={showPassword ? "Hide password" : "Show password"}
                   onPress={() => setShowPassword(!showPassword)}
                   style={{ padding: 6 }}
                 >
@@ -460,6 +468,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
                   ) : null}
 
                   <TouchableOpacity
+                    testID={`reg-details-kyc-upload-${docField.documentType}`}
                     style={[
                       styles.uploadButton,
                       uploadedDoc && styles.uploadButtonUploaded,
@@ -491,6 +500,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
           </View>
 
           <TouchableOpacity
+            testID="reg-details-submit-btn"
             style={styles.submitButton}
             onPress={handleSubmitRegistration}
             disabled={isSubmitting}

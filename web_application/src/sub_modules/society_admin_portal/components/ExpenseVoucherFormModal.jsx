@@ -232,6 +232,7 @@ export function ExpenseVoucherFormModal({
                 Service Provider / Vendor
               </label>
               <select
+                data-testid="voucher-vendor-select"
                 value={voucherFormData.vendor_id}
                 onChange={handleVendorChange}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none"
@@ -251,6 +252,7 @@ export function ExpenseVoucherFormModal({
                 Linked AMC Contract (Optional)
               </label>
               <select
+                data-testid="voucher-amc-select"
                 value={voucherFormData.amc_id}
                 onChange={(event) =>
                   setVoucherFormData({ ...voucherFormData, amc_id: event.target.value })
@@ -278,6 +280,7 @@ export function ExpenseVoucherFormModal({
                   Gross Bill Amount (₹) *
                 </label>
                 <input
+                  data-testid="voucher-gross-amount-input"
                   type="number"
                   step="0.01"
                   min="1"
@@ -296,6 +299,7 @@ export function ExpenseVoucherFormModal({
                   TDS Rate Deduction (%)
                 </label>
                 <select
+                  data-testid="voucher-tds-select"
                   value={voucherFormData.tds_percentage}
                   onChange={(event) =>
                     setVoucherFormData({
@@ -337,6 +341,7 @@ export function ExpenseVoucherFormModal({
                 Payment Mode *
               </label>
               <select
+                data-testid="voucher-payment-mode-select"
                 value={voucherFormData.payment_mode}
                 onChange={(event) =>
                   setVoucherFormData({ ...voucherFormData, payment_mode: event.target.value })
@@ -355,6 +360,7 @@ export function ExpenseVoucherFormModal({
                 UTR / Cheque / Txn Ref No
               </label>
               <input
+                data-testid="voucher-payment-ref-input"
                 type="text"
                 placeholder="e.g. UTR19827364"
                 value={voucherFormData.payment_reference_number}
@@ -373,6 +379,7 @@ export function ExpenseVoucherFormModal({
                 Vendor Invoice / Bill No
               </label>
               <input
+                data-testid="voucher-bill-number-input"
                 type="text"
                 placeholder="e.g. INV-2026/089"
                 value={voucherFormData.invoice_bill_number}
@@ -404,6 +411,7 @@ export function ExpenseVoucherFormModal({
               onClick={() => document.getElementById("invoice_file_input_element")?.click()}
             >
               <input
+                data-testid="voucher-attachment-file-input"
                 id="invoice_file_input_element"
                 type="file"
                 accept=".pdf,image/png,image/jpeg,image/webp"
@@ -440,6 +448,7 @@ export function ExpenseVoucherFormModal({
               Remarks / Audit Notes
             </label>
             <textarea
+              data-testid="voucher-remarks-textarea"
               rows="2"
               placeholder="e.g. Approved by Society Secretary in MC meeting on 28th Oct"
               value={voucherFormData.remarks}
@@ -453,6 +462,7 @@ export function ExpenseVoucherFormModal({
           {/* Action Buttons */}
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
             <button
+              data-testid="voucher-cancel-btn"
               type="button"
               onClick={onClose}
               className="px-5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
@@ -460,6 +470,7 @@ export function ExpenseVoucherFormModal({
               Cancel
             </button>
             <button
+              data-testid="voucher-submit-btn"
               type="submit"
               disabled={isSubmitting}
               className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-200 disabled:opacity-50 transition"

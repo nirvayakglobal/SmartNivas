@@ -313,6 +313,7 @@ export function SocietyAdvertisementManagementPage() {
             const isTabSelected = statusFilter === filterTab.key;
             return (
               <button
+                data-testid={`ad-status-tab-${filterTab.key.toLowerCase()}`}
                 key={filterTab.key}
                 type="button"
                 onClick={() => setStatusFilter(filterTab.key)}
@@ -332,6 +333,7 @@ export function SocietyAdvertisementManagementPage() {
           <div className="relative flex-1 sm:w-64">
             <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              data-testid="ad-search-input"
               type="text"
               value={searchQuery}
               onChange={(changeEvent) => setSearchQuery(changeEvent.target.value)}
@@ -341,6 +343,7 @@ export function SocietyAdvertisementManagementPage() {
           </div>
 
           <button
+            data-testid="add-advertisement-btn"
             type="button"
             onClick={openCreateModal}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
@@ -602,6 +605,7 @@ export function SocietyAdvertisementManagementPage() {
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
+                          data-testid={`ad-toggle-status-${adItem.ad_id}`}
                           type="button"
                           onClick={() => handleToggleActiveStatus(adItem)}
                           title={
@@ -618,6 +622,7 @@ export function SocietyAdvertisementManagementPage() {
                           )}
                         </button>
                         <button
+                          data-testid={`ad-edit-btn-${adItem.ad_id}`}
                           type="button"
                           onClick={() => openEditModal(adItem)}
                           title="Edit Advertisement"
@@ -626,6 +631,7 @@ export function SocietyAdvertisementManagementPage() {
                           <Edit3 className="w-4 h-4 text-[#2563EB]" />
                         </button>
                         <button
+                          data-testid={`ad-delete-btn-${adItem.ad_id}`}
                           type="button"
                           onClick={() => handleDeleteAdvertisement(adItem)}
                           title="Delete Advertisement"
@@ -652,6 +658,7 @@ export function SocietyAdvertisementManagementPage() {
                 {editingAdId ? "Edit Advertisement" : "Add New Advertisement"}
               </h2>
               <button
+                data-testid="ad-modal-close-btn"
                 type="button"
                 onClick={() => setIsFormModalOpen(false)}
                 className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F1F5F9] cursor-pointer"
@@ -676,6 +683,7 @@ export function SocietyAdvertisementManagementPage() {
                     Advertiser / Sponsor Name *
                   </label>
                   <input
+                    data-testid="ad-advertiser-name-input"
                     type="text"
                     required
                     value={adFormState.advertiser_name}
@@ -695,6 +703,7 @@ export function SocietyAdvertisementManagementPage() {
                     Advertisement Title *
                   </label>
                   <input
+                    data-testid="ad-title-input"
                     type="text"
                     required
                     value={adFormState.ad_title}
@@ -715,6 +724,7 @@ export function SocietyAdvertisementManagementPage() {
                   Description / Offer Details
                 </label>
                 <textarea
+                  data-testid="ad-description-textarea"
                   rows="3"
                   value={adFormState.ad_description}
                   onChange={(changeEvent) =>
@@ -738,6 +748,7 @@ export function SocietyAdvertisementManagementPage() {
                     <ImageIcon className="w-4 h-4 text-[#2563EB]" />
                     <span>Upload Image</span>
                     <input
+                      data-testid="ad-banner-file-input"
                       type="file"
                       accept="image/*"
                       onChange={handleBannerFileChange}
@@ -745,6 +756,7 @@ export function SocietyAdvertisementManagementPage() {
                     />
                   </label>
                   <input
+                    data-testid="ad-banner-url-input"
                     type="text"
                     value={adFormState.banner_image_url}
                     onChange={(changeEvent) =>
@@ -783,6 +795,7 @@ export function SocietyAdvertisementManagementPage() {
                     Contact Email ID
                   </label>
                   <input
+                    data-testid="ad-contact-email-input"
                     type="email"
                     value={adFormState.contact_email}
                     onChange={(changeEvent) =>
@@ -801,6 +814,7 @@ export function SocietyAdvertisementManagementPage() {
                     Contact Phone
                   </label>
                   <input
+                    data-testid="ad-contact-phone-input"
                     type="text"
                     value={adFormState.contact_phone}
                     onChange={(changeEvent) =>
@@ -819,6 +833,7 @@ export function SocietyAdvertisementManagementPage() {
                     CTA Button Label
                   </label>
                   <input
+                    data-testid="ad-cta-label-input"
                     type="text"
                     value={adFormState.cta_label}
                     onChange={(changeEvent) =>
@@ -838,6 +853,7 @@ export function SocietyAdvertisementManagementPage() {
                   Target Website / Offer URL
                 </label>
                 <input
+                  data-testid="ad-target-url-input"
                   type="url"
                   value={adFormState.target_url}
                   onChange={(changeEvent) =>
@@ -857,6 +873,7 @@ export function SocietyAdvertisementManagementPage() {
                     Total Amount (₹) *
                   </label>
                   <input
+                    data-testid="ad-earning-amount-input"
                     type="number"
                     min="0"
                     step="0.01"
@@ -878,6 +895,7 @@ export function SocietyAdvertisementManagementPage() {
                     Payment Status
                   </label>
                   <select
+                    data-testid="ad-payment-status-select"
                     value={adFormState.payment_status}
                     onChange={(changeEvent) => {
                       const nextPaymentStatus = changeEvent.target.value;
@@ -915,6 +933,7 @@ export function SocietyAdvertisementManagementPage() {
                         Received Amount (₹) *
                       </label>
                       <input
+                        data-testid="ad-received-amount-input"
                         type="number"
                         min="0"
                         max={adFormState.earning_amount_inr || undefined}
@@ -954,6 +973,7 @@ export function SocietyAdvertisementManagementPage() {
                         Payment Reference / UTR
                       </label>
                       <input
+                        data-testid="ad-payment-reference-input"
                         type="text"
                         value={adFormState.payment_reference}
                         onChange={(changeEvent) =>
@@ -972,6 +992,7 @@ export function SocietyAdvertisementManagementPage() {
                         Payment Received Date
                       </label>
                       <input
+                        data-testid="ad-payment-received-date"
                         type="date"
                         value={adFormState.payment_received_date}
                         onChange={(changeEvent) =>
@@ -993,6 +1014,7 @@ export function SocietyAdvertisementManagementPage() {
                     Start Date *
                   </label>
                   <input
+                    data-testid="ad-start-date"
                     type="date"
                     required
                     value={adFormState.start_date}
@@ -1011,6 +1033,7 @@ export function SocietyAdvertisementManagementPage() {
                     End Date *
                   </label>
                   <input
+                    data-testid="ad-end-date"
                     type="date"
                     required
                     value={adFormState.end_date}
@@ -1027,6 +1050,7 @@ export function SocietyAdvertisementManagementPage() {
 
               <label className="flex items-center gap-2 pt-1 cursor-pointer">
                 <input
+                  data-testid="ad-is-active-checkbox"
                   type="checkbox"
                   checked={adFormState.is_active}
                   onChange={(changeEvent) =>
@@ -1045,6 +1069,7 @@ export function SocietyAdvertisementManagementPage() {
 
               <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
                 <button
+                  data-testid="ad-modal-cancel-btn"
                   type="button"
                   onClick={() => setIsFormModalOpen(false)}
                   className="px-4 py-2 rounded-lg border border-[#E2E8F0] text-[#0F172A] font-semibold hover:bg-[#F8FAFC] cursor-pointer"
@@ -1052,6 +1077,7 @@ export function SocietyAdvertisementManagementPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="ad-modal-submit-btn"
                   type="submit"
                   disabled={isSubmitting}
                   className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold disabled:opacity-50 cursor-pointer"

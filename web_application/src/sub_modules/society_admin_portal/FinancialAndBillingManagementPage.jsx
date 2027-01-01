@@ -592,6 +592,7 @@ export function FinancialAndBillingManagementPage() {
         </span>
         <div className="flex items-center gap-2 flex-wrap">
           <button
+            data-testid="billing-payment-approvals-btn"
             type="button"
             onClick={() => setActiveSectionTab(activeSectionTab === "APPROVALS" ? "LEDGER" : "APPROVALS")}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
@@ -610,6 +611,7 @@ export function FinancialAndBillingManagementPage() {
           </button>
 
           <button
+            data-testid="billing-rules-setup-btn"
             type="button"
             onClick={() => setIsConfigModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] transition-colors cursor-pointer"
@@ -619,6 +621,7 @@ export function FinancialAndBillingManagementPage() {
           </button>
 
           <button
+            data-testid="billing-record-payment-btn"
             type="button"
             onClick={() => {
               setSelectedFlatForPayment(null);
@@ -631,6 +634,7 @@ export function FinancialAndBillingManagementPage() {
           </button>
 
           <button
+            data-testid="billing-generate-invoices-btn"
             type="button"
             onClick={() => setIsInvoiceModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
@@ -653,6 +657,7 @@ export function FinancialAndBillingManagementPage() {
               </span>
               {["PENDING", "APPROVED", "REJECTED", "ALL"].map((st) => (
                 <button
+                  data-testid={`billing-approval-filter-${st.toLowerCase()}`}
                   key={st}
                   type="button"
                   onClick={() => setSubmissionStatusFilter(st)}
@@ -670,6 +675,7 @@ export function FinancialAndBillingManagementPage() {
             <div className="flex items-center gap-2 flex-wrap">
               {selectedSubmissionIds.length > 0 && (
                 <button
+                  data-testid="billing-approve-selected-btn"
                   type="button"
                   disabled={isApprovingBulk}
                   onClick={() => handleBulkApproveSubmissions(false)}
@@ -681,6 +687,7 @@ export function FinancialAndBillingManagementPage() {
               )}
               {pendingSubmissionsCount > 0 && (
                 <button
+                  data-testid="billing-approve-all-btn"
                   type="button"
                   disabled={isApprovingBulk}
                   onClick={() => handleBulkApproveSubmissions(true)}
@@ -711,6 +718,7 @@ export function FinancialAndBillingManagementPage() {
                 <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
                   <th className="py-3 px-4 w-10">
                     <input
+                      data-testid="billing-select-all-pending-checkbox"
                       type="checkbox"
                       aria-label="Select all pending submissions"
                       checked={
@@ -744,6 +752,7 @@ export function FinancialAndBillingManagementPage() {
                         <td className="py-3 px-4">
                           {isPending && (
                             <input
+                              data-testid={`billing-submission-checkbox-${sub.submission_id}`}
                               type="checkbox"
                               checked={selectedSubmissionIds.includes(sub.submission_id)}
                               onChange={() => toggleSubmissionSelection(sub.submission_id)}
@@ -801,6 +810,7 @@ export function FinancialAndBillingManagementPage() {
                           {isPending ? (
                             <div className="inline-flex items-center gap-1.5">
                               <button
+                                data-testid={`billing-approve-submission-${sub.submission_id}`}
                                 type="button"
                                 disabled={isApprovingBulk}
                                 onClick={() => handleApproveSingleSubmission(sub.submission_id)}
@@ -809,6 +819,7 @@ export function FinancialAndBillingManagementPage() {
                                 Approve
                               </button>
                               <button
+                                data-testid={`billing-reject-submission-${sub.submission_id}`}
                                 type="button"
                                 disabled={isApprovingBulk}
                                 onClick={() => setSubmissionToReject(sub)}
@@ -850,6 +861,7 @@ export function FinancialAndBillingManagementPage() {
             <div className="relative w-full sm:w-52 shrink-0">
               <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
               <input
+                data-testid="billing-ledger-search-input"
                 type="text"
                 placeholder="Search flat, resident..."
                 value={searchQuery}
@@ -860,6 +872,7 @@ export function FinancialAndBillingManagementPage() {
 
             {/* Category Dropdown */}
             <select
+              data-testid="billing-ledger-type-select"
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
               aria-label="Filter by flat category"
@@ -884,6 +897,7 @@ export function FinancialAndBillingManagementPage() {
                 { key: "CLEARED", label: "Cleared" },
               ].map((pill) => (
                 <button
+                  data-testid={`billing-ledger-status-${pill.key.toLowerCase()}`}
                   key={pill.key}
                   type="button"
                   onClick={() => setFilterStatus(pill.key)}
@@ -1275,6 +1289,7 @@ export function FinancialAndBillingManagementPage() {
               Reject Payment Proof ({submissionToReject.wing_name}-{submissionToReject.flat_number})
             </h4>
             <textarea
+              data-testid="billing-reject-reason-textarea"
               rows={3}
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
@@ -1283,6 +1298,7 @@ export function FinancialAndBillingManagementPage() {
             />
             <div className="flex justify-end gap-2">
               <button
+                data-testid="billing-reject-cancel-btn"
                 type="button"
                 onClick={() => {
                   setSubmissionToReject(null);
@@ -1293,6 +1309,7 @@ export function FinancialAndBillingManagementPage() {
                 Cancel
               </button>
               <button
+                data-testid="billing-reject-confirm-btn"
                 type="button"
                 disabled={isApprovingBulk}
                 onClick={handleRejectSubmission}

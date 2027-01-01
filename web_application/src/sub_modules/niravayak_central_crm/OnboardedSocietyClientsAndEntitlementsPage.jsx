@@ -447,6 +447,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
         </div>
 
         <button
+          data-testid="crm-onboard-client-btn"
           onClick={() => setIsOnboardingModalOpen(true)}
           className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-md shadow-sm transition-all text-sm active:scale-[0.98]"
         >
@@ -458,7 +459,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
       {/* Society Table (Resting Card Level 1) */}
       <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]">
         <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
-          <span className="text-sm font-semibold text-[#0F172A] font-heading">
+          <span data-testid="crm-clients-count" className="text-sm font-semibold text-[#0F172A] font-heading">
             Active Society Tenants ({onboardedSocietyRecords.length})
           </span>
           <span className="text-xs text-[#64748B]">
@@ -495,6 +496,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                 onboardedSocietyRecords.map((societyRecord) => (
                   <tr
                     key={societyRecord.society_id}
+                    data-testid={`crm-client-row-${societyRecord.society_id}`}
                     className="hover:bg-[#F8FAFC] transition-colors"
                   >
                     <td className="px-6 py-4">
@@ -547,6 +549,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     <td className="px-6 py-4">
                       {societyRecord.is_bootstrap_pending ? (
                         <button
+                          data-testid={`crm-copy-activation-link-${societyRecord.society_id}`}
                           onClick={() => handleCopyActivationLink(societyRecord)}
                           className="flex items-center space-x-1.5 px-3 py-1 bg-white hover:bg-[#F8FAFC] text-[#334155] rounded-sm text-xs font-semibold border border-[#CBD5E1] transition-colors shadow-sm"
                         >
@@ -571,6 +574,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
                     <td className="px-6 py-4 text-right space-x-2">
                       <button
+                        data-testid={`crm-client-docs-btn-${societyRecord.society_id}`}
                         onClick={() => handleOpenDocumentsModal(societyRecord)}
                         className="inline-flex items-center space-x-1 px-3 py-1 bg-white hover:bg-slate-100 text-[#334155] hover:text-blue-600 rounded-sm text-xs font-semibold border border-[#CBD5E1] hover:border-blue-300 transition-colors"
                       >
@@ -578,6 +582,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                         <span>Docs ({societyRecord.onboarding_documents_count || 0})</span>
                       </button>
                       <button
+                        data-testid={`crm-client-entitlements-btn-${societyRecord.society_id}`}
                         onClick={() => setEditingSocietyRecord({ ...societyRecord })}
                         className="inline-flex items-center space-x-1 px-3 py-1 bg-white hover:bg-blue-50 text-[#334155] hover:text-blue-600 rounded-sm text-xs font-semibold border border-[#CBD5E1] hover:border-blue-300 transition-colors"
                       >
@@ -603,6 +608,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                 Onboard New Society Client
               </h3>
               <button
+                data-testid="crm-onboard-close-btn"
                 onClick={() => setIsOnboardingModalOpen(false)}
                 className="text-[#64748B] hover:text-[#0F172A]"
               >
@@ -611,7 +617,10 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
             </div>
 
             {onboardingFeedbackMessage && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
+              <div
+                data-testid="crm-onboard-error-banner"
+                className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold"
+              >
                 {onboardingFeedbackMessage}
               </div>
             )}
@@ -623,6 +632,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     Society Legal Name *
                   </label>
                   <input
+                    data-testid="crm-onboard-society-name-input"
                     type="text"
                     required
                     placeholder="e.g. Shaligram Prime RWA"
@@ -642,6 +652,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     </span>
                   </label>
                   <input
+                    data-testid="crm-onboard-society-code-input"
                     type="text"
                     readOnly
                     placeholder="Auto-generated from name, area & pin"
@@ -657,6 +668,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     Area / Locality *
                   </label>
                   <input
+                    data-testid="crm-onboard-area-input"
                     type="text"
                     required
                     placeholder="e.g. Bopal"
@@ -671,6 +683,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     Pin Code *
                   </label>
                   <input
+                    data-testid="crm-onboard-pincode-input"
                     type="text"
                     required
                     placeholder="e.g. 380058"
@@ -686,6 +699,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     City Name *
                   </label>
                   <input
+                    data-testid="crm-onboard-city-input"
                     type="text"
                     required
                     value={cityName}
@@ -701,6 +715,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     RWA Contact Person *
                   </label>
                   <input
+                    data-testid="crm-onboard-contact-name-input"
                     type="text"
                     required
                     placeholder="Ketanbhai Shah"
@@ -717,6 +732,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     RWA Contact Phone *
                   </label>
                   <input
+                    data-testid="crm-onboard-contact-phone-input"
                     type="tel"
                     required
                     placeholder="9825000000"
@@ -734,6 +750,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                   Subscribed Plan *
                 </label>
                 <select
+                  data-testid="crm-onboard-plan-select"
                   value={selectedPlanId}
                   onChange={(inputEvent) => {
                     const val = inputEvent.target.value;
@@ -781,6 +798,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                           Total Flats Allowed *
                         </label>
                         <input
+                          data-testid="crm-onboard-fixed-flats-input"
                           type="number"
                           min="1"
                           required
@@ -821,6 +839,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                           Billable Flats *
                         </label>
                         <input
+                          data-testid="crm-onboard-billable-flats-input"
                           type="number"
                           min="1"
                           required
@@ -849,6 +868,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
                 <div className="grid grid-cols-3 gap-2">
                   <select
+                    data-testid="crm-onboard-doc-type-select"
                     value={pendingDocumentType}
                     onChange={(inputEvent) => setPendingDocumentType(inputEvent.target.value)}
                     className="bg-white border border-[#CBD5E1] rounded-sm px-2.5 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-blue-600"
@@ -861,6 +881,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                   </select>
 
                   <input
+                    data-testid="crm-onboard-doc-title-input"
                     type="text"
                     placeholder="Document title (optional)"
                     value={pendingDocumentTitle}
@@ -872,6 +893,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     <Upload className="w-3.5 h-3.5" />
                     <span>Attach File(s)</span>
                     <input
+                      data-testid="crm-onboard-doc-file-input"
                       type="file"
                       multiple
                       accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
@@ -883,9 +905,10 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
                 {pendingOnboardingDocuments.length > 0 && (
                   <div className="space-y-1.5 max-h-28 overflow-y-auto">
-                    {pendingOnboardingDocuments.map((stagedDocument) => (
+                    {pendingOnboardingDocuments.map((stagedDocument, stagedIndex) => (
                       <div
                         key={stagedDocument.local_id}
+                        data-testid={`crm-onboard-staged-doc-${stagedIndex}`}
                         className="flex items-center justify-between px-2.5 py-1.5 bg-white border border-[#E2E8F0] rounded text-xs"
                       >
                         <div className="truncate">
@@ -897,6 +920,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                           </span>
                         </div>
                         <button
+                          data-testid={`crm-onboard-doc-remove-btn-${stagedIndex}`}
                           type="button"
                           onClick={() => handleRemoveStagedDocument(stagedDocument.local_id)}
                           className="text-rose-600 hover:text-rose-700 p-1"
@@ -921,6 +945,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
               <div className="flex items-center justify-end space-x-3 pt-3 border-t border-[#E2E8F0]">
                 <button
+                  data-testid="crm-onboard-cancel-btn"
                   type="button"
                   onClick={() => setIsOnboardingModalOpen(false)}
                   className="px-4 py-2 text-sm font-semibold text-[#64748B] hover:text-[#0F172A]"
@@ -928,6 +953,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="crm-onboard-submit-btn"
                   type="submit"
                   disabled={isOnboardingSubmitting}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-sm shadow-sm transition-all text-sm active:scale-[0.98]"
@@ -955,6 +981,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                 </p>
               </div>
               <button
+                data-testid="crm-docs-modal-close-btn"
                 onClick={() => setDocumentsSocietyRecord(null)}
                 className="text-[#64748B] hover:text-[#0F172A]"
               >
@@ -963,13 +990,17 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
             </div>
 
             {documentModalFeedback && (
-              <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded text-xs font-semibold">
+              <div
+                data-testid="crm-docs-modal-error-banner"
+                className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded text-xs font-semibold"
+              >
                 {documentModalFeedback}
               </div>
             )}
 
             <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md grid grid-cols-3 gap-2">
               <select
+                data-testid="crm-docs-modal-type-select"
                 value={modalDocumentType}
                 onChange={(inputEvent) => setModalDocumentType(inputEvent.target.value)}
                 className="bg-white border border-[#CBD5E1] rounded-sm px-2.5 py-1.5 text-xs text-[#0F172A]"
@@ -982,6 +1013,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
               </select>
 
               <input
+                data-testid="crm-docs-modal-title-input"
                 type="text"
                 placeholder="Document title (optional)"
                 value={modalDocumentTitle}
@@ -993,6 +1025,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                 <Upload className="w-3.5 h-3.5" />
                 <span>{isUploadingDocument ? "Uploading..." : "Upload File"}</span>
                 <input
+                  data-testid="crm-docs-modal-file-input"
                   type="file"
                   disabled={isUploadingDocument}
                   accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
@@ -1015,6 +1048,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                 societyDocumentsList.map((documentItem) => (
                   <div
                     key={documentItem.document_id}
+                    data-testid={`crm-docs-modal-item-${documentItem.document_id}`}
                     className="flex items-center justify-between p-3 bg-white border border-[#E2E8F0] rounded-md"
                   >
                     <div className="min-w-0 pr-3">
@@ -1030,6 +1064,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <a
+                        data-testid={`crm-docs-modal-view-link-${documentItem.document_id}`}
                         href={documentItem.file_path_or_url}
                         target="_blank"
                         rel="noreferrer"
@@ -1039,6 +1074,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                         <span>View</span>
                       </a>
                       <button
+                        data-testid={`crm-docs-modal-delete-btn-${documentItem.document_id}`}
                         type="button"
                         onClick={() =>
                           handleDeleteSocietyDocumentInModal(documentItem.document_id)
@@ -1071,6 +1107,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                 </p>
               </div>
               <button
+                data-testid="crm-entitlements-close-btn"
                 onClick={() => setEditingSocietyRecord(null)}
                 className="text-[#64748B] hover:text-[#0F172A]"
               >
@@ -1080,7 +1117,10 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
             <form noValidate onSubmit={handleUpdateEntitlementsSubmit} className="space-y-4">
               {entitlementsErrorMessage && (
-                <div className="p-2.5 rounded-sm bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                <div
+                  data-testid="crm-entitlements-error-banner"
+                  className="p-2.5 rounded-sm bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium"
+                >
                   {entitlementsErrorMessage}
                 </div>
               )}
@@ -1090,6 +1130,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     Max Gates
                   </label>
                   <input
+                    data-testid="crm-entitlements-max-gates-input"
                     type="number"
                     min="1"
                     max="20"
@@ -1109,6 +1150,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     Max Flats Allowed
                   </label>
                   <input
+                    data-testid="crm-entitlements-max-flats-input"
                     type="number"
                     min="1"
                     value={editingSocietyRecord.billable_flats_count ?? 0}
@@ -1127,6 +1169,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     Photo Retention
                   </label>
                   <input
+                    data-testid="crm-entitlements-photo-retention-input"
                     type="number"
                     min="7"
                     max="365"
@@ -1148,6 +1191,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     License Status
                   </label>
                   <select
+                    data-testid="crm-entitlements-license-status-select"
                     value={editingSocietyRecord.license_status}
                     onChange={(inputEvent) =>
                       setEditingSocietyRecord({
@@ -1169,6 +1213,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     Expiry Date
                   </label>
                   <input
+                    data-testid="crm-entitlements-expiry-date-input"
                     type="date"
                     min={new Date().toISOString().split("T")[0]}
                     value={formatDateForInput(editingSocietyRecord.subscription_expiry_date)}
@@ -1201,6 +1246,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                   );
                   return (
                     <div
+                      data-testid={`crm-entitlement-toggle-${featureItem.key}`}
                       key={featureItem.key}
                       onClick={() =>
                         setEditingSocietyRecord({
@@ -1225,6 +1271,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
               <div className="flex items-center justify-end space-x-3 pt-3 border-t border-[#E2E8F0]">
                 <button
+                  data-testid="crm-entitlements-cancel-btn"
                   type="button"
                   onClick={() => setEditingSocietyRecord(null)}
                   className="px-4 py-2 text-sm font-semibold text-[#64748B] hover:text-[#0F172A]"
@@ -1232,6 +1279,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="crm-entitlements-submit-btn"
                   type="submit"
                   disabled={isUpdatingEntitlements}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-sm shadow-sm transition-all text-sm active:scale-[0.98]"

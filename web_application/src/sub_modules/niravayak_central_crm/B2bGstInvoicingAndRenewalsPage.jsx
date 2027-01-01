@@ -147,7 +147,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
     .reduce((runningSum, invoiceItem) => runningSum + Number(invoiceItem.total_amount_inr), 0);
 
   return (
-    <div className="space-y-6">
+    <div data-testid="b2b-invoices-page" className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -174,7 +174,10 @@ export function B2bGstInvoicingAndRenewalsPage() {
             <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider block">
               TOTAL REALIZED REVENUE
             </span>
-            <p className="text-xl font-bold text-emerald-700 font-heading">
+            <p
+              data-testid="b2b-total-realized-revenue"
+              className="text-xl font-bold text-emerald-700 font-heading"
+            >
               ₹{totalRevenueCollectedInr.toLocaleString("en-IN")}
             </p>
           </div>
@@ -187,6 +190,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
           <div className="relative w-80">
             <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-2.5" />
             <input
+              data-testid="b2b-invoice-search-input"
               type="text"
               placeholder="Search by invoice number or society..."
               value={searchFilterKeyword}
@@ -200,7 +204,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table data-testid="b2b-invoices-table" className="w-full text-left text-sm">
             <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold uppercase text-[11px] tracking-wider border-b border-[#E2E8F0]">
               <tr>
                 <th className="px-6 py-3.5">Invoice # & Date</th>
@@ -214,13 +218,13 @@ export function B2bGstInvoicingAndRenewalsPage() {
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] text-[#334155] font-medium">
               {isLoadingInvoices ? (
-                <tr>
+                <tr data-testid="b2b-invoices-loading-row">
                   <td colSpan="7" className="text-center py-12 text-[#94A3B8]">
                     Loading invoices...
                   </td>
                 </tr>
               ) : filteredInvoicesList.length === 0 ? (
-                <tr>
+                <tr data-testid="b2b-invoices-empty-row">
                   <td colSpan="7" className="text-center py-12 text-[#94A3B8] italic">
                     No matching B2B invoices found.
                   </td>
@@ -229,6 +233,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
                 filteredInvoicesList.map((invoiceRecord) => (
                   <tr
                     key={invoiceRecord.invoice_id}
+                    data-testid={`b2b-invoice-row-${invoiceRecord.invoice_id}`}
                     className="hover:bg-[#F8FAFC] transition-colors"
                   >
                     <td className="px-6 py-4">
@@ -267,6 +272,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
 
                     <td className="px-6 py-4">
                       <span
+                        data-testid={`b2b-invoice-status-badge-${invoiceRecord.invoice_id}`}
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                           invoiceRecord.payment_status === "PAID"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -281,6 +287,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
 
                     <td className="px-6 py-4 text-right">
                       <select
+                        data-testid={`b2b-invoice-status-select-${invoiceRecord.invoice_id}`}
                         value={invoiceRecord.payment_status}
                         onChange={(selectEvent) =>
                           handleUpdatePaymentStatus(
@@ -304,7 +311,10 @@ export function B2bGstInvoicingAndRenewalsPage() {
       </div>
 
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div
+          data-testid="b2b-invoice-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
+        >
           <div className="bg-white border border-[#CBD5E1] rounded-lg w-full max-w-md p-6 shadow-xl">
             <h3 className="text-lg font-bold text-[#0F172A] mb-4 font-heading">
               Generate B2B GST Renewal Invoice
@@ -315,6 +325,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
                   Society Client
                 </label>
                 <select
+                  data-testid="b2b-invoice-society-select"
                   value={selectedSocietyId}
                   onChange={(changeEvent) => {
                     const nextSocietyId = changeEvent.target.value;
@@ -348,7 +359,10 @@ export function B2bGstInvoicingAndRenewalsPage() {
                     ? 3
                     : 12;
                 return (
-                  <div className="bg-blue-50 border border-blue-200 rounded-md p-2.5 text-xs text-blue-900">
+                  <div
+                    data-testid="b2b-invoice-per-flat-banner"
+                    className="bg-blue-50 border border-blue-200 rounded-md p-2.5 text-xs text-blue-900"
+                  >
                     <strong>{selectedSociety.plan_name}</strong>: ₹
                     {Number(selectedSociety.per_flat_monthly_price_inr || 0).toLocaleString("en-IN")}/flat/mo ×{" "}
                     {selectedSociety.billable_flats_count || 0} flats × {cycleMonths} mo ({selectedSociety.billing_cycle})
@@ -360,6 +374,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
                   Base Amount (INR, +18% GST auto-calculated)
                 </label>
                 <input
+                  data-testid="b2b-invoice-base-amount-input"
                   type="number"
                   min="1"
                   step="0.01"
@@ -375,6 +390,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
                     Period Start
                   </label>
                   <input
+                    data-testid="b2b-invoice-start-date-input"
                     type="date"
                     value={billingStart}
                     onChange={(e) => setBillingStart(e.target.value)}
@@ -387,6 +403,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
                     Period End
                   </label>
                   <input
+                    data-testid="b2b-invoice-end-date-input"
                     type="date"
                     value={billingEnd}
                     onChange={(e) => setBillingEnd(e.target.value)}
@@ -397,6 +414,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
+                  data-testid="b2b-invoice-cancel-btn"
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
                   className="px-4 py-2 text-sm border border-[#E2E8F0] rounded-md text-[#334155]"
@@ -404,6 +422,7 @@ export function B2bGstInvoicingAndRenewalsPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="b2b-invoice-submit-btn"
                   type="submit"
                   disabled={submittingInvoice}
                   className="px-4 py-2 text-sm bg-blue-600 text-white font-semibold rounded-md hover:bg-blue-700"

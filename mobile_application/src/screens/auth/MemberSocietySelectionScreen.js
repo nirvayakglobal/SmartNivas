@@ -80,6 +80,7 @@ export default function MemberSocietySelectionScreen({ navigation, route }) {
           <View style={styles.searchWrapper}>
             <Ionicons name="search-outline" size={18} color={COLORS.inkPlaceholder} />
             <TextInput
+              testID="society-selection-search-input"
               style={styles.searchInput}
               placeholder="Search by society name or city..."
               placeholderTextColor={COLORS.inkPlaceholder}
@@ -97,7 +98,7 @@ export default function MemberSocietySelectionScreen({ navigation, route }) {
         ) : errorMessage ? (
           <View style={styles.centerBox}>
             <Text style={styles.errorText}>{errorMessage}</Text>
-            <TouchableOpacity style={styles.retryButton} onPress={fetchActiveSocieties}>
+            <TouchableOpacity testID="society-selection-retry-btn" style={styles.retryButton} onPress={fetchActiveSocieties}>
               <Text style={styles.retryButtonText}>Retry</Text>
             </TouchableOpacity>
           </View>
@@ -118,6 +119,7 @@ export default function MemberSocietySelectionScreen({ navigation, route }) {
 
                 return (
                   <TouchableOpacity
+                    testID={`society-card-${societyItem.society_id}`}
                     key={societyItem.society_id}
                     style={[
                       styles.societyCard,

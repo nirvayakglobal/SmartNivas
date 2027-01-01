@@ -30,6 +30,24 @@ export default defineConfig({
   },
   projects: [
     {
+      name: "web-public",
+      testMatch: /.*public-website.*\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: WEB_BASE_URL,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: "web-auth",
+      testMatch: /.*(w02-unified-portal-login|w03-central-super-admin-login).*\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: WEB_BASE_URL,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
       name: "web-crm",
       testMatch: /.*crm.*\.spec\.ts/,
       use: {

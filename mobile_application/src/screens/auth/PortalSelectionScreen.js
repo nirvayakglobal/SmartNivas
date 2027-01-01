@@ -39,6 +39,7 @@ export default function PortalSelectionScreen({ navigation, onSelectPortal }) {
         </View>
 
         <TouchableOpacity
+          testID="portal-select-guard-btn"
           style={styles.portalCard}
           onPress={() => handleChoosePortal("GUARD")}
           activeOpacity={0.85}
@@ -56,6 +57,7 @@ export default function PortalSelectionScreen({ navigation, onSelectPortal }) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="portal-select-member-btn"
           style={styles.portalCard}
           onPress={() => handleChoosePortal("MEMBER")}
           activeOpacity={0.85}

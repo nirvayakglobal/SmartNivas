@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../../fixtures/baseFixtures";
 import { resolveApiBaseUrl } from "../../shared/api-fixtures/apiClient";
 
 const DEVICE_VIEWPORTS = [

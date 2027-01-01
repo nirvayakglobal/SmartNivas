@@ -484,6 +484,7 @@ export default function MobileLoginPage({
                       style={styles.inputIcon}
                     />
                     <TextInput
+                      testID="guard-passcode-input"
                       style={styles.textInput}
                       placeholder="Enter 4-digit passcode from Admin"
                       placeholderTextColor="#94a3b8"
@@ -496,6 +497,8 @@ export default function MobileLoginPage({
                       }
                     />
                     <TouchableOpacity
+                      testID="guard-passcode-toggle-btn"
+                      accessibilityLabel={showGuardPasscode ? "Hide guard passcode" : "Show guard passcode"}
                       onPress={() => setShowGuardPasscode(!showGuardPasscode)}
                       style={{ padding: 6 }}
                       activeOpacity={0.7}
@@ -510,6 +513,7 @@ export default function MobileLoginPage({
                 </View>
 
                 <TouchableOpacity
+                  testID="guard-unlock-terminal-btn"
                   style={styles.guardSignInButton}
                   onPress={handleGuardPasscodeLogin}
                   disabled={loading}
@@ -592,6 +596,7 @@ export default function MobileLoginPage({
                       style={styles.inputIcon}
                     />
                     <TextInput
+                      testID="member-login-phone-input"
                       style={styles.textInput}
                       placeholder="10-digit mobile number"
                       placeholderTextColor="#94a3b8"
@@ -744,6 +749,7 @@ export default function MobileLoginPage({
               <>
                 <View style={{ flexDirection: "row", backgroundColor: "#F1F5F9", borderRadius: 10, padding: 3, marginBottom: 14 }}>
                   <TouchableOpacity
+                    testID="member-login-tab-password"
                     style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: "center", backgroundColor: memberLoginMethod === "PASSWORD" ? "#FFFFFF" : "transparent" }}
                     onPress={() => { setMemberLoginMethod("PASSWORD"); setErrorMessage(""); }}
                   >
@@ -752,6 +758,7 @@ export default function MobileLoginPage({
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    testID="member-login-tab-otp"
                     style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: "center", backgroundColor: memberLoginMethod === "OTP" ? "#FFFFFF" : "transparent" }}
                     onPress={() => { setMemberLoginMethod("OTP"); setErrorMessage(""); }}
                   >
@@ -786,6 +793,7 @@ export default function MobileLoginPage({
                       style={styles.inputIcon}
                     />
                     <TextInput
+                      testID="member-login-phone-input"
                       style={styles.textInput}
                       placeholder="10-digit mobile number"
                       placeholderTextColor="#94a3b8"
@@ -804,6 +812,7 @@ export default function MobileLoginPage({
                         <View style={styles.inputWrapper}>
                           <Ionicons name="key-outline" size={18} color="#94a3b8" style={styles.inputIcon} />
                           <TextInput
+                            testID="member-login-otp-input"
                             style={styles.textInput}
                             placeholder="Enter 6-digit OTP"
                             placeholderTextColor="#94a3b8"
@@ -817,6 +826,7 @@ export default function MobileLoginPage({
                     ) : null}
 
                     <TouchableOpacity
+                      testID="member-login-otp-submit-btn"
                       style={styles.signInButton}
                       onPress={() => (loginOtpSent ? handleMemberOtpLogin() : handleSendMemberLoginOtp())}
                       disabled={loading}
@@ -843,6 +853,8 @@ export default function MobileLoginPage({
                       style={styles.inputIcon}
                     />
                     <TextInput
+                      testID="member-password-input"
+                      accessibilityLabel="Password"
                       style={styles.textInput}
                       placeholder="••••••••"
                       placeholderTextColor="#94a3b8"
@@ -851,6 +863,8 @@ export default function MobileLoginPage({
                       onChangeText={setPassword}
                     />
                     <TouchableOpacity
+                      testID="member-password-toggle-btn"
+                      accessibilityLabel={showPassword ? "Hide password" : "Show password"}
                       onPress={() => setShowPassword(!showPassword)}
                       style={{ padding: 6 }}
                       activeOpacity={0.7}
@@ -866,6 +880,7 @@ export default function MobileLoginPage({
 
                 <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 14, marginTop: -4 }}>
                   <TouchableOpacity
+                    testID="member-forgot-password-btn"
                     onPress={() => {
                       setIsPasswordResetMode(true);
                       setResetOtpSent(false);
@@ -882,6 +897,7 @@ export default function MobileLoginPage({
                 </View>
 
                 <TouchableOpacity
+                  testID="member-signin-submit-btn"
                   style={styles.signInButton}
                   onPress={() => handleMemberPasswordLogin()}
                   disabled={loading}
@@ -901,6 +917,7 @@ export default function MobileLoginPage({
 
                 {!portalSetupLocked || allowAdminRegisterFallback ? (
                   <TouchableOpacity
+                    testID="member-register-link-btn"
                     style={styles.registerButton}
                     onPress={() => navigation.navigate("MemberPhoneOtp")}
                     activeOpacity={0.8}
@@ -920,6 +937,7 @@ export default function MobileLoginPage({
 
             {onChangePortal ? (
               <TouchableOpacity
+                testID="switch-portal-btn"
                 style={styles.switchPortalButton}
                 onPress={async () => {
                   await onChangePortal();

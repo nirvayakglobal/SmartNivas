@@ -92,7 +92,7 @@ export function SmartNivasFooterAndCta() {
   return (
     <>
       {/* Section 5: Zero Knowledge Society Data Isolation */}
-      <section id="privacy" className="bg-surface-base pt-2 pb-10 lg:pb-12">
+      <section id="privacy" data-testid="privacy-section" className="bg-surface-base pt-2 pb-10 lg:pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl border border-blue-100 bg-gradient-to-r from-[#E6F0FF] via-[#F2F7FF] to-[#EBF2FF] px-6 py-6 sm:px-10 sm:py-7 lg:px-12 lg:py-6 shadow-card grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-4 flex justify-center">
@@ -134,6 +134,7 @@ export function SmartNivasFooterAndCta() {
 
                 <a
                   href="/privacy-policy.html"
+                  data-testid="privacy-learn-more-link"
                   className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#0B235A] hover:bg-[#0F3580] text-white text-xs font-semibold shadow-card transition-colors"
                 >
                   <span>Learn More</span>
@@ -146,7 +147,7 @@ export function SmartNivasFooterAndCta() {
       </section>
 
       {/* Section 6: Unified Conversion Banner & Contact Us Card */}
-      <section id="contact" className="bg-surface-base pb-14 lg:pb-16">
+      <section id="contact" data-testid="contact-section" className="bg-surface-base pb-14 lg:pb-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl bg-white border border-border-subtle shadow-card overflow-hidden">
             {/* Unified Dark Navy Header Strip */}
@@ -197,6 +198,7 @@ export function SmartNivasFooterAndCta() {
                   </p>
 
                   <button
+                    data-testid="contact-copy-email-btn"
                     type="button"
                     onClick={handleCopyEmailAddress}
                     className="w-full py-2.5 px-4 rounded-lg bg-white hover:bg-slate-50 border border-border-strong text-xs font-medium text-ink-secondary transition-all flex items-center justify-center gap-2 shadow-card active:scale-95"
@@ -235,17 +237,24 @@ export function SmartNivasFooterAndCta() {
                 </div>
 
                 {submissionStatus === "success" ? (
-                  <div className="p-8 rounded-xl bg-white border border-emerald-300 text-center flex flex-col items-center">
+                  <div
+                    data-testid="contact-success-banner"
+                    className="p-8 rounded-xl bg-white border border-emerald-300 text-center flex flex-col items-center"
+                  >
                     <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
                       <CheckCircle2 className="w-7 h-7" />
                     </div>
                     <h3 className="font-heading text-lg font-bold text-ink-primary">
                       Message Sent Successfully!
                     </h3>
-                    <p className="text-sm text-ink-secondary mt-2 max-w-md">
+                    <p
+                      data-testid="contact-success-message"
+                      className="text-sm text-ink-secondary mt-2 max-w-md"
+                    >
                       {submissionFeedback}
                     </p>
                     <button
+                      data-testid="contact-send-another-btn"
                       type="button"
                       onClick={() => {
                         setSubmissionStatus("idle");
@@ -257,13 +266,18 @@ export function SmartNivasFooterAndCta() {
                     </button>
                   </div>
                 ) : (
-                  <form onSubmit={handleContactSubmit} className="space-y-4">
+                  <form
+                    data-testid="contact-form"
+                    onSubmit={handleContactSubmit}
+                    className="space-y-4"
+                  >
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                           Your Name *
                         </label>
                         <input
+                          data-testid="contact-name-input"
                           type="text"
                           required
                           value={contactFormState.senderName}
@@ -282,6 +296,7 @@ export function SmartNivasFooterAndCta() {
                           Your Email Address *
                         </label>
                         <input
+                          data-testid="contact-email-input"
                           type="email"
                           required
                           value={contactFormState.senderEmail}
@@ -300,6 +315,7 @@ export function SmartNivasFooterAndCta() {
                           Mobile Number
                         </label>
                         <input
+                          data-testid="contact-mobile-input"
                           type="tel"
                           value={contactFormState.mobileNumber}
                           onChange={(changeEvent) =>
@@ -319,6 +335,7 @@ export function SmartNivasFooterAndCta() {
                         Your Business Needs or Questions *
                       </label>
                       <textarea
+                        data-testid="contact-message-textarea"
                         rows={4}
                         required
                         value={contactFormState.messageBody}
@@ -334,6 +351,7 @@ export function SmartNivasFooterAndCta() {
                     </div>
 
                     <button
+                      data-testid="contact-submit-btn"
                       type="submit"
                       disabled={submissionStatus === "submitting"}
                       className="w-full py-3.5 px-6 rounded-lg bg-[#2563EB] hover:bg-[#004AC6] text-white font-semibold text-sm shadow-card transition-all duration-200 flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-75"
@@ -357,7 +375,10 @@ export function SmartNivasFooterAndCta() {
       </section>
 
       {/* Section 7: Footer */}
-      <footer className="bg-white border-t border-border-subtle pt-8 pb-6">
+      <footer
+        data-testid="public-site-footer"
+        className="bg-white border-t border-border-subtle pt-8 pb-6"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             {/* Brand */}
@@ -421,12 +442,14 @@ export function SmartNivasFooterAndCta() {
             <div className="flex items-center gap-5">
               <a
                 href="/privacy-policy.html"
+                data-testid="footer-privacy-link"
                 className="hover:text-primary transition-colors"
               >
                 Privacy Policy
               </a>
               <a
                 href="/privacy-policy.html"
+                data-testid="footer-terms-link"
                 className="hover:text-primary transition-colors"
               >
                 Terms of Service

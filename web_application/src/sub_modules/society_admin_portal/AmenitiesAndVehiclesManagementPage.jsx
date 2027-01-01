@@ -253,6 +253,7 @@ export function AmenitiesAndVehiclesManagementPage() {
                       <td className="px-4 py-3 text-right space-x-2">
                         {bookingStatus !== "CONFIRMED" && (
                           <button
+                            data-testid={`booking-confirm-btn-${bookingId}`}
                             type="button"
                             onClick={() => handleBookingStatusUpdate(bookingId, "CONFIRMED")}
                             className="inline-flex items-center gap-1 text-emerald-700 hover:underline font-semibold"
@@ -262,6 +263,7 @@ export function AmenitiesAndVehiclesManagementPage() {
                         )}
                         {bookingStatus !== "CANCELLED" && (
                           <button
+                            data-testid={`booking-cancel-btn-${bookingId}`}
                             type="button"
                             onClick={() => handleBookingStatusUpdate(bookingId, "CANCELLED")}
                             className="inline-flex items-center gap-1 text-rose-600 hover:underline font-semibold"
@@ -354,6 +356,7 @@ export function AmenitiesAndVehiclesManagementPage() {
                   Amenity Name *
                 </label>
                 <input
+                  data-testid="amenity-name-input"
                   type="text"
                   placeholder="Amenity Name (e.g. Clubhouse)"
                   value={amenityForm.amenity_name}
@@ -368,6 +371,7 @@ export function AmenitiesAndVehiclesManagementPage() {
                     Rental Fee (INR)
                   </label>
                   <input
+                    data-testid="amenity-rental-fee-input"
                     type="number"
                     placeholder="Rental Fee (INR)"
                     value={amenityForm.rental_fee_inr}
@@ -380,6 +384,7 @@ export function AmenitiesAndVehiclesManagementPage() {
                     Security Deposit (INR)
                   </label>
                   <input
+                    data-testid="amenity-deposit-input"
                     type="number"
                     placeholder="Deposit (INR)"
                     value={amenityForm.deposit_inr}
@@ -393,6 +398,7 @@ export function AmenitiesAndVehiclesManagementPage() {
                   Capacity
                 </label>
                 <input
+                  data-testid="amenity-capacity-input"
                   type="text"
                   placeholder="Capacity (e.g. 25 Guests)"
                   value={amenityForm.capacity_label}
@@ -405,6 +411,7 @@ export function AmenitiesAndVehiclesManagementPage() {
                   Description
                 </label>
                 <textarea
+                  data-testid="amenity-description-textarea"
                   placeholder="Description"
                   value={amenityForm.description}
                   onChange={(e) => setAmenityForm({ ...amenityForm, description: e.target.value })}
@@ -413,10 +420,10 @@ export function AmenitiesAndVehiclesManagementPage() {
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setIsAmenityModalOpen(false)} className="px-3 py-1.5 border rounded-md">
+                <button data-testid="amenity-modal-cancel-btn" type="button" onClick={() => setIsAmenityModalOpen(false)} className="px-3 py-1.5 border rounded-md">
                   Cancel
                 </button>
-                <button type="submit" className="px-3 py-1.5 bg-blue-600 text-white rounded-md font-semibold">
+                <button data-testid="amenity-modal-save-btn" type="submit" className="px-3 py-1.5 bg-blue-600 text-white rounded-md font-semibold">
                   Save Amenity
                 </button>
               </div>
@@ -435,6 +442,7 @@ export function AmenitiesAndVehiclesManagementPage() {
               <div>
                 <label className="block font-semibold mb-1">RFID Status</label>
                 <select
+                  data-testid="rfid-status-select"
                   value={rfidStatusInput}
                   onChange={(e) => setRfidStatusInput(e.target.value)}
                   className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
@@ -447,6 +455,7 @@ export function AmenitiesAndVehiclesManagementPage() {
               <div>
                 <label className="block font-semibold mb-1">Assigned Parking Bay</label>
                 <input
+                  data-testid="rfid-assigned-bay-input"
                   type="text"
                   value={assignedBayInput}
                   onChange={(e) => setAssignedBayInput(e.target.value)}
@@ -455,10 +464,10 @@ export function AmenitiesAndVehiclesManagementPage() {
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setEditingVehicle(null)} className="px-3 py-1.5 border rounded-md">
+                <button data-testid="rfid-modal-cancel-btn" type="button" onClick={() => setEditingVehicle(null)} className="px-3 py-1.5 border rounded-md">
                   Cancel
                 </button>
-                <button type="submit" className="px-3 py-1.5 bg-blue-600 text-white rounded-md font-semibold">
+                <button data-testid="rfid-modal-save-btn" type="submit" className="px-3 py-1.5 bg-blue-600 text-white rounded-md font-semibold">
                   Save RFID
                 </button>
               </div>

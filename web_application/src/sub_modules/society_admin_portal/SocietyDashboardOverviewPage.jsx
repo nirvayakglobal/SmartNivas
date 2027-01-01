@@ -145,9 +145,12 @@ export function SocietyDashboardOverviewPage() {
   });
 
   return (
-    <div className="space-y-4 pb-12 relative">
+    <div className="space-y-4 pb-12 relative" data-testid="society-dashboard-overview-page">
       {/* 1. ILLUSTRATED PAGE BANNER */}
-      <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+      <div
+        className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden"
+        data-testid="dashboard-hero-banner"
+      >
         <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
         {/* Architectural Skyline Illustration (Right) */}
         <svg
@@ -182,14 +185,23 @@ export function SocietyDashboardOverviewPage() {
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading">
+              <h1
+                className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] font-heading"
+                data-testid="dashboard-society-name"
+              >
                 {societyDisplayName}
               </h1>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80">
+              <span
+                className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80"
+                data-testid="dashboard-units-badge"
+              >
                 {dashboardMetrics.total_flats_count} Units
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+            <p
+              className="text-xs sm:text-sm text-[#64748B] mt-0.5"
+              data-testid="dashboard-society-subtitle"
+            >
               {todayDateFormatted} • {societyCity} — Maintenance, payables, occupancy, gate logs &amp; approvals
             </p>
           </div>
@@ -197,9 +209,13 @@ export function SocietyDashboardOverviewPage() {
       </div>
 
       {/* 2. KPI SUMMARY CARDS (3x2 at 1280px, 6-across on 2xl+) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3.5">
+      <div
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3.5"
+        data-testid="dashboard-kpi-grid"
+      >
         <Link
           to="/Society/Admin/residents?tab=WINGS_AND_FLATS"
+          data-testid="kpi-card-apartments"
           className="bg-white border border-[#E2E8F0] hover:border-blue-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -221,6 +237,7 @@ export function SocietyDashboardOverviewPage() {
 
         <Link
           to="/Society/Admin/residents?tab=MEMBERS_PER_FLAT"
+          data-testid="kpi-card-residents"
           className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -242,6 +259,7 @@ export function SocietyDashboardOverviewPage() {
 
         <Link
           to="/Society/Admin/billing"
+          data-testid="kpi-card-collections"
           className="bg-white border border-[#E2E8F0] hover:border-teal-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -263,6 +281,7 @@ export function SocietyDashboardOverviewPage() {
 
         <Link
           to="/Society/Admin/accounts-payable"
+          data-testid="kpi-card-society-spend"
           className="bg-white border border-[#E2E8F0] hover:border-rose-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -284,6 +303,7 @@ export function SocietyDashboardOverviewPage() {
 
         <Link
           to="/Society/Admin/visitor-logs"
+          data-testid="kpi-card-live-visitors"
           className="bg-white border border-[#E2E8F0] hover:border-indigo-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group"
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -305,6 +325,7 @@ export function SocietyDashboardOverviewPage() {
 
         <Link
           to="/Society/Admin/residents?tab=MOBILE_APP_APPROVAL"
+          data-testid="kpi-card-pending-actions"
           className={`bg-white border hover:border-amber-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-2.5 group ${
             dashboardMetrics.pending_approvals_count > 0 || dashboardMetrics.open_helpdesk_tickets_count > 0
               ? "border-amber-200"
@@ -330,13 +351,17 @@ export function SocietyDashboardOverviewPage() {
       </div>
 
       {/* Quick Actions Bar (below KPI cards, keeping the top banner clean) */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl px-4 py-2.5 shadow-card flex flex-wrap items-center justify-between gap-2">
+      <div
+        className="bg-white border border-[#E2E8F0] rounded-2xl px-4 py-2.5 shadow-card flex flex-wrap items-center justify-between gap-2"
+        data-testid="dashboard-quick-actions-bar"
+      >
         <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
           Quick Actions
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/Society/Admin/billing"
+            data-testid="quick-action-generate-invoices"
             className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-1.5 rounded-xl text-xs shadow-sm transition-all whitespace-nowrap"
           >
             <IndianRupee className="w-3.5 h-3.5" />
@@ -345,6 +370,7 @@ export function SocietyDashboardOverviewPage() {
 
           <Link
             to="/Society/Admin/accounts-payable"
+            data-testid="quick-action-record-expense"
             className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#334155] border border-[#E2E8F0] font-semibold px-3.5 py-1.5 rounded-xl text-xs shadow-xs transition-all whitespace-nowrap"
           >
             <Receipt className="w-3.5 h-3.5 text-rose-600" />
@@ -353,12 +379,16 @@ export function SocietyDashboardOverviewPage() {
 
           <Link
             to="/Society/Admin/residents?tab=MOBILE_APP_APPROVAL"
+            data-testid="quick-action-kyc-approvals"
             className="relative flex items-center gap-1.5 bg-white hover:bg-amber-50 text-[#0F172A] border border-amber-200 font-semibold px-3.5 py-1.5 rounded-xl text-xs shadow-xs transition-all whitespace-nowrap"
           >
             <UserCheck className="w-3.5 h-3.5 text-amber-600" />
             <span>KYC Approvals</span>
             {dashboardMetrics.pending_approvals_count > 0 && (
-              <span className="ml-0.5 bg-amber-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold animate-pulse">
+              <span
+                className="ml-0.5 bg-amber-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold animate-pulse"
+                data-testid="quick-action-kyc-badge"
+              >
                 {dashboardMetrics.pending_approvals_count}
               </span>
             )}
@@ -385,9 +415,14 @@ export function SocietyDashboardOverviewPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/80 border border-slate-200/80 shadow-xs">
+            <div
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/80 border border-slate-200/80 shadow-xs"
+              data-testid="dashboard-net-balance-pill"
+            >
               <span className="text-slate-500">Net Society Balance:</span>
-              <span className={`font-mono font-bold ${
+              <span
+                data-testid="dashboard-net-balance-value"
+                className={`font-mono font-bold ${
                 netCashflowInr >= 0 ? "text-emerald-700" : "text-rose-700"
               }`}>
                 {netCashflowInr >= 0 ? "+" : ""}₹{netCashflowInr.toLocaleString("en-IN")}
@@ -396,6 +431,7 @@ export function SocietyDashboardOverviewPage() {
 
             <Link
               to="/Society/Admin/reports"
+              data-testid="financial-full-ledger-link"
               className="flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-blue-600 bg-white/80 hover:bg-white px-3 py-1 rounded-full border border-slate-200/80 shadow-xs transition-colors"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -407,7 +443,10 @@ export function SocietyDashboardOverviewPage() {
         {/* Dual Bento Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Bento Card 1: Maintenance Invoicing & Collections */}
-          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 flex flex-col justify-between space-y-6">
+          <div
+            className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 flex flex-col justify-between space-y-6"
+            data-testid="dashboard-maintenance-card"
+          >
             <div className="space-y-5">
               {/* Card Top Title */}
               <div className="flex items-center justify-between">
@@ -477,18 +516,20 @@ export function SocietyDashboardOverviewPage() {
                   </span>
                   <Link
                     to="/Society/Admin/billing"
+                    data-testid="maintenance-view-all-link"
                     className="text-blue-600 font-semibold hover:underline"
                   >
                     View All
                   </Link>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2" data-testid="maintenance-overdue-list">
                   {dashboardMetrics.top_overdue_invoices &&
                   dashboardMetrics.top_overdue_invoices.length > 0 ? (
                     dashboardMetrics.top_overdue_invoices.map((invItem) => (
                       <div
                         key={invItem.invoice_id}
+                        data-testid={`overdue-invoice-row-${invItem.invoice_id}`}
                         className="flex items-center justify-between p-3 rounded-xl bg-white/60 hover:bg-white border border-slate-200/70 shadow-2xs hover:shadow-xs transition-all"
                       >
                         <div className="space-y-0.5">
@@ -517,7 +558,10 @@ export function SocietyDashboardOverviewPage() {
                       </div>
                     ))
                   ) : (
-                    <div className="p-4 text-center text-slate-400 text-xs">
+                    <div
+                      className="p-4 text-center text-slate-400 text-xs"
+                      data-testid="maintenance-overdue-empty"
+                    >
                       All maintenance invoices are fully collected!
                     </div>
                   )}
@@ -531,6 +575,7 @@ export function SocietyDashboardOverviewPage() {
               </span>
               <Link
                 to="/Society/Admin/billing"
+                data-testid="maintenance-billing-center-link"
                 className="font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
               >
                 <span>Billing Center</span>
@@ -540,7 +585,10 @@ export function SocietyDashboardOverviewPage() {
           </div>
 
           {/* Bento Card 2: Society Expenses & Accounts Payable */}
-          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 flex flex-col justify-between space-y-6">
+          <div
+            className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 flex flex-col justify-between space-y-6"
+            data-testid="dashboard-expenses-card"
+          >
             <div className="space-y-5">
               {/* Card Top Title */}
               <div className="flex items-center justify-between">
@@ -611,13 +659,14 @@ export function SocietyDashboardOverviewPage() {
                   </span>
                   <Link
                     to="/Society/Admin/accounts-payable"
+                    data-testid="expenses-view-all-link"
                     className="text-blue-600 font-semibold hover:underline"
                   >
                     View All
                   </Link>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2.5" data-testid="expenses-categories-list">
                   {dashboardMetrics.top_expense_categories &&
                   dashboardMetrics.top_expense_categories.length > 0 ? (
                     dashboardMetrics.top_expense_categories.map((expCategory, index) => {
@@ -646,7 +695,10 @@ export function SocietyDashboardOverviewPage() {
                       );
                     })
                   ) : (
-                    <div className="p-4 text-center text-slate-400 text-xs">
+                    <div
+                      className="p-4 text-center text-slate-400 text-xs"
+                      data-testid="expenses-categories-empty"
+                    >
                       No expense vouchers recorded yet.
                     </div>
                   )}
@@ -660,6 +712,7 @@ export function SocietyDashboardOverviewPage() {
               </span>
               <Link
                 to="/Society/Admin/accounts-payable"
+                data-testid="expenses-vouchers-link"
                 className="font-bold text-indigo-700 hover:text-indigo-800 flex items-center gap-1"
               >
                 <span>Expense Vouchers</span>
@@ -676,7 +729,10 @@ export function SocietyDashboardOverviewPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* Action Center: Pending Approval Banner if any */}
           {dashboardMetrics.pending_approvals_count > 0 && (
-            <div className="backdrop-blur-md bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/5 border border-amber-300/80 rounded-2xl p-4 shadow-xs flex items-start justify-between gap-4">
+            <div
+              className="backdrop-blur-md bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/5 border border-amber-300/80 rounded-2xl p-4 shadow-xs flex items-start justify-between gap-4"
+              data-testid="dashboard-pending-approvals-banner"
+            >
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
                   <AlertTriangle className="w-5 h-5" />
@@ -692,6 +748,7 @@ export function SocietyDashboardOverviewPage() {
               </div>
               <Link
                 to="/Society/Admin/residents?tab=MOBILE_APP_APPROVAL"
+                data-testid="pending-approvals-review-link"
                 className="shrink-0 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-xs transition-all hover:scale-[1.02]"
               >
                 Review Documents
@@ -700,7 +757,10 @@ export function SocietyDashboardOverviewPage() {
           )}
 
           {/* Real-time Campus Visitor & Gate Activity Feed */}
-          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4">
+          <div
+            className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4"
+            data-testid="dashboard-visitor-feed-card"
+          >
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-purple-500/20">
@@ -717,6 +777,7 @@ export function SocietyDashboardOverviewPage() {
               </div>
               <Link
                 to="/Society/Admin/visitor-logs"
+                data-testid="visitor-feed-full-register-link"
                 className="text-xs font-semibold text-purple-700 hover:text-purple-800 flex items-center gap-1 hover:underline"
               >
                 <span>Full Gate Register</span>
@@ -724,13 +785,19 @@ export function SocietyDashboardOverviewPage() {
               </Link>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2.5" data-testid="visitor-feed-list">
               {metricsError ? (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                <div
+                  className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium"
+                  data-testid="dashboard-metrics-error-alert"
+                >
                   {metricsError}
                 </div>
               ) : isLoadingMetrics ? (
-                <div className="py-6 text-center text-xs text-slate-400">
+                <div
+                  className="py-6 text-center text-xs text-slate-400"
+                  data-testid="dashboard-metrics-loading"
+                >
                   Loading live gate activity...
                 </div>
               ) : dashboardMetrics.recent_visitors && dashboardMetrics.recent_visitors.length > 0 ? (
@@ -742,6 +809,7 @@ export function SocietyDashboardOverviewPage() {
                   return (
                     <div
                       key={visitorItem.visit_log_id}
+                      data-testid={`visitor-feed-row-${visitorItem.visit_log_id}`}
                       className="p-3.5 rounded-2xl bg-white/60 hover:bg-white border border-slate-200/70 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
@@ -819,7 +887,10 @@ export function SocietyDashboardOverviewPage() {
                   );
                 })
               ) : (
-                <div className="p-8 text-center text-slate-400 text-xs">
+                <div
+                  className="p-8 text-center text-slate-400 text-xs"
+                  data-testid="visitor-feed-empty"
+                >
                   No visitor check-ins recorded today.
                 </div>
               )}
@@ -831,6 +902,7 @@ export function SocietyDashboardOverviewPage() {
               </span>
               <Link
                 to="/Society/Admin/visitor-logs"
+                data-testid="visitor-feed-tablet-logs-link"
                 className="font-bold text-purple-700 hover:text-purple-800 flex items-center gap-1"
               >
                 <span>Live Guard Tablet Logs</span>
@@ -840,7 +912,10 @@ export function SocietyDashboardOverviewPage() {
           </div>
 
           {/* Active Helpdesk & Complaints Priority Queue */}
-          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4">
+          <div
+            className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4"
+            data-testid="dashboard-helpdesk-card"
+          >
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center shadow-md shadow-rose-500/20">
@@ -857,6 +932,7 @@ export function SocietyDashboardOverviewPage() {
               </div>
               <Link
                 to="/Society/Admin/helpdesk"
+                data-testid="helpdesk-portal-link"
                 className="text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1 hover:underline"
               >
                 <span>Helpdesk Portal</span>
@@ -864,7 +940,7 @@ export function SocietyDashboardOverviewPage() {
               </Link>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2.5" data-testid="helpdesk-tickets-list">
               {dashboardMetrics.recent_tickets && dashboardMetrics.recent_tickets.length > 0 ? (
                 dashboardMetrics.recent_tickets.map((ticketItem) => {
                   const isCritical = ticketItem.priority === "CRITICAL";
@@ -872,6 +948,7 @@ export function SocietyDashboardOverviewPage() {
                   return (
                     <div
                       key={ticketItem.ticket_id}
+                      data-testid={`helpdesk-ticket-row-${ticketItem.ticket_id}`}
                       className="p-3.5 rounded-2xl bg-white/60 hover:bg-white border border-slate-200/70 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-4"
                     >
                       <div className="min-w-0 space-y-1">
@@ -905,6 +982,7 @@ export function SocietyDashboardOverviewPage() {
                       <div className="shrink-0 text-right">
                         <Link
                           to="/Society/Admin/helpdesk"
+                          data-testid={`helpdesk-ticket-manage-link-${ticketItem.ticket_id}`}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-blue-600 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs transition-all"
                         >
                           <span>Manage</span>
@@ -915,7 +993,10 @@ export function SocietyDashboardOverviewPage() {
                   );
                 })
               ) : (
-                <div className="p-8 text-center text-slate-400 text-xs">
+                <div
+                  className="p-8 text-center text-slate-400 text-xs"
+                  data-testid="helpdesk-tickets-empty"
+                >
                   No active complaints found. Society operations running smoothly!
                 </div>
               )}
@@ -927,6 +1008,7 @@ export function SocietyDashboardOverviewPage() {
               </span>
               <Link
                 to="/Society/Admin/helpdesk"
+                data-testid="helpdesk-resolution-center-link"
                 className="font-bold text-rose-700 hover:text-rose-800 flex items-center gap-1"
               >
                 <span>Helpdesk Resolution Center</span>
@@ -939,7 +1021,10 @@ export function SocietyDashboardOverviewPage() {
         {/* Right Column (1 Col): Operations Hub & Circulars */}
         <div className="space-y-6">
           {/* Quick Operations Navigation Hub */}
-          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4">
+          <div
+            className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4"
+            data-testid="dashboard-management-hub-card"
+          >
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
               Society Management Hub
             </h3>
@@ -947,6 +1032,7 @@ export function SocietyDashboardOverviewPage() {
             <div className="space-y-2">
               <Link
                 to="/Society/Admin/residents?tab=WINGS_AND_FLATS"
+                data-testid="hub-link-wings-flats"
                 className="flex items-center justify-between p-3.5 rounded-2xl hover:bg-white/90 border border-slate-100 hover:border-blue-200 transition-all group shadow-2xs hover:shadow-xs"
               >
                 <div className="flex items-center gap-3">
@@ -967,6 +1053,7 @@ export function SocietyDashboardOverviewPage() {
 
               <Link
                 to="/Society/Admin/staff"
+                data-testid="hub-link-daily-staff"
                 className="flex items-center justify-between p-3.5 rounded-2xl hover:bg-white/90 border border-slate-100 hover:border-teal-200 transition-all group shadow-2xs hover:shadow-xs"
               >
                 <div className="flex items-center gap-3">
@@ -987,6 +1074,7 @@ export function SocietyDashboardOverviewPage() {
 
               <Link
                 to="/Society/Admin/gates"
+                data-testid="hub-link-security-gates"
                 className="flex items-center justify-between p-3.5 rounded-2xl hover:bg-white/90 border border-slate-100 hover:border-purple-200 transition-all group shadow-2xs hover:shadow-xs"
               >
                 <div className="flex items-center gap-3">
@@ -1007,6 +1095,7 @@ export function SocietyDashboardOverviewPage() {
 
               <Link
                 to="/Society/Admin/reports"
+                data-testid="hub-link-financial-reports"
                 className="flex items-center justify-between p-3.5 rounded-2xl hover:bg-white/90 border border-slate-100 hover:border-emerald-200 transition-all group shadow-2xs hover:shadow-xs"
               >
                 <div className="flex items-center gap-3">
@@ -1028,7 +1117,10 @@ export function SocietyDashboardOverviewPage() {
           </div>
 
           {/* Active Broadcast Circulars / Notices */}
-          <div className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4">
+          <div
+            className="bg-white border border-[#E2E8F0] shadow-card rounded-2xl p-6 space-y-4"
+            data-testid="dashboard-active-circulars-card"
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center border border-cyan-100">
@@ -1045,17 +1137,19 @@ export function SocietyDashboardOverviewPage() {
               </div>
               <Link
                 to="/Society/Admin/notices"
+                data-testid="circulars-notices-link"
                 className="text-xs font-semibold text-cyan-700 hover:underline"
               >
                 Notices →
               </Link>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2.5" data-testid="circulars-list">
               {dashboardMetrics.recent_notices && dashboardMetrics.recent_notices.length > 0 ? (
                 dashboardMetrics.recent_notices.map((noticeItem) => (
                   <div
                     key={noticeItem.notice_id}
+                    data-testid={`circular-row-${noticeItem.notice_id}`}
                     className="p-3.5 rounded-2xl bg-white/60 border border-slate-100 space-y-1 hover:bg-white transition-all shadow-2xs hover:shadow-xs"
                   >
                     <h4 className="text-xs font-bold text-slate-900 line-clamp-1">
@@ -1067,7 +1161,10 @@ export function SocietyDashboardOverviewPage() {
                   </div>
                 ))
               ) : (
-                <div className="text-center py-4 text-slate-400 text-xs">
+                <div
+                  className="text-center py-4 text-slate-400 text-xs"
+                  data-testid="circulars-empty"
+                >
                   No active notices broadcasted.
                 </div>
               )}

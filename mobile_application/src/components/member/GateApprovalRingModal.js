@@ -135,6 +135,7 @@ export default function GateApprovalRingModal({
         <View style={styles.actionsSection}>
           <View style={styles.actionsRow}>
             <TouchableOpacity
+              testID="gate-ring-allow-btn"
               style={[styles.actionBtn, styles.allowBtn]}
               onPress={() => submitDecision(GATE_ACTION_ALLOW)}
               disabled={Boolean(submittingAction)}
@@ -151,6 +152,7 @@ export default function GateApprovalRingModal({
             </TouchableOpacity>
 
             <TouchableOpacity
+              testID="gate-ring-at-gate-btn"
               style={[styles.actionBtn, styles.atGateBtn]}
               onPress={() => submitDecision(GATE_ACTION_LEAVE_AT_GATE)}
               disabled={Boolean(submittingAction)}
@@ -167,6 +169,7 @@ export default function GateApprovalRingModal({
             </TouchableOpacity>
 
             <TouchableOpacity
+              testID="gate-ring-deny-btn"
               style={[styles.actionBtn, styles.denyBtn]}
               onPress={() => submitDecision(GATE_ACTION_DENY)}
               disabled={Boolean(submittingAction)}
@@ -184,6 +187,7 @@ export default function GateApprovalRingModal({
           </View>
 
           <TouchableOpacity
+            testID="gate-ring-minimize-btn"
             style={styles.minimizeBtn}
             onPress={handleMuteAndMinimize}
             disabled={Boolean(submittingAction)}

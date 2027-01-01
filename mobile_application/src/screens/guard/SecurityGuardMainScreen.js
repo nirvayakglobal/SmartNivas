@@ -607,6 +607,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
               const active = guardLang === lang.code;
               return (
                 <TouchableOpacity
+                  testID={`guard-lang-${lang.code}`}
                   key={lang.code}
                   onPress={() => handleChangeLanguage(lang.code)}
                   style={{
@@ -623,7 +624,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
               );
             })}
           </View>
-          <TouchableOpacity onPress={onLogout} style={styles.logoutButton}>
+          <TouchableOpacity testID="guard-logout-btn" accessibilityLabel="Logout" onPress={onLogout} style={styles.logoutButton}>
             <Ionicons name="log-out-outline" size={20} color={COLORS.inkMuted} />
           </TouchableOpacity>
         </View>
@@ -632,6 +633,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
       {/* Geofence Perimeter Status Strip */}
       {geofenceConfig?.geofence_tracking_enabled && geofenceState.status !== "IDLE" && (
         <View
+          testID="guard-geofence-strip"
           style={[
             styles.geofenceStrip,
             geofenceState.status === "OUTSIDE"
@@ -695,6 +697,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
           </Text>
           {geofenceState.status === "PERMISSION_DENIED" && (
             <TouchableOpacity
+              testID="guard-geofence-enable-btn"
               onPress={() => setGeofenceRetryCount((prev) => prev + 1)}
               style={styles.geofenceRetryBtn}
             >
@@ -707,6 +710,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
       {/* Tabs */}
       <View style={styles.tabsRow}>
         <TouchableOpacity
+          testID="guard-tab-walkin"
           style={[styles.tabButton, activeTab === "walkin" && styles.tabButtonActive]}
           onPress={() => { setActiveTab("walkin"); setStatusMessage({ text: "", type: "" }); }}
         >
@@ -717,6 +721,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="guard-tab-passcode"
           style={[styles.tabButton, activeTab === "passcode" && styles.tabButtonActive]}
           onPress={() => { setActiveTab("passcode"); setStatusMessage({ text: "", type: "" }); }}
         >
@@ -727,6 +732,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="guard-tab-active"
           style={[styles.tabButton, activeTab === "active" && styles.tabButtonActive]}
           onPress={() => { setActiveTab("active"); setStatusMessage({ text: "", type: "" }); fetchActiveVisitors(); fetchDailyStaff(); }}
         >
@@ -737,6 +743,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="guard-tab-staff"
           style={[styles.tabButton, activeTab === "staff" && styles.tabButtonActive]}
           onPress={() => { setActiveTab("staff"); setStatusMessage({ text: "", type: "" }); fetchDailyStaff(); }}
         >
@@ -787,12 +794,12 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                 <Image source={{ uri: photoBase64 }} style={styles.photoPreviewImage} />
                 <View style={styles.photoInfoCol}>
                   <Text style={styles.photoSuccessTag}>✓ {t("photoReady")}</Text>
-                  <TouchableOpacity onPress={handleTakePhoto} style={styles.retakeButton}>
+                  <TouchableOpacity testID="guard-walkin-retake-photo-btn" onPress={handleTakePhoto} style={styles.retakeButton}>
                     <Ionicons name="camera" size={14} color="#6366f1" />
                     <Text style={styles.retakeText}>{t("retakePhoto")}</Text>
                   </TouchableOpacity>
                 </View>
-                <TouchableOpacity onPress={() => setPhotoBase64(null)} style={styles.deletePhotoButton}>
+                <TouchableOpacity testID="guard-walkin-delete-photo-btn" accessibilityLabel="Remove photo" onPress={() => setPhotoBase64(null)} style={styles.deletePhotoButton}>
                   <Ionicons name="trash" size={16} color="#ef4444" />
                 </TouchableOpacity>
               </View>
@@ -806,6 +813,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
             {/* Flat Selector Button */}
             <Text style={styles.sectionLabel}>{t("destinationFlat")}</Text>
             <TouchableOpacity
+              testID="guard-walkin-select-flat-btn"
               style={[styles.flatSelectorButton, selectedFlat && styles.flatSelectorButtonSelected]}
               onPress={() => { setSearchQuery(""); setIsFlatModalOpen(true); }}
             >
@@ -865,6 +873,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
             {/* Visitor Name */}
             <Text style={styles.sectionLabel}>{t("visitorFullName")}</Text>
             <TextInput
+              testID="guard-walkin-visitor-name-input"
               style={styles.textInput}
               placeholder={t("visitorNamePlaceholder")}
               placeholderTextColor="#64748b"
@@ -877,6 +886,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
               <View style={{ flex: 1, marginRight: 8 }}>
                 <Text style={styles.sectionLabel}>{t("phoneNumber")}</Text>
                 <TextInput
+                  testID="guard-walkin-visitor-phone-input"
                   style={styles.textInput}
                   placeholder={t("phonePlaceholder")}
                   placeholderTextColor="#64748b"
@@ -896,6 +906,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                     { code: "SERVICE", key: "catService" },
                   ].map((cat) => (
                     <TouchableOpacity
+                      testID={`guard-walkin-category-${cat.code.toLowerCase()}`}
                       key={cat.code}
                       style={[styles.catChip, visitorCategory === cat.code && styles.catChipActive]}
                       onPress={() => setVisitorCategory(cat.code)}
@@ -913,6 +924,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
               <View style={{ marginTop: 10 }}>
                 <Text style={styles.sectionLabel}>{t("deliveryCompany")}</Text>
                 <TextInput
+                  testID="guard-walkin-delivery-company-input"
                   style={styles.textInput}
                   placeholder={t("deliveryPlaceholder")}
                   placeholderTextColor="#64748b"
@@ -925,6 +937,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
             {/* Vehicle Number */}
             <Text style={styles.sectionLabel}>{t("vehicleNumber")}</Text>
             <TextInput
+              testID="guard-walkin-vehicle-input"
               style={[styles.textInput, { textTransform: "uppercase" }]}
               placeholder={t("vehiclePlaceholder")}
               placeholderTextColor="#64748b"
@@ -935,6 +948,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
 
             {/* Submit */}
             <TouchableOpacity
+              testID="guard-walkin-submit-btn"
               style={styles.submitButton}
               onPress={handleWalkinSubmit}
               disabled={loading}
@@ -957,6 +971,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
           <View style={styles.passcodeContainer}>
             {/* Hero Interactive Scanner Card */}
             <TouchableOpacity
+              testID="guard-passcode-launch-scanner-btn"
               style={styles.heroScannerCard}
               onPress={handleOpenScanner}
               activeOpacity={0.85}
@@ -993,6 +1008,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
               <Text style={styles.manualPinLabel}>{t("enterVisitorPin") || "Enter Visitor PIN"}</Text>
               <View style={{ width: "100%", position: "relative", justifyContent: "center" }}>
                 <TextInput
+                  testID="guard-passcode-pin-input"
                   style={[styles.passcodeInput, { paddingRight: 44 }]}
                   placeholder="• • • • • •"
                   placeholderTextColor="#475569"
@@ -1003,6 +1019,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                   onChangeText={setPasscodeInput}
                 />
                 <TouchableOpacity
+                  testID="guard-passcode-toggle-visibility-btn"
                   onPress={() => setShowPasscodeText((prev) => !prev)}
                   style={{ position: "absolute", right: 12, padding: 6 }}
                   accessibilityLabel={showPasscodeText ? "Hide passcode" : "Show passcode"}
@@ -1012,6 +1029,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
               </View>
 
               <TouchableOpacity
+                testID="guard-passcode-verify-btn"
                 style={styles.verifyButton}
                 onPress={() => handlePasscodeVerify()}
                 disabled={loading}
@@ -1133,6 +1151,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
             {/* 4-Digit Staff Code Entry + Barcode/QR Scan */}
             <View style={{ flexDirection: "row", gap: 8, marginBottom: 12, alignItems: "center" }}>
               <TextInput
+                testID="guard-staff-code-input"
                 style={[styles.textInput, { flex: 1, marginBottom: 0, textAlign: "center", fontWeight: "800", letterSpacing: 4 }]}
                 placeholder="4-Digit Staff Code"
                 placeholderTextColor="#94a3b8"
@@ -1142,6 +1161,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                 onChangeText={setStaffCodeInput}
               />
               <TouchableOpacity
+                testID="guard-staff-verify-code-btn"
                 onPress={() => handleStaffCodeVerify(staffCodeInput)}
                 disabled={staffLoading}
                 style={{
@@ -1156,6 +1176,8 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                 <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "800" }}>Verify</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                testID="guard-staff-scan-qr-btn"
+                accessibilityLabel="Scan staff QR code"
                 onPress={handleOpenScanner}
                 style={{
                   backgroundColor: "#EEF2FF",
@@ -1173,6 +1195,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
             </View>
 
             <TextInput
+              testID="guard-staff-search-input"
               style={[styles.textInput, { marginBottom: 12 }]}
               placeholder={t("searchStaffPlaceholder")}
               placeholderTextColor="#94a3b8"
@@ -1257,7 +1280,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                 ? `${t("selectFlatForStaff")} ${pendingCheckinStaff.full_name || pendingCheckinStaff.name}`
                 : t("selectFlatModalTitle")}
             </Text>
-            <TouchableOpacity onPress={() => { setPendingCheckinStaff(null); setIsFlatModalOpen(false); }}>
+            <TouchableOpacity testID="guard-flat-modal-close-btn" accessibilityLabel="Close flat picker" onPress={() => { setPendingCheckinStaff(null); setIsFlatModalOpen(false); }}>
               <Ionicons name="close-circle" size={26} color="#94a3b8" />
             </TouchableOpacity>
           </View>
@@ -1265,6 +1288,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
           <View style={styles.searchBoxWrapper}>
             <Ionicons name="search" size={18} color="#94a3b8" style={{ marginRight: 8 }} />
             <TextInput
+              testID="guard-flat-modal-search-input"
               style={styles.searchTextInput}
               placeholder={t("searchFlatPlaceholder")}
               placeholderTextColor="#94a3b8"
@@ -1321,6 +1345,8 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
         <SafeAreaView style={styles.scannerModalContainer}>
           <View style={styles.scannerHeader}>
             <TouchableOpacity
+              testID="guard-scanner-modal-close-btn"
+              accessibilityLabel="Close scanner"
               onPress={() => setIsScannerModalOpen(false)}
               style={styles.scannerCloseButton}
             >

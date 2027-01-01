@@ -113,6 +113,7 @@ export default function VehicleParkingSection({
             const active = vehicleType === type;
             return (
               <TouchableOpacity
+                testID={`vehicle-type-${type.toLowerCase()}`}
                 key={type}
                 style={[styles.typeBtn, active && styles.typeBtnActive]}
                 onPress={() => setVehicleType(type)}
@@ -125,6 +126,7 @@ export default function VehicleParkingSection({
           })}
         </View>
         <TextInput
+          testID="vehicle-make-model-input"
           style={styles.input}
           placeholder="Make & Model (e.g. Hyundai Creta)"
           placeholderTextColor={COLORS.inkPlaceholder}
@@ -132,6 +134,7 @@ export default function VehicleParkingSection({
           onChangeText={setMakeModel}
         />
         <TextInput
+          testID="vehicle-plate-input"
           style={styles.input}
           placeholder="License Plate (e.g. GJ01AB1234)"
           placeholderTextColor={COLORS.inkPlaceholder}
@@ -140,6 +143,7 @@ export default function VehicleParkingSection({
           onChangeText={setPlateNumber}
         />
         <TextInput
+          testID="vehicle-preferred-bay-input"
           style={styles.input}
           placeholder="Preferred Bay / Slot Request (optional, e.g. B2-P14)"
           placeholderTextColor={COLORS.inkPlaceholder}
@@ -152,7 +156,7 @@ export default function VehicleParkingSection({
           maxCount={1}
           label="RC Book / Smart Card Photo"
         />
-        <TouchableOpacity style={styles.primaryBtn} onPress={handleAddVehicle}>
+        <TouchableOpacity testID="vehicle-submit-btn" style={styles.primaryBtn} onPress={handleAddVehicle}>
           <Text style={styles.primaryBtnText}>Submit Vehicle & Request RFID</Text>
         </TouchableOpacity>
       </View>
@@ -161,6 +165,7 @@ export default function VehicleParkingSection({
       <Text style={[styles.sectionTitle, { marginTop: 14 }]}>Visitor Parking Pass</Text>
       <View style={[styles.card, SHADOWS.card]}>
         <TextInput
+          testID="visitor-parking-guest-name-input"
           style={styles.input}
           placeholder="Incoming Guest Name"
           placeholderTextColor={COLORS.inkPlaceholder}
@@ -192,6 +197,7 @@ export default function VehicleParkingSection({
           })}
         </View>
         <TouchableOpacity
+          testID="visitor-parking-reserve-btn"
           style={styles.secondaryBtn}
           onPress={handleReserveGuestParking}
         >

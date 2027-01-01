@@ -1,4 +1,5 @@
-import { test, expect, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "../../../fixtures/baseFixtures";
 import {
   authenticateSuperAdminViaApi,
   authenticateSocietyAdminViaApi,
@@ -43,7 +44,18 @@ async function assertNoHorizontalOverflow(page: Page, tolerancePx = 6) {
 }
 
 test.describe("Web Society Admin — Full Module, Workflow & Negative Coverage", () => {
-  test("Dashboard loads all sections, handles API failure gracefully, and links to MOBILE_APP_APPROVAL", async ({
+  test.describe("Dashboard API failure handling", () => {
+    test.use({
+      errorListenerOptions: {
+        allowedServerErrorUrlPatterns: [/\/api\/admin\/dashboard\/metrics/],
+        allowedConsoleErrorPatterns: [
+          /500 \(Internal Server Error\)/i,
+          /Failed to load resource/i,
+        ],
+      },
+    });
+
+    test("Dashboard loads all sections, handles API failure gracefully, and links to MOBILE_APP_APPROVAL", async ({
     page,
     request,
   }) => {
@@ -79,6 +91,7 @@ test.describe("Web Society Admin — Full Module, Workflow & Negative Coverage",
       timeout: 10_000,
     });
     expect(monitors.pageErrors).toEqual([]);
+    });
   });
 
   test("Wings & Flats Matrix: All Wings, Occupied filter, Tabs & Modal Backdrops", async ({
@@ -549,7 +562,7 @@ test.describe("Backend Security & Validation Regression Checks", () => {
     );
 
     if (currentSoc && firstFlatId) {
-      await request.put(`${apiBaseUrl}/api/central/clients/${societyId}/entitlements`, {
+      const disablePhotoRes = await request.put(`${apiBaseUrl}/api/central/clients/${societyId}/entitlements`, {
         headers: superHeaders,
         data: {
           max_gates_allowed: currentSoc.max_gates_allowed,
@@ -560,8 +573,10 @@ test.describe("Backend Security & Validation Regression Checks", () => {
           enable_leave_at_gate: false,
           enable_notice_board: true,
           license_status: currentSoc.license_status,
+          subscription_expiry_date: "2027-12-31",
         },
       });
+      expect(disablePhotoRes.ok()).toBeTruthy();
       try {
         const blockedPhotoWalkin = await request.post(`${apiBaseUrl}/api/guard/walkin-entry`, {
           headers: guardHeaders,
@@ -639,11 +654,11 @@ test.describe("Full UI Click-Through Coverage (CRM, Billing/AP/Reports, Amenitie
       await expect(page.locator("body")).not.toContainText("Application Error");
     }
 
-    // 3. B2B Invoices: open Generate Renewal Invoice modal
-    await page.goto(`${WEB_BASE_URL}/CRM/invoices`, { waitUntil: "networkidle" });
-    const genInvoiceBtn = page.getByTestId("generate-b2b-invoice-btn");
-    await expect(genInvoiceBtn).toBeVisible({ timeout: 10_000 });
-    await genInvoiceBtn.click();
+    // 3. Society Clients: open Onboard New Society Client modal
+    await page.goto(`${WEB_BASE_URL}/CRM/clients`, { waitUntil: "networkidle" });
+    const onboardClientBtn = page.getByRole("button", { name: /Onboard New Society Client/i });
+    await expect(onboardClientBtn).toBeVisible({ timeout: 10_000 });
+    await onboardClientBtn.click();
     await expect(page.locator("body")).not.toContainText("Application Error");
 
     expect(monitors.pageErrors).toEqual([]);
@@ -923,7 +938,7 @@ test.describe("Full UI Click-Through Coverage (CRM, Billing/AP/Reports, Amenitie
     await page.goto(`${WEB_BASE_URL}/Society/Admin/residents`, {
       waitUntil: "domcontentloaded",
     });
-    const transferBtn = page.getByRole("button", { name: /Transfer Ownership/i }).first();
+    const transferBtn = page.getByRole("button", { name: /^Transfer$/i }).first();
     await expect(transferBtn).toBeVisible({ timeout: 10_000 });
     await transferBtn.click();
 

@@ -261,6 +261,7 @@ export default function FamilyMembersSection({
         </View>
         {canManageMembers ? (
           <TouchableOpacity
+            testID="family-add-member-btn"
             style={styles.addMemberButton}
             onPress={openAddMemberModal}
             activeOpacity={0.85}
@@ -274,6 +275,7 @@ export default function FamilyMembersSection({
       {/* Account Password Shortcut */}
       {onOpenChangePassword ? (
         <TouchableOpacity
+          testID="family-account-password-btn"
           style={[styles.passwordCard, SHADOWS.card]}
           onPress={onOpenChangePassword}
           activeOpacity={0.8}
@@ -408,6 +410,7 @@ export default function FamilyMembersSection({
                       <View style={styles.alertSwitchRow}>
                         <Text style={styles.alertSwitchLabel}>Security Alerts</Text>
                         <Switch
+                          testID={`family-member-alert-switch-${memberItem.user_id}`}
                           value={Boolean(memberItem.receive_security_alerts)}
                           onValueChange={(nextValue) =>
                             handleQuickToggleAlerts(memberItem, nextValue)
@@ -424,6 +427,7 @@ export default function FamilyMembersSection({
 
                     <View style={styles.iconActionsRow}>
                       <TouchableOpacity
+                        testID={`family-member-edit-btn-${memberItem.user_id}`}
                         style={styles.iconActionBtn}
                         onPress={() => openEditMemberModal(memberItem)}
                       >
@@ -433,6 +437,8 @@ export default function FamilyMembersSection({
 
                       {!isPrimary ? (
                         <TouchableOpacity
+                          testID={`family-member-remove-btn-${memberItem.user_id}`}
+                          accessibilityLabel={`Remove ${memberItem.full_name}`}
                           style={[styles.iconActionBtn, styles.deleteActionBtn]}
                           onPress={() => handleRemoveMember(memberItem)}
                         >
@@ -469,6 +475,7 @@ export default function FamilyMembersSection({
             <ScrollView showsVerticalScrollIndicator={false}>
               <Text style={styles.fieldLabel}>Full Name *</Text>
               <TextInput
+                testID="family-modal-fullname-input"
                 style={styles.textInput}
                 placeholder="e.g. Aarav Patel"
                 placeholderTextColor={COLORS.inkPlaceholder}
@@ -478,6 +485,7 @@ export default function FamilyMembersSection({
 
               <Text style={styles.fieldLabel}>Email Address (for OTP Login &amp; Reset)</Text>
               <TextInput
+                testID="family-modal-email-input"
                 style={styles.textInput}
                 placeholder="e.g. name@example.com"
                 placeholderTextColor={COLORS.inkPlaceholder}
@@ -523,6 +531,7 @@ export default function FamilyMembersSection({
                       </Text>
                     </View>
                     <Switch
+                      testID="family-modal-has-mobile-switch"
                       value={hasMobileNumber}
                       onValueChange={(nextValue) => {
                         setHasMobileNumber(nextValue);
@@ -539,6 +548,7 @@ export default function FamilyMembersSection({
                     <>
                       <Text style={styles.fieldLabel}>Mobile Number *</Text>
                       <TextInput
+                        testID="family-modal-phone-input"
                         style={styles.textInput}
                         placeholder="10-digit mobile number"
                         placeholderTextColor={COLORS.inkPlaceholder}
@@ -595,6 +605,7 @@ export default function FamilyMembersSection({
               </View>
 
               <TouchableOpacity
+                testID="family-modal-save-btn"
                 style={styles.saveButton}
                 onPress={handleSaveMember}
                 disabled={isSubmitting}

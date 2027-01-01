@@ -31,7 +31,10 @@ const HIGHLIGHT_ICON_MAP = {
 
 export function SmartNivasHeroShowcase({ onOpenDemoModal }) {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFF] via-[#EDF4FF] to-[#D8E8FF] border-b border-border-subtle">
+    <section
+      data-testid="hero-section"
+      className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFF] via-[#EDF4FF] to-[#D8E8FF] border-b border-border-subtle"
+    >
       {/* Subtle Decorative Concentric Arcs */}
       <div className="pointer-events-none absolute -top-28 right-[-80px] w-[720px] h-[720px] rounded-full border border-blue-300/35" />
       <div className="pointer-events-none absolute -top-10 right-12 w-[540px] h-[540px] rounded-full border border-blue-300/30" />
@@ -40,7 +43,10 @@ export function SmartNivasHeroShowcase({ onOpenDemoModal }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
           {/* Left Column: Hero Copy, CTAs & Trust Strip */}
           <div className="lg:col-span-6 space-y-6">
-            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-ink-primary leading-[1.16]">
+            <h1
+              data-testid="hero-heading"
+              className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-ink-primary leading-[1.16]"
+            >
               Run Your Society Smarter.
               <br />
               <span className="text-primary">From Gate to Accounts.</span>
@@ -55,6 +61,7 @@ export function SmartNivasHeroShowcase({ onOpenDemoModal }) {
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <Link
                 to="/Society/Admin/login"
+                data-testid="hero-access-platform-btn"
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white font-semibold text-sm shadow-floating transition-all active:scale-[0.98]"
               >
                 <span>Access Platform</span>
@@ -63,6 +70,7 @@ export function SmartNivasHeroShowcase({ onOpenDemoModal }) {
 
               <button
                 type="button"
+                data-testid="hero-watch-demo-btn"
                 onClick={onOpenDemoModal}
                 className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-white/95 hover:bg-white border border-border-subtle text-ink-primary font-semibold text-sm shadow-card transition-all"
               >
@@ -81,6 +89,7 @@ export function SmartNivasHeroShowcase({ onOpenDemoModal }) {
                 return (
                   <div
                     key={highlightItem.highlightKey}
+                    data-testid={`hero-trust-highlight-${highlightItem.highlightKey}`}
                     className="flex items-center gap-2.5"
                   >
                     <div className="w-9 h-9 rounded-xl bg-white/95 border border-blue-100 text-primary flex items-center justify-center shadow-card flex-shrink-0">

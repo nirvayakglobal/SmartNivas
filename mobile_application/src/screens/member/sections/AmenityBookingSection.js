@@ -102,6 +102,7 @@ export default function AmenityBookingSection({
           const active = amenity.id === selectedAmenityId;
           return (
             <TouchableOpacity
+              testID={`amenity-card-${amenity.id}`}
               key={amenity.id}
               style={[
                 styles.amenityCard,
@@ -163,6 +164,7 @@ export default function AmenityBookingSection({
             const active = d.iso === selectedDateIso;
             return (
               <TouchableOpacity
+                testID={`amenity-date-pill-${d.iso}`}
                 key={d.iso}
                 style={[styles.datePill, active && styles.datePillActive]}
                 onPress={() => {
@@ -191,6 +193,7 @@ export default function AmenityBookingSection({
             const disabled = state === "BOOKED" || state === "MAINTENANCE";
             return (
               <TouchableOpacity
+                testID={`amenity-slot-${slot.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`}
                 key={slot}
                 disabled={disabled}
                 onPress={() => setSelectedSlot(slot)}
@@ -231,6 +234,7 @@ export default function AmenityBookingSection({
 
         {selectedSlot && (
           <TouchableOpacity
+            testID="amenity-review-booking-btn"
             style={styles.proceedBtn}
             onPress={() => setSummaryModalOpen(true)}
           >
@@ -327,6 +331,7 @@ export default function AmenityBookingSection({
             </View>
 
             <TouchableOpacity
+              testID="amenity-accept-terms-checkbox"
               style={styles.termsRow}
               onPress={() => setAcceptedTerms((v) => !v)}
             >
@@ -341,6 +346,7 @@ export default function AmenityBookingSection({
             </TouchableOpacity>
 
             <TouchableOpacity
+              testID="amenity-confirm-pay-btn"
               style={styles.proceedBtn}
               onPress={handleConfirmBooking}
             >

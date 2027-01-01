@@ -136,6 +136,7 @@ export default function MediaAttachmentPicker({
         </Text>
         <View style={styles.triggerRow}>
           <TouchableOpacity
+            testID="media-picker-camera-btn"
             style={styles.triggerBtn}
             onPress={handleCamera}
             activeOpacity={0.75}
@@ -144,6 +145,7 @@ export default function MediaAttachmentPicker({
             <Text style={styles.triggerText}>Camera</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            testID="media-picker-library-btn"
             style={styles.triggerBtn}
             onPress={handleLibrary}
             activeOpacity={0.75}
@@ -166,6 +168,8 @@ export default function MediaAttachmentPicker({
               <View key={item.id} style={styles.thumbWrapper}>
                 <Image source={{ uri: item.uri }} style={styles.thumbImage} />
                 <TouchableOpacity
+                  testID={`media-picker-remove-${item.id}`}
+                  accessibilityLabel="Remove attachment"
                   style={styles.removeBtn}
                   onPress={() => handleRemove(item.id)}
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}

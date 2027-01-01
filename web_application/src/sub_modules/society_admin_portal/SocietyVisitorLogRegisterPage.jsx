@@ -298,6 +298,7 @@ export function SocietyVisitorLogRegisterPage() {
             <div className="relative w-full sm:w-56 shrink-0">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
+                data-testid="visitor-log-search-input"
                 type="text"
                 placeholder="Search visitor, flat, vehicle..."
                 value={searchFilterKeyword}
@@ -314,6 +315,7 @@ export function SocietyVisitorLogRegisterPage() {
                 { key: "CHECKED_OUT", label: `Checked Out (${checkedOutCount})` },
               ].map((statusPill) => (
                 <button
+                  data-testid={`visitor-log-status-pill-${statusPill.key.toLowerCase()}`}
                   key={statusPill.key}
                   type="button"
                   onClick={() => setSelectedStatusFilter(statusPill.key)}
@@ -330,6 +332,7 @@ export function SocietyVisitorLogRegisterPage() {
 
             {/* Category Dropdown */}
             <select
+              data-testid="visitor-log-category-select"
               value={selectedCategoryFilter}
               onChange={(event) => setSelectedCategoryFilter(event.target.value)}
               aria-label="Filter by visitor category"
@@ -348,6 +351,7 @@ export function SocietyVisitorLogRegisterPage() {
               {filteredLogsList.length} {filteredLogsList.length === 1 ? "Entry" : "Entries"}
             </span>
             <button
+              data-testid="visitor-log-refresh-btn"
               type="button"
               onClick={fetchVisitorLogs}
               disabled={isLoadingLogs}
@@ -498,6 +502,7 @@ export function SocietyVisitorLogRegisterPage() {
                       <td className="px-5 py-3.5 text-right">
                         {isOnCampus ? (
                           <button
+                            data-testid={`visitor-log-checkout-btn-${logItem.visit_log_id}`}
                             type="button"
                             disabled={isCheckingOut}
                             onClick={() => handleAdminCheckout(logItem)}

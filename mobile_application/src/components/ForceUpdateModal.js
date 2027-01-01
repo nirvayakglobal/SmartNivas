@@ -85,6 +85,7 @@ export default function ForceUpdateModal({
           </View>
 
           <TouchableOpacity
+            testID="force-update-now-btn"
             style={styles.primaryButton}
             onPress={handleOpenStore}
             activeOpacity={0.85}
@@ -94,6 +95,7 @@ export default function ForceUpdateModal({
           </TouchableOpacity>
 
           <TouchableOpacity
+            testID="force-update-check-again-btn"
             style={styles.secondaryButton}
             onPress={onRetryCheck}
             disabled={isChecking}
@@ -108,6 +110,7 @@ export default function ForceUpdateModal({
 
           {!isMandatory && onDismissOptional ? (
             <TouchableOpacity
+              testID="force-update-later-btn"
               style={styles.dismissButton}
               onPress={onDismissOptional}
               activeOpacity={0.7}

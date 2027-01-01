@@ -1304,6 +1304,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
   const renderActionButtons = () => (
     <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
       <button
+        data-testid="residents-setup-wings-btn"
         type="button"
         onClick={() => {
           setBulkTopologyErrorMessage("");
@@ -1322,6 +1323,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       </button>
 
       <button
+        data-testid="residents-add-flat-btn"
         type="button"
         onClick={handleOpenAddSingleFlatModal}
         disabled={!hasTopologySetup || isAtFlatQuotaLimit}
@@ -1339,6 +1341,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       </button>
 
       <button
+        data-testid="residents-transfer-btn"
         type="button"
         onClick={() => handleOpenTransferModal(null)}
         disabled={!hasTopologySetup}
@@ -1350,6 +1353,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       </button>
 
       <button
+        data-testid="residents-import-csv-btn"
         type="button"
         onClick={() => {
           setImportFeedbackMessage("");
@@ -1365,6 +1369,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       </button>
 
       <button
+        data-testid="residents-export-csv-btn"
         type="button"
         onClick={handleExportCsv}
         disabled={!hasTopologySetup || societyResidentsList.length === 0}
@@ -1376,6 +1381,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       </button>
 
       <button
+        data-testid="residents-add-resident-btn"
         type="button"
         onClick={() => setIsAddResidentModalOpen(true)}
         disabled={!hasTopologySetup}
@@ -1437,7 +1443,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
       {/* Global Alerts / Feedback */}
       {importFeedbackMessage && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
+        <div
+          data-testid="residents-feedback-alert"
+          className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs"
+        >
           <div className="flex items-center gap-2">
             <CheckCircle className="w-4 h-4 shrink-0 text-emerald-600" />
             <span>{importFeedbackMessage}</span>
@@ -1452,7 +1461,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
       )}
 
       {importErrorMessage && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
+        <div
+          data-testid="residents-error-alert"
+          className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs"
+        >
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
             <span>{importErrorMessage}</span>
@@ -1469,6 +1481,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
+          data-testid="kpi-total-wings"
           type="button"
           onClick={() => {
             handleSelectTab("WINGS_AND_FLATS");
@@ -1495,6 +1508,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
         </button>
 
         <button
+          data-testid="kpi-total-apartments"
           type="button"
           onClick={() => {
             handleSelectTab("WINGS_AND_FLATS");
@@ -1533,6 +1547,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
         </button>
 
         <button
+          data-testid="kpi-occupied-units"
           type="button"
           onClick={() => {
             handleSelectTab("WINGS_AND_FLATS");
@@ -1558,6 +1573,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
         </button>
 
         <button
+          data-testid="kpi-vacant-units"
           type="button"
           onClick={() => {
             handleSelectTab("WINGS_AND_FLATS");
@@ -1586,6 +1602,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* Pill Tabs Bar */}
       <div className="flex items-center gap-2 overflow-x-auto py-0.5">
         <button
+          data-testid="residents-tab-wings-and-flats"
           type="button"
           onClick={() => handleSelectTab("WINGS_AND_FLATS")}
           className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
@@ -1599,6 +1616,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
         </button>
 
         <button
+          data-testid="residents-tab-members"
           type="button"
           onClick={() => hasTopologySetup && handleSelectTab("MEMBERS_PER_FLAT")}
           disabled={!hasTopologySetup}
@@ -1614,6 +1632,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
         </button>
 
         <button
+          data-testid="residents-tab-approvals"
           type="button"
           onClick={() => hasTopologySetup && handleSelectTab("MOBILE_APP_APPROVAL")}
           disabled={!hasTopologySetup}
@@ -1651,6 +1670,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
               <div className="relative w-36 xl:w-40 shrink-0">
                 <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-2.5" />
                 <input
+                  data-testid="topology-search-input"
                   type="text"
                   placeholder="Search apartment..."
                   value={topologySearchKeyword}
@@ -1661,6 +1681,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
               {/* Status Filter */}
               <select
+                data-testid="topology-status-filter"
                 value={occupancyStatusFilter}
                 onChange={(e) => setOccupancyStatusFilter(e.target.value)}
                 className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
@@ -1673,6 +1694,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
               </select>
 
               <button
+                data-testid="topology-refresh-btn"
                 type="button"
                 onClick={fetchSocietyTopology}
                 title="Refresh directory"
@@ -1736,6 +1758,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   <div className="space-y-1.5">
                     {/* All Wings Option */}
                     <button
+                      data-testid="wing-filter-ALL"
                       type="button"
                       onClick={() => {
                         setSelectedWingFilter("ALL");
@@ -1788,6 +1811,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                       return (
                         <button
                           key={wingItem.wing_id}
+                          data-testid={`wing-filter-${wingItem.wing_name}`}
                           type="button"
                           onClick={() => {
                             setSelectedWingFilter(wingItem.wing_name);
@@ -1894,6 +1918,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                       {/* Vertical Floor Tabs */}
                       <div className="w-full md:w-36 shrink-0 border-b md:border-b-0 md:border-r border-[#E2E8F0] bg-[#F8FAFC]/50 p-3 flex md:flex-col gap-1.5 overflow-x-auto">
                         <button
+                          data-testid="floor-filter-ALL"
                           type="button"
                           onClick={() => setSelectedMatrixFloor("ALL")}
                           className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
@@ -1911,6 +1936,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                           return (
                             <button
                               key={floorGroup.floorNumber}
+                              data-testid={`floor-filter-${floorGroup.floorNumber}`}
                               type="button"
                               onClick={() => setSelectedMatrixFloor(floorGroup.floorNumber)}
                               className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer shrink-0 ${
@@ -1969,6 +1995,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                               return (
                                 <button
                                   key={flatItem.flat_id}
+                                  data-testid={`flat-card-${flatItem.flat_id}`}
                                   type="button"
                                   onClick={() => setSelectedFlatForDetails(flatItem)}
                                   className="p-3.5 rounded-xl bg-white border border-[#E2E8F0] hover:border-blue-500 hover:ring-2 hover:ring-blue-100 hover:shadow-sm transition-all text-left group cursor-pointer space-y-2"
@@ -2034,6 +2061,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
               <div className="relative w-44 sm:w-52 shrink-0">
                 <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-2.5" />
                 <input
+                  data-testid="residents-search-input"
                   type="text"
                   placeholder="Search name, phone, flat..."
                   value={searchFilterKeyword}
@@ -2044,6 +2072,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
               {/* Wing Filter Dropdown */}
               <select
+                data-testid="residents-wing-filter"
                 value={selectedWingDirectoryFilter}
                 onChange={(e) => setSelectedWingDirectoryFilter(e.target.value)}
                 className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
@@ -2058,6 +2087,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
               {/* Resident Type Dropdown */}
               <select
+                data-testid="residents-type-filter"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
                 className="px-2.5 py-1.5 text-xs font-semibold text-[#334155] bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-blue-600 cursor-pointer shrink-0"
@@ -2215,6 +2245,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                                   {/* View Attached Verification Documents */}
                                   {memberRecord.documents && memberRecord.documents.length > 0 && (
                                     <button
+                                      data-testid={`resident-docs-${memberRecord.user_id}`}
                                       type="button"
                                       onClick={() => setViewingDocumentsResident(memberRecord)}
                                       title={`View ${memberRecord.documents.length} verified documents`}
@@ -2227,6 +2258,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
                                   {isPending ? (
                                     <button
+                                      data-testid={`quick-approve-resident-${memberRecord.user_id}`}
                                       type="button"
                                       disabled={processingApprovalUserId === memberRecord.user_id}
                                       onClick={() => handleQuickApproval(memberRecord.user_id, "APPROVED")}
@@ -2236,6 +2268,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                                     </button>
                                   ) : (
                                     <button
+                                      data-testid={`edit-resident-${memberRecord.user_id}`}
                                       type="button"
                                       onClick={() => handleOpenEditModal(memberRecord)}
                                       title="Edit resident"
@@ -2245,6 +2278,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                                     </button>
                                   )}
                                   <button
+                                    data-testid={`delete-resident-${memberRecord.user_id}`}
                                     type="button"
                                     onClick={() => handleDeleteResident(memberRecord)}
                                     disabled={isDeletingUserId === memberRecord.user_id}
@@ -2349,6 +2383,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
             {/* Sub-tabs: Pending Verifications vs Approved Members Document Archive */}
             <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
               <button
+                data-testid="approvals-subtab-pending"
                 type="button"
                 onClick={() => setApprovalSubTab("PENDING")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
@@ -2362,6 +2397,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
               </button>
 
               <button
+                data-testid="approvals-subtab-history"
                 type="button"
                 onClick={() => setApprovalSubTab("APPROVED_HISTORY")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
@@ -2482,6 +2518,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                       {/* Approve / Reject Actions */}
                       <div className="flex items-center gap-2.5 self-end sm:self-center shrink-0">
                         <button
+                          data-testid={`reject-resident-${pendingMember.user_id}`}
                           type="button"
                           disabled={processingApprovalUserId === pendingMember.user_id}
                           onClick={() => handleQuickApproval(pendingMember.user_id, "REJECTED")}
@@ -2492,6 +2529,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                         </button>
 
                         <button
+                          data-testid={`approve-resident-${pendingMember.user_id}`}
                           type="button"
                           disabled={processingApprovalUserId === pendingMember.user_id}
                           onClick={() => handleQuickApproval(pendingMember.user_id, "APPROVED")}
@@ -2603,6 +2641,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     {/* Quick Audit Action */}
                     <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                       <button
+                        data-testid={`view-all-docs-${approvedMember.user_id}`}
                         type="button"
                         onClick={() => setViewingDocumentsResident(approvedMember)}
                         className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5"
@@ -2625,6 +2664,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* ===================================================================== */}
       {selectedFlatForDetails && (
         <div
+          data-testid="flat-details-modal"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           onClick={() => setSelectedFlatForDetails(null)}
         >
@@ -2918,6 +2958,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
             <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
               <div className="flex flex-wrap items-center gap-2">
                 <button
+                  data-testid="flat-details-edit-btn"
                   type="button"
                   onClick={() => handleOpenEditSingleFlatModal(selectedFlatForDetails)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-xl text-xs shadow-2xs transition-all cursor-pointer"
@@ -2928,6 +2969,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
                 {(!selectedFlatForDetails.members || selectedFlatForDetails.members.length === 0) && (
                   <button
+                    data-testid="flat-details-delete-btn"
                     type="button"
                     disabled={isDeletingFlatId === selectedFlatForDetails.flat_id}
                     onClick={() => handleDeleteFlat(selectedFlatForDetails)}
@@ -2943,6 +2985,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                 )}
 
                 <button
+                  data-testid="flat-details-history-btn"
                   type="button"
                   onClick={() => {
                     fetchFlatOwnershipHistory(selectedFlatForDetails.flat_id);
@@ -2955,6 +2998,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                 </button>
 
                 <button
+                  data-testid="flat-details-transfer-btn"
                   type="button"
                   onClick={() => handleOpenTransferModal(selectedFlatForDetails)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-semibold rounded-xl text-xs shadow-2xs transition-all cursor-pointer"
@@ -2965,6 +3009,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
               </div>
 
               <button
+                data-testid="flat-details-close-btn"
                 type="button"
                 onClick={() => setSelectedFlatForDetails(null)}
                 className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-xl text-xs shadow-2xs transition-all cursor-pointer"
@@ -3023,6 +3068,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                 </code>
               </div>
               <button
+                data-testid="csv-import-load-sample-btn"
                 type="button"
                 onClick={() => setCsvFileContent(sampleCsvTemplate)}
                 className="flex items-center space-x-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 text-[#334155] rounded-md text-xs font-semibold border border-[#CBD5E1] transition-colors shadow-2xs shrink-0 cursor-pointer"
@@ -3048,6 +3094,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     </p>
                   </div>
                   <input
+                    data-testid="csv-import-file-input"
                     type="file"
                     accept=".csv"
                     onChange={handleFileUpload}
@@ -3061,6 +3108,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Raw CSV Content Preview / Direct Paste
                 </label>
                 <textarea
+                  data-testid="csv-import-raw-textarea"
                   rows="4"
                   value={csvFileContent}
                   onChange={(event) => setCsvFileContent(event.target.value)}
@@ -3086,6 +3134,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Cancel
                   </button>
                   <button
+                    data-testid="csv-import-submit-btn"
                     type="submit"
                     disabled={isImportingCsv || !csvFileContent}
                     className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-[#F1F5F9] disabled:text-[#94A3B8] text-white font-semibold px-5 py-2 rounded-lg text-xs transition-all shadow-sm active:scale-[0.98] cursor-pointer"
@@ -3148,6 +3197,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Full Name *
                 </label>
                 <input
+                  data-testid="add-resident-name-input"
                   type="text"
                   required
                   placeholder="e.g. Nirav Patel"
@@ -3162,6 +3212,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Phone Number *
                 </label>
                 <input
+                  data-testid="add-resident-phone-input"
                   type="tel"
                   required
                   placeholder="e.g. 9825000000"
@@ -3177,6 +3228,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Wing *
                   </label>
                   <input
+                    data-testid="add-resident-wing-input"
                     type="text"
                     required
                     placeholder="A"
@@ -3193,6 +3245,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Flat Number *
                   </label>
                   <input
+                    data-testid="add-resident-flat-input"
                     type="text"
                     required
                     placeholder="101"
@@ -3211,6 +3264,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Resident Type
                   </label>
                   <select
+                    data-testid="add-resident-type-select"
                     value={newResidentType}
                     onChange={(event) => {
                       setNewResidentType(event.target.value);
@@ -3230,6 +3284,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Initial App Approval
                   </label>
                   <select
+                    data-testid="add-resident-approval-select"
                     value={newApprovalStatus}
                     onChange={(event) => setNewApprovalStatus(event.target.value)}
                     className="w-full bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200/90 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
@@ -3374,6 +3429,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Cancel
                 </button>
                 <button
+                  data-testid="add-resident-submit-btn"
                   type="submit"
                   disabled={isSavingNewResident}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-xl text-xs shadow-sm hover:shadow transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
@@ -3397,7 +3453,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* MODAL: Edit Resident Details Modal                                   */}
       {/* ===================================================================== */}
       {editingResidentObject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div
+          data-testid="edit-resident-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+        >
           <div className="bg-white border border-[#CBD5E1] rounded-xl w-full max-w-lg p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <h3 className="text-lg font-bold text-[#0F172A] font-heading flex items-center gap-2">
@@ -3413,7 +3472,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
             </div>
 
             {editModalErrorMessage && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
+              <div
+                data-testid="edit-resident-error"
+                className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold"
+              >
                 {editModalErrorMessage}
               </div>
             )}
@@ -3424,6 +3486,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Full Name *
                 </label>
                 <input
+                  data-testid="edit-resident-name-input"
                   type="text"
                   required
                   value={editFullName}
@@ -3437,6 +3500,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Phone Number *
                 </label>
                 <input
+                  data-testid="edit-resident-phone-input"
                   type="tel"
                   required
                   value={editPhoneNumber}
@@ -3451,6 +3515,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Wing *
                   </label>
                   <input
+                    data-testid="edit-resident-wing-input"
                     type="text"
                     required
                     value={editWingName}
@@ -3466,6 +3531,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Flat Number *
                   </label>
                   <input
+                    data-testid="edit-resident-flat-input"
                     type="text"
                     required
                     value={editFlatNumber}
@@ -3483,6 +3549,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Resident Type
                   </label>
                   <select
+                    data-testid="edit-resident-type-select"
                     value={editResidentType}
                     onChange={(event) => setEditResidentType(event.target.value)}
                     className="w-full bg-white border border-[#CBD5E1] rounded-md px-3 py-2 text-sm text-[#0F172A] focus:outline-none focus:border-blue-600"
@@ -3499,6 +3566,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Mobile App Access Status
                   </label>
                   <select
+                    data-testid="edit-resident-approval-select"
                     value={editApprovalStatus}
                     onChange={(event) =>
                       setEditApprovalStatus(event.target.value)
@@ -3514,6 +3582,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
               <div className="flex items-center justify-end space-x-3 pt-3 border-t border-[#E2E8F0]">
                 <button
+                  data-testid="edit-resident-cancel-btn"
                   type="button"
                   onClick={() => setEditingResidentObject(null)}
                   className="px-4 py-2 text-sm font-semibold text-[#64748B] hover:text-[#0F172A] cursor-pointer"
@@ -3521,6 +3590,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Cancel
                 </button>
                 <button
+                  data-testid="edit-resident-submit-btn"
                   type="submit"
                   disabled={isUpdatingResident}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-md text-sm disabled:opacity-50 cursor-pointer"
@@ -3537,7 +3607,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* MODAL: View Resident Documents Modal (From Directory / Approvals)     */}
       {/* ===================================================================== */}
       {viewingDocumentsResident && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div
+          data-testid="view-docs-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
           <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-xl p-6 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div>
@@ -3659,6 +3732,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   </button>
                 )}
                 <button
+                  data-testid="view-docs-close-btn"
                   type="button"
                   onClick={() => setViewingDocumentsResident(null)}
                   className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-lg text-xs shadow-2xs transition-all cursor-pointer"
@@ -3675,7 +3749,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* MODAL: Document Preview Modal (Inspect document full screen)          */}
       {/* ===================================================================== */}
       {previewingDocument && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div
+          data-testid="doc-preview-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
           <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div className="flex items-center gap-2.5">
@@ -3770,6 +3847,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                 Audit record maintained in compliance with society bylaws.
               </span>
               <button
+                data-testid="doc-preview-close-btn"
                 type="button"
                 onClick={() => setPreviewingDocument(null)}
                 className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-lg text-xs shadow-2xs transition-all cursor-pointer"

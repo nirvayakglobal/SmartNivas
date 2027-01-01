@@ -1054,6 +1054,8 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         <View style={styles.headerBrandRow}>
           {activeTab !== "home" ? (
             <TouchableOpacity
+              testID="member-header-back-btn"
+              accessibilityLabel="Back to Home"
               onPress={() => setActiveTab("home")}
               style={styles.headerBackBtn}
             >
@@ -1087,7 +1089,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             </View>
           ) : null}
         </View>
-        <TouchableOpacity onPress={onLogout} style={styles.logoutBtn}>
+        <TouchableOpacity testID="member-logout-btn" accessibilityLabel="Logout" onPress={onLogout} style={styles.logoutBtn}>
           <Ionicons name="log-out-outline" size={20} color={COLORS.inkMuted} />
         </TouchableOpacity>
       </View>
@@ -1126,6 +1128,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
               </View>
               <View style={styles.actionButtonsRow}>
                 <TouchableOpacity
+                  testID={`member-pending-allow-btn-${v.visit_log_id}`}
                   style={styles.allowButton}
                   onPress={() => handleDecision(v.visit_log_id, "APPROVED")}
                 >
@@ -1133,6 +1136,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                   <Text style={styles.actionButtonText}>Allow</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  testID={`member-pending-at-gate-btn-${v.visit_log_id}`}
                   style={styles.gateButton}
                   onPress={() => handleDecision(v.visit_log_id, "LEAVE_AT_GATE")}
                 >
@@ -1140,6 +1144,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                   <Text style={styles.actionButtonText}>At Gate</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  testID={`member-pending-deny-btn-${v.visit_log_id}`}
                   style={styles.denyButton}
                   onPress={() => handleDecision(v.visit_log_id, "DENIED")}
                 >
@@ -1286,6 +1291,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                   <Text style={styles.passcodeExpiry}>Valid for next 12 hours · Show at Gate</Text>
                 </View>
                 <TouchableOpacity
+                  testID="member-preapprove-whatsapp-btn"
                   style={styles.whatsappShareButton}
                   onPress={handleShareOnWhatsApp}
                   disabled={sharingPass}
@@ -1309,13 +1315,14 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
             <Text style={styles.inputLabel}>Expected Visitor Name</Text>
             <TextInput
+              testID="member-preapprove-guest-name-input"
               style={styles.formInput}
               placeholder="e.g. Anand Sharma"
               placeholderTextColor="#94a3b8"
               value={guestName}
               onChangeText={setGuestName}
             />
-            <TouchableOpacity style={styles.generateButton} onPress={handleCreatePreApproval}>
+            <TouchableOpacity testID="member-preapprove-generate-btn" style={styles.generateButton} onPress={handleCreatePreApproval}>
               <Ionicons name="qr-code-outline" size={18} color="#ffffff" style={{ marginRight: 6 }} />
               <Text style={styles.generateButtonText}>Generate Passcode & QR Pass</Text>
             </TouchableOpacity>
@@ -1399,6 +1406,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
               <View style={styles.noticesCard}>
                 <Text style={styles.formTitle}>Publish Society Notice</Text>
                 <TextInput
+                  testID="committee-notice-title-input"
                   style={styles.committeeInput}
                   placeholder="Notice title..."
                   placeholderTextColor="#94a3b8"
@@ -1406,6 +1414,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                   onChangeText={setNewNoticeTitle}
                 />
                 <TextInput
+                  testID="committee-notice-body-input"
                   style={[styles.committeeInput, { minHeight: 70, textAlignVertical: "top" }]}
                   placeholder="Write circular details..."
                   placeholderTextColor="#94a3b8"
@@ -1414,6 +1423,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                   onChangeText={setNewNoticeBody}
                 />
                 <TouchableOpacity
+                  testID="committee-notice-publish-btn"
                   style={styles.committeePrimaryBtn}
                   onPress={handlePublishCommitteeNotice}
                   disabled={publishingNotice}
@@ -1435,12 +1445,13 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
           { paddingBottom: Math.max(safeAreaInsets.bottom, 8) },
         ]}
       >
-        <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab("home")}>
+        <TouchableOpacity testID="member-bottom-nav-home" style={styles.navItem} onPress={() => setActiveTab("home")}>
           <Ionicons name="home" size={19} color={activeTab === "home" ? COLORS.primary : "#94a3b8"} />
           <Text style={[styles.navText, activeTab === "home" && styles.navTextActive]}>Home</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="member-bottom-nav-bills"
           style={styles.navItem}
           onPress={() => {
             setActiveTab("bills");
@@ -1452,6 +1463,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="member-bottom-nav-helpdesk"
           style={styles.navItem}
           onPress={() => {
             setActiveTab("helpdesk");
@@ -1463,6 +1475,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="member-bottom-nav-staff"
           style={styles.navItem}
           onPress={() => {
             setActiveTab("staff");
@@ -1474,6 +1487,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="member-bottom-nav-notices"
           style={styles.navItem}
           onPress={() => setActiveTab("community")}
         >
@@ -1483,6 +1497,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
         {hasCommitteeMobileAccess && (
           <TouchableOpacity
+            testID="member-bottom-nav-committee"
             style={styles.navItem}
             onPress={() => {
               setActiveTab("committee");
@@ -1550,6 +1565,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
               <>
                 <Text style={styles.inputLabel}>Current Password</Text>
                 <TextInput
+                  testID="member-current-password-input"
                   style={styles.formInput}
                   placeholder="Current password"
                   placeholderTextColor="#94a3b8"
@@ -1562,6 +1578,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
             <Text style={styles.inputLabel}>New Password</Text>
             <TextInput
+              testID="member-new-password-input"
               style={styles.formInput}
               placeholder="Minimum 6 characters"
               placeholderTextColor="#94a3b8"
@@ -1572,6 +1589,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
             <Text style={styles.inputLabel}>Confirm Password</Text>
             <TextInput
+              testID="member-confirm-password-input"
               style={styles.formInput}
               placeholder="Re-enter new password"
               placeholderTextColor="#94a3b8"
@@ -1598,6 +1616,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                testID="member-password-save-btn"
                 style={{
                   flex: 1,
                   paddingVertical: 12,

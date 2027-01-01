@@ -170,6 +170,7 @@ export default function HelpdeskComplaintsSection({
         {/* Category Dropdown */}
         <Text style={styles.fieldLabel}>Category</Text>
         <TouchableOpacity
+          testID="helpdesk-category-dropdown-btn"
           style={styles.dropdownTrigger}
           onPress={() => setCategoryDropdownOpen(true)}
           activeOpacity={0.8}
@@ -188,6 +189,7 @@ export default function HelpdeskComplaintsSection({
         {/* Issue Title */}
         <Text style={styles.fieldLabel}>Issue Title</Text>
         <TextInput
+          testID="helpdesk-issue-title-input"
           style={styles.input}
           placeholder="Issue Title (e.g. Basement light not working)"
           placeholderTextColor={COLORS.inkPlaceholder}
@@ -200,6 +202,7 @@ export default function HelpdeskComplaintsSection({
         <Text style={styles.fieldLabel}>Description</Text>
         <View style={{ marginBottom: 10 }}>
           <TextInput
+            testID="helpdesk-issue-description-input"
             style={[styles.input, styles.textArea]}
             placeholder="Describe the issue in detail..."
             placeholderTextColor={COLORS.inkPlaceholder}
@@ -213,6 +216,7 @@ export default function HelpdeskComplaintsSection({
         {/* Priority Dropdown */}
         <Text style={styles.fieldLabel}>Priority</Text>
         <TouchableOpacity
+          testID="helpdesk-priority-dropdown-btn"
           style={styles.dropdownTrigger}
           onPress={() => setPriorityDropdownOpen(true)}
           activeOpacity={0.8}
@@ -234,7 +238,7 @@ export default function HelpdeskComplaintsSection({
           label="Issue Photos"
         />
 
-        <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit}>
+        <TouchableOpacity testID="helpdesk-submit-ticket-btn" style={styles.submitBtn} onPress={handleSubmit}>
           <Ionicons name="send-outline" size={16} color="#FFFFFF" />
           <Text style={styles.submitBtnText}>Submit Ticket</Text>
         </TouchableOpacity>
@@ -361,6 +365,7 @@ export default function HelpdeskComplaintsSection({
                     }
                   />
                   <TouchableOpacity
+                    testID={`helpdesk-close-ticket-btn-${tid}`}
                     style={styles.closeTicketBtn}
                     onPress={() =>
                       onCloseResolvedTicket?.(tid, draft.rating, draft.text)

@@ -56,6 +56,7 @@ export function SmartNivasDemoVideoSection({ isOpen, onClose }) {
   return (
     <div
       id="demo-video"
+      data-testid="demo-video-modal"
       role="dialog"
       aria-modal="true"
       aria-label="Smart Nivas Product Demo Video"
@@ -63,6 +64,7 @@ export function SmartNivasDemoVideoSection({ isOpen, onClose }) {
       className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
     >
       <div
+        data-testid="demo-video-dialog"
         onClick={(clickEvent) => clickEvent.stopPropagation()}
         className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-white border border-border-subtle shadow-modal overflow-hidden"
       >
@@ -77,6 +79,7 @@ export function SmartNivasDemoVideoSection({ isOpen, onClose }) {
           </div>
           <button
             type="button"
+            data-testid="demo-video-close-btn"
             onClick={onClose}
             aria-label="Close demo video"
             className="p-2 rounded-lg border border-border-subtle text-ink-secondary hover:bg-surface-muted hover:text-ink-primary transition-colors"
@@ -88,6 +91,7 @@ export function SmartNivasDemoVideoSection({ isOpen, onClose }) {
         <div className="bg-black flex-1 min-h-0 flex items-center justify-center">
           <video
             ref={videoElementReference}
+            data-testid="demo-video-player"
             src="/smartnivas-demo.mp4"
             controls
             autoPlay
@@ -109,6 +113,7 @@ export function SmartNivasDemoVideoSection({ isOpen, onClose }) {
                 <button
                   key={chapterItem.label}
                   type="button"
+                  data-testid={`demo-video-chapter-${chapterIndex}`}
                   onClick={() =>
                     handleJumpToChapter(
                       chapterIndex,
@@ -130,6 +135,7 @@ export function SmartNivasDemoVideoSection({ isOpen, onClose }) {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              data-testid="demo-video-play-pause-btn"
               onClick={handleTogglePlayPause}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold"
             >
@@ -145,6 +151,7 @@ export function SmartNivasDemoVideoSection({ isOpen, onClose }) {
             </button>
             <button
               type="button"
+              data-testid="demo-video-restart-btn"
               onClick={handleRestartVideo}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-border-subtle text-ink-secondary hover:text-ink-primary text-xs font-semibold"
             >

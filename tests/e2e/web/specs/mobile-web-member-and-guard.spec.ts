@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../../fixtures/baseFixtures";
 import {
   authenticateGuardViaApi,
   authenticateMemberViaOtpApi,
@@ -428,6 +428,10 @@ test.describe("Mobile Expo Web — Complete Member & Guard Suite (All Modules & 
       userRecord: multiFlatUser,
     });
 
+    await expect(page.getByText("ACTIVE UNIT").first()).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.getByText("ACTIVE UNIT").first().click();
     await expect(page.getByText("B-909").first()).toBeVisible({
       timeout: 10_000,
     });

@@ -493,13 +493,17 @@ export function GateAndSecurityGuardSetupPage() {
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                   Guard Portal Society Code
                 </div>
-                <div className="text-base font-bold font-mono text-[#0F172A] tracking-wide">
+                <div
+                  data-testid="society-code-value"
+                  className="text-base font-bold font-mono text-[#0F172A] tracking-wide"
+                >
                   {gatesAndGuardsData.society_unique_code || "—"}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-1.5 pl-2 border-l border-[#E2E8F0]">
               <button
+                data-testid="copy-society-code-btn"
                 type="button"
                 onClick={handleCopySocietyCode}
                 disabled={!gatesAndGuardsData.society_unique_code}
@@ -510,6 +514,7 @@ export function GateAndSecurityGuardSetupPage() {
                 <span>{copiedSocietyCode ? "Copied" : "Copy"}</span>
               </button>
               <button
+                data-testid="regenerate-society-code-btn"
                 type="button"
                 onClick={handleRegenerateSocietyCode}
                 disabled={isRegeneratingCode}
@@ -533,7 +538,10 @@ export function GateAndSecurityGuardSetupPage() {
             </div>
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[#64748B]">Checkpoint Gates</div>
-              <div className="text-2xl font-extrabold text-[#0F172A] font-heading leading-tight">
+              <div
+                data-testid="kpi-gates-count"
+                className="text-2xl font-extrabold text-[#0F172A] font-heading leading-tight"
+              >
                 {gatesAndGuardsData.gates.length}
               </div>
               <div className="text-xs text-[#64748B] truncate">Configured Entry Points</div>
@@ -542,6 +550,7 @@ export function GateAndSecurityGuardSetupPage() {
         </div>
 
         <button
+          data-testid="kpi-total-guards-card"
           type="button"
           onClick={() => handleJumpToRoster("ALL")}
           className="bg-white border border-[#E2E8F0] hover:border-indigo-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -564,6 +573,7 @@ export function GateAndSecurityGuardSetupPage() {
         </button>
 
         <button
+          data-testid="kpi-active-guards-card"
           type="button"
           onClick={() => handleJumpToRoster("ACTIVE")}
           className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -586,6 +596,7 @@ export function GateAndSecurityGuardSetupPage() {
         </button>
 
         <button
+          data-testid="kpi-previous-guards-card"
           type="button"
           onClick={() => handleJumpToRoster("PREVIOUS")}
           className="bg-white border border-[#E2E8F0] hover:border-amber-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -623,14 +634,20 @@ export function GateAndSecurityGuardSetupPage() {
             </div>
 
             {gateFeedbackMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div
+                data-testid="gate-feedback-banner"
+                className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold flex items-center gap-2"
+              >
                 <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-600" />
                 <span>{gateFeedbackMessage}</span>
               </div>
             )}
 
             {gateErrorMessage && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div
+                data-testid="gate-error-banner"
+                className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2"
+              >
                 <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
                 <span>{gateErrorMessage}</span>
               </div>
@@ -646,6 +663,7 @@ export function GateAndSecurityGuardSetupPage() {
                 gatesAndGuardsData.gates.map((gateItem) => (
                   <div
                     key={gateItem.gate_id}
+                    data-testid={`gate-item-${gateItem.gate_id}`}
                     className="flex items-center justify-between p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-blue-200 transition-colors"
                   >
                     <div className="flex items-center space-x-3">
@@ -675,6 +693,7 @@ export function GateAndSecurityGuardSetupPage() {
             </label>
             <div className="flex items-center gap-2">
               <input
+                data-testid="add-gate-name-input"
                 type="text"
                 required
                 placeholder="e.g. Main North Gate / Gate 1"
@@ -683,6 +702,7 @@ export function GateAndSecurityGuardSetupPage() {
                 className="flex-1 bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2 text-xs text-[#0F172A] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
               <button
+                data-testid="add-gate-submit-btn"
                 type="submit"
                 disabled={isSubmittingGate}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-xs transition-all shadow-sm active:scale-[0.98] cursor-pointer whitespace-nowrap"
@@ -712,14 +732,20 @@ export function GateAndSecurityGuardSetupPage() {
             </div>
 
             {guardFeedbackMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div
+                data-testid="guard-feedback-banner"
+                className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold flex items-center gap-2"
+              >
                 <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-600" />
                 <span>{guardFeedbackMessage}</span>
               </div>
             )}
 
             {guardErrorMessage && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div
+                data-testid="guard-error-banner"
+                className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2"
+              >
                 <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
                 <span>{guardErrorMessage}</span>
               </div>
@@ -737,6 +763,7 @@ export function GateAndSecurityGuardSetupPage() {
                   Full Name
                 </label>
                 <input
+                  data-testid="create-guard-name-input"
                   type="text"
                   required
                   placeholder="Guard Full Name"
@@ -750,6 +777,7 @@ export function GateAndSecurityGuardSetupPage() {
                   Mobile Number
                 </label>
                 <input
+                  data-testid="create-guard-phone-input"
                   type="tel"
                   required
                   placeholder="Phone (9825444444)"
@@ -766,6 +794,7 @@ export function GateAndSecurityGuardSetupPage() {
                     4-Digit Passcode
                   </label>
                   <button
+                    data-testid="create-guard-generate-pin-btn"
                     type="button"
                     onClick={() => {
                       const generatedPasscode = String(
@@ -781,6 +810,7 @@ export function GateAndSecurityGuardSetupPage() {
                 </div>
                 <div className="relative">
                   <input
+                    data-testid="create-guard-pin-input"
                     type={showGuardPin ? "text" : "password"}
                     required
                     maxLength={4}
@@ -793,6 +823,7 @@ export function GateAndSecurityGuardSetupPage() {
                     className="w-full bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl pl-3 pr-8 py-2 text-xs text-[#0F172A] font-mono tracking-widest focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                   />
                   <button
+                    data-testid="create-guard-pin-toggle-btn"
                     type="button"
                     onClick={() => setShowGuardPin(!showGuardPin)}
                     className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
@@ -808,6 +839,7 @@ export function GateAndSecurityGuardSetupPage() {
               </div>
             </div>
             <button
+              data-testid="create-guard-submit-btn"
               type="submit"
               disabled={isSubmittingGuard}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-xs transition-all shadow-sm active:scale-[0.98] cursor-pointer"
@@ -850,6 +882,7 @@ export function GateAndSecurityGuardSetupPage() {
             <div className="relative w-full sm:w-64">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
+                data-testid="guard-roster-search-input"
                 type="text"
                 placeholder="Search by guard name or phone..."
                 value={guardSearchQuery}
@@ -860,6 +893,7 @@ export function GateAndSecurityGuardSetupPage() {
 
             <div className="flex items-center gap-1 shrink-0">
               <button
+                data-testid="guard-filter-all-btn"
                 type="button"
                 onClick={() => setGuardFilterStatus("ALL")}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
@@ -871,6 +905,7 @@ export function GateAndSecurityGuardSetupPage() {
                 All ({gatesAndGuardsData.guards.length})
               </button>
               <button
+                data-testid="guard-filter-active-btn"
                 type="button"
                 onClick={() => setGuardFilterStatus("ACTIVE")}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
@@ -882,6 +917,7 @@ export function GateAndSecurityGuardSetupPage() {
                 Active ({activeGuardsCount})
               </button>
               <button
+                data-testid="guard-filter-inactive-btn"
                 type="button"
                 onClick={() => setGuardFilterStatus("PREVIOUS")}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors flex items-center gap-1 cursor-pointer ${
@@ -930,6 +966,7 @@ export function GateAndSecurityGuardSetupPage() {
                   return (
                     <tr
                       key={guardItem.user_id}
+                      data-testid={`guard-row-${guardItem.user_id}`}
                       className={`transition-colors ${
                         isActive ? "hover:bg-slate-50/80" : "bg-amber-50/20 hover:bg-amber-50/40"
                       }`}
@@ -984,6 +1021,7 @@ export function GateAndSecurityGuardSetupPage() {
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-end gap-2">
                           <button
+                            data-testid={`edit-guard-btn-${guardItem.user_id}`}
                             type="button"
                             onClick={() => handleStartEditGuard(guardItem)}
                             title="Edit Guard Details or Reset PIN"
@@ -994,6 +1032,7 @@ export function GateAndSecurityGuardSetupPage() {
                           </button>
 
                           <button
+                            data-testid={`toggle-guard-status-btn-${guardItem.user_id}`}
                             type="button"
                             disabled={isToggling}
                             onClick={() => handleToggleGuardStatus(guardItem)}
@@ -1048,6 +1087,7 @@ export function GateAndSecurityGuardSetupPage() {
             </div>
           </div>
           <button
+            data-testid="geofence-refresh-status-btn"
             type="button"
             onClick={fetchGeofenceDashboard}
             disabled={isLoadingGeofence}
@@ -1062,13 +1102,19 @@ export function GateAndSecurityGuardSetupPage() {
           {/* Left: Geofence Configuration Form */}
           <form onSubmit={handleSaveGeofenceConfig} className="lg:col-span-5 space-y-4">
             {geofenceFeedbackMessage && (
-              <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
+              <div
+                data-testid="geofence-feedback-banner"
+                className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2"
+              >
                 <CheckCircle className="w-4 h-4 shrink-0" />
                 <span>{geofenceFeedbackMessage}</span>
               </div>
             )}
             {geofenceErrorMessage && (
-              <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+              <div
+                data-testid="geofence-error-banner"
+                className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2"
+              >
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{geofenceErrorMessage}</span>
               </div>
@@ -1084,6 +1130,7 @@ export function GateAndSecurityGuardSetupPage() {
                 </div>
               </div>
               <input
+                data-testid="geofence-tracking-checkbox"
                 type="checkbox"
                 checked={geofenceTrackingEnabled}
                 onChange={(changeEvent) =>
@@ -1099,6 +1146,7 @@ export function GateAndSecurityGuardSetupPage() {
                   Center Latitude
                 </label>
                 <input
+                  data-testid="geofence-latitude-input"
                   type="text"
                   placeholder="e.g. 23.022505"
                   value={geofenceLatitudeInput}
@@ -1113,6 +1161,7 @@ export function GateAndSecurityGuardSetupPage() {
                   Center Longitude
                 </label>
                 <input
+                  data-testid="geofence-longitude-input"
                   type="text"
                   placeholder="e.g. 72.571362"
                   value={geofenceLongitudeInput}
@@ -1129,6 +1178,7 @@ export function GateAndSecurityGuardSetupPage() {
                 Allowed Radius (meters, 20 – 5000)
               </label>
               <input
+                data-testid="geofence-radius-input"
                 type="number"
                 min={20}
                 max={5000}
@@ -1142,6 +1192,7 @@ export function GateAndSecurityGuardSetupPage() {
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
+                data-testid="geofence-use-gps-btn"
                 type="button"
                 onClick={handleUseCurrentGpsForGeofence}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#334155] hover:bg-slate-50 transition-colors"
@@ -1151,6 +1202,7 @@ export function GateAndSecurityGuardSetupPage() {
               </button>
               {geofenceLatitudeInput && geofenceLongitudeInput && (
                 <a
+                  data-testid="geofence-preview-map-link"
                   href={`https://www.google.com/maps?q=${encodeURIComponent(
                     `${geofenceLatitudeInput},${geofenceLongitudeInput}`
                   )}`}
@@ -1163,6 +1215,7 @@ export function GateAndSecurityGuardSetupPage() {
                 </a>
               )}
               <button
+                data-testid="geofence-save-btn"
                 type="submit"
                 disabled={isSavingGeofence}
                 className="ml-auto px-4 py-2 rounded-lg text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors disabled:opacity-60"
@@ -1199,7 +1252,11 @@ export function GateAndSecurityGuardSetupPage() {
                         const isOutside = guardStatusItem.geofence_status === "OUTSIDE";
                         const isInside = guardStatusItem.geofence_status === "INSIDE";
                         return (
-                          <tr key={guardStatusItem.guard_user_id} className="hover:bg-slate-50/70">
+                          <tr
+                            key={guardStatusItem.guard_user_id}
+                            data-testid={`geofence-guard-row-${guardStatusItem.guard_user_id}`}
+                            className="hover:bg-slate-50/70"
+                          >
                             <td className="py-2.5 px-3">
                               <div className="font-semibold text-[#0F172A]">
                                 {guardStatusItem.guard_full_name}
@@ -1315,7 +1372,10 @@ export function GateAndSecurityGuardSetupPage() {
 
       {/* Edit Guard Modal */}
       {editingGuard && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          data-testid="edit-guard-modal"
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-lg border border-[#CBD5E1] shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
               <div className="flex items-center gap-2">
@@ -1325,6 +1385,7 @@ export function GateAndSecurityGuardSetupPage() {
                 </h4>
               </div>
               <button
+                data-testid="edit-guard-close-btn"
                 type="button"
                 onClick={() => setEditingGuard(null)}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded"
@@ -1335,7 +1396,10 @@ export function GateAndSecurityGuardSetupPage() {
 
             <form onSubmit={handleUpdateGuardSubmit} className="p-5 space-y-4">
               {guardErrorMessage && (
-                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                <div
+                  data-testid="edit-guard-error-banner"
+                  className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium"
+                >
                   {guardErrorMessage}
                 </div>
               )}
@@ -1344,6 +1408,7 @@ export function GateAndSecurityGuardSetupPage() {
                   Guard Full Name <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  data-testid="edit-guard-name-input"
                   type="text"
                   required
                   value={editFullName}
@@ -1357,6 +1422,7 @@ export function GateAndSecurityGuardSetupPage() {
                   Mobile Phone Number <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  data-testid="edit-guard-phone-input"
                   type="tel"
                   required
                   value={editPhoneNumber}
@@ -1376,6 +1442,7 @@ export function GateAndSecurityGuardSetupPage() {
                 </label>
                 <div className="relative">
                   <input
+                    data-testid="edit-guard-pin-input"
                     type={showEditPin ? "text" : "password"}
                     maxLength={4}
                     pattern="[0-9]{4}"
@@ -1386,6 +1453,7 @@ export function GateAndSecurityGuardSetupPage() {
                   />
                   <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
                   <button
+                    data-testid="edit-guard-pin-toggle-btn"
                     type="button"
                     onClick={() => setShowEditPin(!showEditPin)}
                     className="absolute right-2 top-2 text-slate-400 hover:text-slate-600 focus:outline-none"
@@ -1402,6 +1470,7 @@ export function GateAndSecurityGuardSetupPage() {
 
               <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
                 <button
+                  data-testid="edit-guard-cancel-btn"
                   type="button"
                   onClick={() => setEditingGuard(null)}
                   className="px-3.5 py-1.5 rounded text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
@@ -1409,6 +1478,7 @@ export function GateAndSecurityGuardSetupPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="edit-guard-save-btn"
                   type="submit"
                   disabled={isUpdatingGuard}
                   className="px-4 py-1.5 rounded text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-sm active:scale-[0.98] disabled:opacity-60"

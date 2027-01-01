@@ -32,7 +32,7 @@ export default function ToastBanner({ toast, onDismiss }) {
       <Text style={styles.message} numberOfLines={2}>
         {toast.message}
       </Text>
-      <TouchableOpacity onPress={onDismiss} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+      <TouchableOpacity testID="toast-dismiss-btn" accessibilityLabel="Dismiss notification" onPress={onDismiss} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
         <Ionicons name="close" size={16} color="#CBD5E1" />
       </TouchableOpacity>
     </View>

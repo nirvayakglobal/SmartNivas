@@ -211,6 +211,7 @@ export default function DailyStaffHelpersSection({
       <View style={styles.headerActionRow}>
         <Text style={styles.sectionTitle}>Daily Staff & Helpers</Text>
         <TouchableOpacity
+          testID="member-staff-register-open-btn"
           style={styles.registerBtn}
           onPress={() => setRegisterModalOpen(true)}
         >
@@ -227,6 +228,7 @@ export default function DailyStaffHelpersSection({
         <View style={styles.searchInputRow}>
           <Ionicons name="search-outline" size={16} color={COLORS.inkMuted} />
           <TextInput
+            testID="member-staff-search-input"
             style={styles.searchInputInline}
             placeholder="e.g. A-101, Sunita, or 98250..."
             placeholderTextColor={COLORS.inkPlaceholder}
@@ -493,6 +495,7 @@ export default function DailyStaffHelpersSection({
             <ScrollView style={{ maxHeight: 460 }}>
               <Text style={styles.fieldLabel}>Full Name *</Text>
               <TextInput
+                testID="member-staff-reg-name-input"
                 style={styles.input}
                 placeholder="e.g. Sunita Devi"
                 placeholderTextColor={COLORS.inkPlaceholder}
@@ -502,6 +505,7 @@ export default function DailyStaffHelpersSection({
 
               <Text style={styles.fieldLabel}>Mobile Number *</Text>
               <TextInput
+                testID="member-staff-reg-phone-input"
                 style={styles.input}
                 placeholder="e.g. 9825012345"
                 placeholderTextColor={COLORS.inkPlaceholder}
@@ -545,6 +549,7 @@ export default function DailyStaffHelpersSection({
               />
 
               <TouchableOpacity
+                testID="member-staff-reg-submit-btn"
                 style={styles.primarySubmitBtn}
                 onPress={handleRegisterNew}
                 disabled={submitting}

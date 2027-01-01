@@ -426,6 +426,7 @@ export function HelpdeskAndComplaintManagementPage() {
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
+          data-testid="helpdesk-log-complaint-btn"
           type="button"
           onClick={() => {
             setActiveTab("KANBAN");
@@ -451,6 +452,7 @@ export function HelpdeskAndComplaintManagementPage() {
         </button>
 
         <button
+          data-testid="helpdesk-log-complaint-btn"
           type="button"
           onClick={() => {
             setActiveTab("KANBAN");
@@ -476,6 +478,7 @@ export function HelpdeskAndComplaintManagementPage() {
         </button>
 
         <button
+          data-testid="helpdesk-log-complaint-btn"
           type="button"
           onClick={() => {
             setActiveTab("KANBAN");
@@ -501,6 +504,7 @@ export function HelpdeskAndComplaintManagementPage() {
         </button>
 
         <button
+          data-testid="helpdesk-log-complaint-btn"
           type="button"
           onClick={() => {
             setActiveTab("KANBAN");
@@ -530,6 +534,7 @@ export function HelpdeskAndComplaintManagementPage() {
       <div className="bg-white rounded-2xl border border-[#E2E8F0] p-2 shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-2">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
           <button
+            data-testid="helpdesk-tab-kanban"
             type="button"
             onClick={() => setActiveTab("KANBAN")}
             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
@@ -552,6 +557,7 @@ export function HelpdeskAndComplaintManagementPage() {
           </button>
 
           <button
+            data-testid="helpdesk-tab-config"
             type="button"
             onClick={() => setActiveTab("CONFIG")}
             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
@@ -565,6 +571,7 @@ export function HelpdeskAndComplaintManagementPage() {
           </button>
 
           <button
+            data-testid="helpdesk-tab-reports"
             type="button"
             onClick={() => {
               setActiveTab("REPORTS");
@@ -582,6 +589,7 @@ export function HelpdeskAndComplaintManagementPage() {
         </div>
 
         <button
+          data-testid="helpdesk-log-complaint-btn"
           type="button"
           onClick={() => {
             if (categories.length > 0 && !newTicketForm.category_id) {
@@ -608,6 +616,7 @@ export function HelpdeskAndComplaintManagementPage() {
               <div className="relative w-full sm:w-56 shrink-0">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
                 <input
+                  data-testid="helpdesk-search-input"
                   type="text"
                   placeholder="Search ticket #, title, flat..."
                   value={searchQuery}
@@ -626,6 +635,7 @@ export function HelpdeskAndComplaintManagementPage() {
                   { id: "RESOLVED", label: `Resolved (${resolvedCount})` },
                 ].map((statusPill) => (
                   <button
+                    data-testid={`helpdesk-status-pill-${statusPill.id.toLowerCase()}`}
                     key={statusPill.id}
                     type="button"
                     onClick={() => setSelectedStatusFilter(statusPill.id)}
@@ -643,6 +653,7 @@ export function HelpdeskAndComplaintManagementPage() {
 
             <div className="flex items-center gap-2 shrink-0">
               <select
+                data-testid="helpdesk-category-filter-select"
                 value={selectedCategoryFilter}
                 onChange={(e) => setSelectedCategoryFilter(e.target.value)}
                 aria-label="Filter by category"
@@ -777,6 +788,7 @@ export function HelpdeskAndComplaintManagementPage() {
                       >
                         <select
                           value={ticket.status}
+                          data-testid={`helpdesk-ticket-status-select-${ticket.ticket_id}`}
                           onChange={(e) => handleStatusChange(ticket.ticket_id, e.target.value)}
                           aria-label={`Status for ${ticket.ticket_number}`}
                           className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer focus:outline-none ${getStatusSelectStyle(
@@ -792,6 +804,7 @@ export function HelpdeskAndComplaintManagementPage() {
 
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         <button
+                          data-testid={`helpdesk-view-ticket-btn-${ticket.ticket_id}`}
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -867,6 +880,7 @@ export function HelpdeskAndComplaintManagementPage() {
                     Wing *
                   </label>
                   <select
+                    data-testid="helpdesk-create-wing-select"
                     value={newTicketForm.wing_name}
                     onChange={(e) =>
                       setNewTicketForm({ ...newTicketForm, wing_name: e.target.value })
@@ -884,6 +898,7 @@ export function HelpdeskAndComplaintManagementPage() {
                     Flat Number *
                   </label>
                   <input
+                    data-testid="helpdesk-create-flat-input"
                     type="text"
                     required
                     placeholder="e.g. B-402"
@@ -905,6 +920,7 @@ export function HelpdeskAndComplaintManagementPage() {
                     Resident Name *
                   </label>
                   <input
+                    data-testid="helpdesk-create-resident-name-input"
                     type="text"
                     required
                     placeholder="e.g. Ramesh Shah"
@@ -924,6 +940,7 @@ export function HelpdeskAndComplaintManagementPage() {
                     Phone Number
                   </label>
                   <input
+                    data-testid="helpdesk-create-phone-input"
                     type="text"
                     placeholder="9825100000"
                     value={newTicketForm.resident_phone}
@@ -944,6 +961,7 @@ export function HelpdeskAndComplaintManagementPage() {
                     Category *
                   </label>
                   <select
+                    data-testid="helpdesk-create-category-select"
                     value={newTicketForm.category_id}
                     onChange={(e) =>
                       setNewTicketForm({
@@ -966,6 +984,7 @@ export function HelpdeskAndComplaintManagementPage() {
                     Priority
                   </label>
                   <select
+                    data-testid="helpdesk-create-priority-select"
                     value={newTicketForm.priority}
                     onChange={(e) =>
                       setNewTicketForm({ ...newTicketForm, priority: e.target.value })
@@ -985,6 +1004,7 @@ export function HelpdeskAndComplaintManagementPage() {
                   Issue Title *
                 </label>
                 <input
+                  data-testid="helpdesk-create-title-input"
                   type="text"
                   required
                   placeholder="e.g. Kitchen ceiling water seepage from upper unit"
@@ -1001,6 +1021,7 @@ export function HelpdeskAndComplaintManagementPage() {
                   Description & Context *
                 </label>
                 <textarea
+                  data-testid="helpdesk-create-description-textarea"
                   required
                   rows={3}
                   placeholder="Provide details about the issue location, frequency, or urgency..."
@@ -1017,6 +1038,7 @@ export function HelpdeskAndComplaintManagementPage() {
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
+                  data-testid="helpdesk-create-cancel-btn"
                   type="button"
                   onClick={() => setIsCreateTicketModalOpen(false)}
                   className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition"
@@ -1024,6 +1046,7 @@ export function HelpdeskAndComplaintManagementPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="helpdesk-create-submit-btn"
                   type="submit"
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm transition"
                 >

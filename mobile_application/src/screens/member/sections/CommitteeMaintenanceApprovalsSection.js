@@ -112,6 +112,7 @@ export default function CommitteeMaintenanceApprovalsSection({
         </View>
         {pendingList.length > 0 && (
           <TouchableOpacity
+            testID="committee-approvals-select-all-btn"
             style={styles.selectAllBtn}
             onPress={toggleSelectAll}
             disabled={processing}
@@ -134,6 +135,7 @@ export default function CommitteeMaintenanceApprovalsSection({
         <View style={styles.bulkActionsRow}>
           {selectedIds.length > 0 && (
             <TouchableOpacity
+              testID="committee-approvals-approve-selected-btn"
               style={[styles.bulkBtn, { backgroundColor: "#059669" }]}
               onPress={() => handleBulkApprove(false)}
               disabled={processing}
@@ -145,6 +147,7 @@ export default function CommitteeMaintenanceApprovalsSection({
             </TouchableOpacity>
           )}
           <TouchableOpacity
+            testID="committee-approvals-approve-all-btn"
             style={[styles.bulkBtn, { backgroundColor: COLORS.primary }]}
             onPress={() => handleBulkApprove(true)}
             disabled={processing}
@@ -205,6 +208,7 @@ export default function CommitteeMaintenanceApprovalsSection({
 
               <View style={styles.actionRow}>
                 <TouchableOpacity
+                  testID={`committee-approval-approve-${item.submission_id}`}
                   style={[styles.actionBtn, styles.approveBtn]}
                   onPress={() => handleApproveSingle(item.submission_id)}
                 >
@@ -212,6 +216,7 @@ export default function CommitteeMaintenanceApprovalsSection({
                   <Text style={styles.approveBtnText}>Approve &amp; Issue Receipt</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  testID={`committee-approval-reject-${item.submission_id}`}
                   style={[styles.actionBtn, styles.rejectBtn]}
                   onPress={() => setRejectTarget(item)}
                 >
@@ -263,6 +268,7 @@ export default function CommitteeMaintenanceApprovalsSection({
               Reject Proof ({rejectTarget?.wing_name}-{rejectTarget?.flat_number})
             </Text>
             <TextInput
+              testID="committee-approval-reject-reason-input"
               style={styles.reasonInput}
               placeholder="Reason (e.g., UTR not matched in bank statement)"
               placeholderTextColor="#94A3B8"
@@ -281,6 +287,7 @@ export default function CommitteeMaintenanceApprovalsSection({
                 <Text style={{ color: "#334155", fontWeight: "700", fontSize: 12 }}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                testID="committee-approval-reject-confirm-btn"
                 style={[styles.actionBtn, { backgroundColor: "#DC2626" }]}
                 onPress={handleConfirmReject}
               >

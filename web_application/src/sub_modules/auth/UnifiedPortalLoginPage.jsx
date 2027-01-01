@@ -135,11 +135,17 @@ export function UnifiedPortalLoginPage({
             />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 font-heading">
+            <h1
+              data-testid="login-portal-title"
+              className="text-xl font-bold tracking-tight text-slate-900 font-heading"
+            >
               {portalTitle}
             </h1>
             {portalSubtitle ? (
-              <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider mt-0.5">
+              <p
+                data-testid="login-portal-subtitle"
+                className="text-xs text-blue-600 font-semibold uppercase tracking-wider mt-0.5"
+              >
                 {portalSubtitle}
               </p>
             ) : null}
@@ -148,13 +154,16 @@ export function UnifiedPortalLoginPage({
 
         {/* Error Alert */}
         {errorMessage && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold">
+          <div
+            data-testid="login-error-banner"
+            className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold"
+          >
             {errorMessage}
           </div>
         )}
 
         {/* Form: Username / Phone + Password */}
-        <form onSubmit={handleLoginSubmit} className="space-y-4">
+        <form data-testid="login-form" onSubmit={handleLoginSubmit} className="space-y-4">
           {/* 2. Username / Phone Number */}
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -165,6 +174,7 @@ export function UnifiedPortalLoginPage({
                 <User className="w-4 h-4" />
               </div>
               <input
+                data-testid="login-identifier-input"
                 type="text"
                 required
                 value={identifier}
@@ -185,6 +195,7 @@ export function UnifiedPortalLoginPage({
                 <Lock className="w-4 h-4" />
               </div>
               <input
+                data-testid="login-password-input"
                 type={showPassword ? "text" : "password"}
                 required
                 value={password}
@@ -193,6 +204,7 @@ export function UnifiedPortalLoginPage({
                 className="block w-full pl-10 pr-11 py-2.5 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
               />
               <button
+                data-testid="login-password-toggle"
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition"
@@ -208,6 +220,7 @@ export function UnifiedPortalLoginPage({
 
           {/* Submit Button */}
           <button
+            data-testid="login-submit-btn"
             type="submit"
             disabled={isAuthenticating}
             className="w-full mt-2 inline-flex items-center justify-center space-x-2 py-3 px-4 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed shadow-md shadow-blue-600/25 transition-all duration-150 cursor-pointer"
@@ -234,6 +247,7 @@ export function UnifiedPortalLoginPage({
             <span>Powered by Nirvayak Global</span>
           </div>
           <a
+            data-testid="login-privacy-policy-link"
             href="/privacy-policy.html"
             target="_blank"
             rel="noopener noreferrer"

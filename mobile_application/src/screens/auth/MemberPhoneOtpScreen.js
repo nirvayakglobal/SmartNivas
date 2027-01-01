@@ -141,7 +141,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
             </Text>
 
             {errorMessage ? (
-              <View style={styles.errorBanner}>
+              <View testID="member-otp-error-banner" style={styles.errorBanner}>
                 <Ionicons name="alert-circle" size={18} color="#b91c1c" />
                 <Text style={styles.errorText}>{errorMessage}</Text>
               </View>
@@ -167,6 +167,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
                   style={styles.inputIcon}
                 />
                 <TextInput
+                  testID="member-reg-phone-input"
                   style={styles.textInput}
                   placeholder="10-digit mobile number"
                   placeholderTextColor={COLORS.inkPlaceholder}
@@ -177,6 +178,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
                 />
                 {otpSent ? (
                   <TouchableOpacity
+                    testID="member-reg-edit-phone-btn"
                     onPress={() => {
                       setOtpSent(false);
                       setOtpCode("");
@@ -200,6 +202,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
                   style={styles.inputIcon}
                 />
                 <TextInput
+                  testID="member-reg-email-input"
                   style={styles.textInput}
                   placeholder="you@example.com"
                   placeholderTextColor={COLORS.inkPlaceholder}
@@ -224,6 +227,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
                     style={styles.inputIcon}
                   />
                   <TextInput
+                    testID="member-reg-otp-input"
                     style={styles.textInput}
                     placeholder="Enter 6-digit OTP"
                     placeholderTextColor={COLORS.inkPlaceholder}
@@ -237,6 +241,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
             ) : null}
 
             <TouchableOpacity
+              testID="member-reg-otp-submit-btn"
               style={styles.primaryButton}
               onPress={otpSent ? handleVerifyOtp : handleSendOtp}
               disabled={isLoading}
@@ -256,6 +261,7 @@ export default function MemberPhoneOtpScreen({ navigation }) {
 
             {otpSent ? (
               <TouchableOpacity
+                testID="member-reg-resend-otp-btn"
                 style={styles.resendButton}
                 onPress={handleSendOtp}
                 disabled={isLoading}

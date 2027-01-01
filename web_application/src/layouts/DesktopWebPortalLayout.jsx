@@ -147,6 +147,7 @@ export function DesktopWebPortalLayout({
 
           {/* Desktop Collapse / Expand Toggle inside the Sidebar */}
           <button
+            data-testid="sidebar-collapse-toggle"
             type="button"
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
             title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
@@ -161,6 +162,7 @@ export function DesktopWebPortalLayout({
 
           {/* Close button for mobile drawer */}
           <button
+            data-testid="mobile-drawer-close-btn"
             type="button"
             onClick={() => setIsMobileMenuOpen(false)}
             className="md:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -181,6 +183,7 @@ export function DesktopWebPortalLayout({
               <Link
                 key={navigationItem.targetPath}
                 to={navigationItem.targetPath}
+                data-testid={`nav-link-${navigationItem.targetPath.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase()}`}
                 onMouseEnter={(hoverEvent) => {
                   const itemRect = hoverEvent.currentTarget.getBoundingClientRect();
                   setHoveredNavTooltip({
@@ -270,6 +273,7 @@ export function DesktopWebPortalLayout({
             )}
           </div>
           <button
+            data-testid="portal-signout-btn"
             onClick={handleUserLogout}
             title="Sign Out"
             className={`p-1.5 rounded-md text-[#64748B] hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 ${
@@ -318,6 +322,7 @@ export function DesktopWebPortalLayout({
         <header className="md:hidden h-12 border-b border-[#E2E8F0] bg-white px-3 flex items-center justify-between sticky top-0 z-20 shrink-0">
           <div className="flex items-center space-x-2 min-w-0">
             <button
+              data-testid="mobile-drawer-open-btn"
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
               title="Open Navigation"

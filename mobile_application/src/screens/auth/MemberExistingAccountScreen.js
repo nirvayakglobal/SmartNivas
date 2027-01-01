@@ -119,6 +119,7 @@ export default function MemberExistingAccountScreen({ navigation, route }) {
 
                 {isApproved ? (
                   <TouchableOpacity
+                    testID={`existing-account-proceed-btn-${membershipItem.society_id}`}
                     style={styles.proceedButton}
                     onPress={() =>
                       navigation.navigate("MobileLogin", {
@@ -150,6 +151,7 @@ export default function MemberExistingAccountScreen({ navigation, route }) {
           })}
 
           <TouchableOpacity
+            testID="existing-account-another-society-btn"
             style={styles.anotherSocietyButton}
             onPress={() =>
               navigation.navigate("MemberSocietySelection", {

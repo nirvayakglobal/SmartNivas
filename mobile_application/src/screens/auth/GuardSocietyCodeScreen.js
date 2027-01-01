@@ -102,7 +102,7 @@ export default function GuardSocietyCodeScreen({
             </View>
 
             {errorMessage ? (
-              <View style={styles.errorBanner}>
+              <View testID="guard-society-code-error" style={styles.errorBanner}>
                 <Ionicons name="alert-circle" size={18} color="#b91c1c" />
                 <Text style={styles.errorText}>{errorMessage}</Text>
               </View>
@@ -118,6 +118,8 @@ export default function GuardSocietyCodeScreen({
                   style={styles.inputIcon}
                 />
                 <TextInput
+                  testID="guard-society-code-input"
+                  accessibilityLabel="Society Code"
                   style={styles.textInput}
                   placeholder="e.g. SHILP-SERENITY"
                   placeholderTextColor={COLORS.inkPlaceholder}
@@ -130,6 +132,7 @@ export default function GuardSocietyCodeScreen({
             </View>
 
             <TouchableOpacity
+              testID="guard-verify-society-code-btn"
               style={styles.verifyButton}
               onPress={handleVerifySocietyCode}
               disabled={isVerifying}

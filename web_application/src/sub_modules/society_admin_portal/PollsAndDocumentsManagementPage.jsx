@@ -212,6 +212,7 @@ export function PollsAndDocumentsManagementPage() {
               <PlusCircle className="w-4 h-4 text-blue-600" /> Publish Society Poll
             </h3>
             <input
+              data-testid="poll-title-input"
               type="text"
               placeholder="Poll Question / Title"
               value={pollTitle}
@@ -220,6 +221,7 @@ export function PollsAndDocumentsManagementPage() {
               required
             />
             <textarea
+              data-testid="poll-description-textarea"
               placeholder="Context / Description"
               value={pollDesc}
               onChange={(e) => setPollDesc(e.target.value)}
@@ -227,6 +229,7 @@ export function PollsAndDocumentsManagementPage() {
               rows={2}
             />
             <select
+              data-testid="poll-type-select"
               value={pollType}
               onChange={(e) => setPollType(e.target.value)}
               className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
@@ -235,6 +238,7 @@ export function PollsAndDocumentsManagementPage() {
               <option value="MULTIPLE">Multiple Choice</option>
             </select>
             <textarea
+              data-testid="poll-options-textarea"
               placeholder="Options (one per line)"
               value={pollOptionsText}
               onChange={(e) => setPollOptionsText(e.target.value)}
@@ -242,7 +246,7 @@ export function PollsAndDocumentsManagementPage() {
               rows={3}
               required
             />
-            <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-md font-semibold">
+            <button data-testid="poll-publish-btn" type="submit" className="w-full bg-blue-600 text-white py-2 rounded-md font-semibold">
               Publish Poll
             </button>
           </form>
@@ -256,6 +260,7 @@ export function PollsAndDocumentsManagementPage() {
                     <p className="text-[#64748B] mt-0.5">{poll.description}</p>
                   </div>
                   <button
+                    data-testid={`poll-toggle-status-${poll.poll_id}`}
                     type="button"
                     onClick={() => handleTogglePoll(poll.poll_id, poll.poll_status === "OPEN" ? "CLOSED" : "OPEN")}
                     className="px-2.5 py-1 rounded border border-[#CBD5E1] font-semibold"
@@ -282,6 +287,7 @@ export function PollsAndDocumentsManagementPage() {
           <form onSubmit={handleUploadDocument} className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3 text-xs">
             <h3 className="font-bold text-sm text-[#0F172A]">Upload Society Document</h3>
             <input
+              data-testid="vault-doc-title-input"
               type="text"
               placeholder="Document Title (e.g. Society Bye-Laws)"
               value={docTitle}
@@ -290,6 +296,7 @@ export function PollsAndDocumentsManagementPage() {
               required
             />
             <select
+              data-testid="vault-doc-folder-select"
               value={docFolder}
               onChange={(e) => setDocFolder(e.target.value)}
               className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
@@ -300,6 +307,7 @@ export function PollsAndDocumentsManagementPage() {
               <option value="General">General</option>
             </select>
             <select
+              data-testid="vault-doc-scope-select"
               value={docScope}
               onChange={(e) => setDocScope(e.target.value)}
               className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
@@ -308,13 +316,14 @@ export function PollsAndDocumentsManagementPage() {
               <option value="OWNER_ONLY">Restricted to Owners Only</option>
             </select>
             <input
+              data-testid="vault-doc-file-input"
               type="file"
               accept=".pdf,.png,.jpg,.jpeg"
               onChange={(e) => setDocFile(e.target.files?.[0] || null)}
               className="w-full text-xs"
               required
             />
-            <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-md font-semibold">
+            <button data-testid="vault-doc-upload-btn" type="submit" className="w-full bg-blue-600 text-white py-2 rounded-md font-semibold">
               Upload to Vault
             </button>
           </form>
@@ -341,6 +350,7 @@ export function PollsAndDocumentsManagementPage() {
                     <td className="px-4 py-3 font-mono">{doc.access_scope}</td>
                     <td className="px-4 py-3 text-right">
                       <button
+                        data-testid={`vault-doc-delete-${doc.document_id}`}
                         type="button"
                         onClick={() => handleDeleteDocument(doc.document_id)}
                         className="text-rose-600 hover:text-rose-700"
@@ -361,6 +371,7 @@ export function PollsAndDocumentsManagementPage() {
           <form onSubmit={handleCreateContact} className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3 text-xs">
             <h3 className="font-bold text-sm text-[#0F172A]">Add Emergency Contact</h3>
             <input
+              data-testid="emergency-contact-title-input"
               type="text"
               placeholder="Title (e.g. Main Gate Security)"
               value={contactTitle}
@@ -369,6 +380,7 @@ export function PollsAndDocumentsManagementPage() {
               required
             />
             <input
+              data-testid="emergency-contact-subtitle-input"
               type="text"
               placeholder="Subtitle (e.g. 24x7 Intercom Desk)"
               value={contactSubtitle}
@@ -376,6 +388,7 @@ export function PollsAndDocumentsManagementPage() {
               className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
             />
             <input
+              data-testid="emergency-contact-phone-input"
               type="text"
               placeholder="Phone Number"
               value={contactPhone}
@@ -383,7 +396,7 @@ export function PollsAndDocumentsManagementPage() {
               className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
               required
             />
-            <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-md font-semibold">
+            <button data-testid="emergency-contact-add-btn" type="submit" className="w-full bg-blue-600 text-white py-2 rounded-md font-semibold">
               Add Contact
             </button>
           </form>
@@ -397,7 +410,7 @@ export function PollsAndDocumentsManagementPage() {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-mono font-semibold text-blue-600">{contact.phone_number}</span>
-                  <button type="button" onClick={() => handleDeleteContact(contact.contact_id)} className="text-rose-600">
+                  <button data-testid={`emergency-contact-delete-${contact.contact_id}`} type="button" onClick={() => handleDeleteContact(contact.contact_id)} className="text-rose-600">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>

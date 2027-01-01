@@ -104,6 +104,7 @@ export default function HomeDashboardSection({
       {/* 1. Compact Action-Ready Flat Switcher + SOS Strip (Web Admin Toolbar Style) */}
       <View style={styles.topControlRow}>
         <TouchableOpacity
+          testID="member-flat-switcher-btn"
           style={[styles.flatSwitcherBar, SHADOWS.card]}
           onPress={() => hasAssignedFlats && setFlatSheetOpen(true)}
           activeOpacity={hasAssignedFlats ? 0.8 : 1}
@@ -135,6 +136,7 @@ export default function HomeDashboardSection({
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="member-sos-btn"
           style={[styles.sosTriggerBtn, SHADOWS.card]}
           onPress={() => setEmergencyDrawerOpen(true)}
           activeOpacity={0.8}
@@ -167,6 +169,7 @@ export default function HomeDashboardSection({
           </View>
         </View>
         <TouchableOpacity
+          testID="member-due-pay-now-btn"
           style={styles.payNowBtn}
           onPress={onPayNow}
           activeOpacity={0.85}
@@ -228,6 +231,7 @@ export default function HomeDashboardSection({
         <View style={styles.quickGrid}>
           {QUICK_ACTIONS.map((item) => (
             <TouchableOpacity
+              testID={`member-quick-action-${item.key}`}
               key={item.key}
               style={styles.quickGridItem}
               onPress={() => onNavigate(item.key)}
@@ -298,6 +302,7 @@ export default function HomeDashboardSection({
               const bannerImageUri = resolveAdBannerUri(adItem.banner_image_url);
               return (
                 <TouchableOpacity
+                  testID={`society-ad-card-${adItem.ad_id}`}
                   key={String(adItem.ad_id)}
                   style={styles.adCard}
                   activeOpacity={0.85}
@@ -518,6 +523,7 @@ export default function HomeDashboardSection({
                   <Text style={styles.adFeedbackPrompt}>Was this ad useful to you?</Text>
                   <View style={styles.adFeedbackButtonsRow}>
                     <TouchableOpacity
+                      testID="ad-feedback-useful"
                       style={[
                         styles.adFeedbackBtn,
                         selectedAdDetail.my_feedback === "USEFUL" &&
@@ -553,6 +559,7 @@ export default function HomeDashboardSection({
                     </TouchableOpacity>
 
                     <TouchableOpacity
+                      testID="ad-feedback-not-useful"
                       style={[
                         styles.adFeedbackBtn,
                         selectedAdDetail.my_feedback === "NOT_USEFUL" &&
@@ -613,6 +620,7 @@ export default function HomeDashboardSection({
               const isSelected = activeFlat?.flat_id === flat.flat_id;
               return (
                 <TouchableOpacity
+                  testID={`flat-option-row-${flat.flat_id}`}
                   key={String(flat.flat_id)}
                   style={[styles.flatOptionRow, isSelected && styles.flatOptionActive]}
                   onPress={() => {

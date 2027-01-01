@@ -287,6 +287,18 @@ if "!ERRORLEVEL!"=="0" (
             )
 
             if not "!RESOLVED_APK_PATH!"=="" (
+                for /f "usebackq delims=" %%B in (`adb shell getprop ro.product.cpu.abi 2^>nul`) do set "EMU_ABI=%%B"
+                set "APK_ABI_OK=1"
+                if not "!EMU_ABI!"=="" (
+                    python -c "import sys, zipfile; z=zipfile.ZipFile(r'!RESOLVED_APK_PATH!'); abis={n.split('/')[1] for n in z.namelist() if n.startswith('lib/')}; sys.exit(0 if '!EMU_ABI!' in abis else 1)" >nul 2>&1
+                    if errorlevel 1 (
+                        echo   -^> [WARN] "!RESOLVED_APK_PATH!" does not support emulator ABI "!EMU_ABI!"; building from source instead...
+                        set "RESOLVED_APK_PATH="
+                        set "APK_ABI_OK=0"
+                    )
+                )
+            )
+            if not "!RESOLVED_APK_PATH!"=="" (
                 echo   -^> Using APK from scripts folder: "!RESOLVED_APK_PATH!"
                 call adb install -r "!RESOLVED_APK_PATH!"
                 if "!ERRORLEVEL!"=="0" (
@@ -302,15 +314,32 @@ if "!ERRORLEVEL!"=="0" (
                 if not exist "%ROOT_DIR%mobile_application\android\local.properties" if defined ANDROID_HOME (
                     powershell -NoProfile -Command "$p = '!ANDROID_HOME!'.Replace('\','\\'); Set-Content -Path '%ROOT_DIR%mobile_application\android\local.properties' -Value ('sdk.dir=' + $p) -Encoding ASCII"
                 )
-                pushd "%ROOT_DIR%mobile_application\android"
+                set "SHORT_DRIVE="
+                for %%D in (S T U V W X Y Z) do (
+                    if not exist "%%D:\" if "!SHORT_DRIVE!"=="" set "SHORT_DRIVE=%%D:"
+                )
+                if not "!SHORT_DRIVE!"=="" (
+                    subst !SHORT_DRIVE! "%ROOT_DIR%mobile_application" >nul 2>&1
+                    if errorlevel 1 set "SHORT_DRIVE="
+                )
+                if not "!SHORT_DRIVE!"=="" (
+                    pushd "!SHORT_DRIVE!\android"
+                ) else (
+                    pushd "%ROOT_DIR%mobile_application\android"
+                )
                 set "GRADLE_OPTS=-Djava.net.preferIPv4Stack=true"
                 set "EXPO_PUBLIC_API_URL=http://10.0.2.2:5002"
                 set "GRADLE_NDK_ARG="
                 if defined ANDROID_HOME if not exist "!ANDROID_HOME!\ndk\27.1.12297006\source.properties" if exist "!ANDROID_HOME!\ndk\27.0.12077973\source.properties" set "GRADLE_NDK_ARG=-PndkVersionOverride=27.0.12077973"
-                call gradlew.bat assembleRelease !GRADLE_NDK_ARG!
-                if "!ERRORLEVEL!"=="0" (
-                    if exist "app\build\outputs\apk\release\app-release.apk" (
-                        call adb install -r "app\build\outputs\apk\release\app-release.apk"
+                set "GRADLE_ABI_ARG="
+                if not "!EMU_ABI!"=="" set "GRADLE_ABI_ARG=-PreactNativeArchitectures=!EMU_ABI!"
+                call gradlew.bat assembleRelease !GRADLE_NDK_ARG! !GRADLE_ABI_ARG!
+                set "GRADLE_EXIT=!ERRORLEVEL!"
+                popd
+                if not "!SHORT_DRIVE!"=="" subst !SHORT_DRIVE! /d >nul 2>&1
+                if "!GRADLE_EXIT!"=="0" (
+                    if exist "%ROOT_DIR%mobile_application\android\app\build\outputs\apk\release\app-release.apk" (
+                        call adb install -r "%ROOT_DIR%mobile_application\android\app\build\outputs\apk\release\app-release.apk"
                         if "!ERRORLEVEL!"=="0" (
                             set "APK_READY=1"
                         ) else (
@@ -324,7 +353,6 @@ if "!ERRORLEVEL!"=="0" (
                     echo [FAIL] Android APK build failed.
                     set "TEST_EXIT=1"
                 )
-                popd
             )
             if "!APK_READY!"=="1" (
                 if exist "%ISOLATED_E2E_DIR%\mobile\test_gate_push_adb.ps1" (
@@ -391,7 +419,15 @@ if "%CI_MODE%"=="0" (
     echo Keep E2E test data in smart_nivas_e2e to inspect in UI, or remove it now? [K/r, default K]:
     set /p KEEP_CHOICE=
     if /i "!KEEP_CHOICE!"=="r" (
+        echo.
+        echo [CLEANUP 1/3] Removing E2E test data from local smart_nivas_e2e database...
         python "%E2E_DIR%\scripts\sync_test_db.py" --cleanup
+        echo [CLEANUP 2/3] Stopping E2E Flask ^(port 5002^) and Expo Web ^(port 8081^) servers...
+        powershell -NoProfile -Command "$pids = Get-NetTCPConnection -LocalPort 5002,8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique; if ($pids) { foreach ($p in $pids) { Write-Host ('  -> Stopping PID ' + $p + '...'); Stop-Process -Id $p -Force -ErrorAction SilentlyContinue } } else { Write-Host '  -> No active E2E servers found on ports 5002/8081.' }"
+        echo [CLEANUP 3/3] Cleanup complete.
+        echo.
+        echo Press any key to close...
+        pause >nul
     ) else (
         echo [INFO] E2E test data kept in local smart_nivas_e2e for UI inspection.
         pause

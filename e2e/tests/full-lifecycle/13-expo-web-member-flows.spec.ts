@@ -108,7 +108,7 @@ test.describe.serial("13 — Expo Web Member Portal Full Flows (No Emulator Requ
         await switches.first().click();
       }
 
-      await page.getByText("Save Member").click();
+      await page.getByText("Add Member to Flat").click();
       await expect(page.getByText("Expo Web Member")).toBeVisible({
         timeout: 10_000,
       });
@@ -120,7 +120,7 @@ test.describe.serial("13 — Expo Web Member Portal Full Flows (No Emulator Requ
       await page
         .getByPlaceholder("e.g. name@example.com")
         .fill(updatedEmail);
-      await page.getByText("Save Member").click();
+      await page.getByText("Save Changes").click();
       await expect(page.getByText(`✉️ ${updatedEmail}`)).toBeVisible({
         timeout: 10_000,
       });

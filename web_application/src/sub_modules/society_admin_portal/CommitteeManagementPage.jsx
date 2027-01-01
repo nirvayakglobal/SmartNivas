@@ -285,6 +285,7 @@ export function CommitteeManagementPage() {
         <div className="relative flex-1 min-w-[240px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
+            data-testid="committee-search-input"
             type="text"
             value={searchQuery}
             onChange={(changeEvent) => setSearchQuery(changeEvent.target.value)}
@@ -295,6 +296,7 @@ export function CommitteeManagementPage() {
 
         <div className="flex items-center gap-2">
           <button
+            data-testid="committee-create-portfolio-btn"
             type="button"
             onClick={() => setIsPortfolioModalOpen(true)}
             className="px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
@@ -303,6 +305,7 @@ export function CommitteeManagementPage() {
             <span>Create Portfolio</span>
           </button>
           <button
+            data-testid="committee-add-member-btn"
             type="button"
             onClick={openNewAssignmentModal}
             className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 cursor-pointer"
@@ -433,6 +436,7 @@ export function CommitteeManagementPage() {
                     </td>
                     <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
                       <button
+                        data-testid={`committee-edit-member-${memberItem.user_id}`}
                         type="button"
                         onClick={() => openEditAssignmentModal(memberItem)}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
@@ -441,6 +445,7 @@ export function CommitteeManagementPage() {
                         <span>Edit</span>
                       </button>
                       <button
+                        data-testid={`committee-remove-member-${memberItem.user_id}`}
                         type="button"
                         onClick={() => handleRemoveFromCommittee(memberItem)}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border border-rose-200 text-rose-700 hover:bg-rose-50 cursor-pointer"
@@ -479,6 +484,7 @@ export function CommitteeManagementPage() {
                   Portfolio Name
                 </label>
                 <input
+                  data-testid="committee-portfolio-name-input"
                   type="text"
                   required
                   value={newPortfolioInput}
@@ -489,6 +495,7 @@ export function CommitteeManagementPage() {
               </div>
               <div className="flex justify-end gap-2">
                 <button
+                  data-testid="committee-portfolio-cancel-btn"
                   type="button"
                   onClick={() => setIsPortfolioModalOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
@@ -496,6 +503,7 @@ export function CommitteeManagementPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="committee-portfolio-submit-btn"
                   type="submit"
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
                 >
@@ -535,6 +543,7 @@ export function CommitteeManagementPage() {
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
+                      data-testid="committee-assign-member-search-input"
                       type="text"
                       value={memberModalSearchQuery}
                       onChange={(changeEvent) => {
@@ -546,6 +555,7 @@ export function CommitteeManagementPage() {
                     />
                   </div>
                   <select
+                    data-testid="committee-assign-member-select"
                     required
                     value={selectedUserId}
                     onChange={(changeEvent) => setSelectedUserId(changeEvent.target.value)}
@@ -577,6 +587,7 @@ export function CommitteeManagementPage() {
                   Portfolio
                 </label>
                 <select
+                  data-testid="committee-assign-portfolio-select"
                   required
                   value={selectedPortfolioTitle}
                   onChange={(changeEvent) =>
@@ -598,6 +609,7 @@ export function CommitteeManagementPage() {
                   Access Role
                 </label>
                 <select
+                  data-testid="committee-assign-role-select"
                   required
                   value={selectedRoleId}
                   onChange={(changeEvent) => setSelectedRoleId(changeEvent.target.value)}
@@ -615,6 +627,7 @@ export function CommitteeManagementPage() {
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
+                  data-testid="committee-assign-cancel-btn"
                   type="button"
                   onClick={() => setIsAssignModalOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
@@ -622,6 +635,7 @@ export function CommitteeManagementPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="committee-assign-submit-btn"
                   type="submit"
                   disabled={
                     isSavingAssignment ||

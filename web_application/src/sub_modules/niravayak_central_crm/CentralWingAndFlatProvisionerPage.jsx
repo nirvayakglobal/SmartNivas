@@ -545,6 +545,7 @@ export function CentralWingAndFlatProvisionerPage() {
             </span>
             <button
               type="button"
+              data-testid="provisioner-refresh-topology-btn"
               onClick={() => fetchSocietyTopology(selectedSocietyId)}
               title="Refresh inventory"
               className="text-[#64748B] hover:text-blue-600 transition-colors p-1 rounded hover:bg-white"
@@ -553,6 +554,7 @@ export function CentralWingAndFlatProvisionerPage() {
             </button>
           </div>
           <select
+            data-testid="provisioner-society-select"
             value={selectedSocietyId}
             onChange={(inputChangeEvent) =>
               setSelectedSocietyId(inputChangeEvent.target.value)
@@ -651,6 +653,7 @@ export function CentralWingAndFlatProvisionerPage() {
               <span>At ₹</span>
               <input
                 type="number"
+                data-testid="provisioner-projected-rate-input"
                 min="5"
                 max="500"
                 value={projectedRatePerFlatInr}
@@ -687,14 +690,20 @@ export function CentralWingAndFlatProvisionerPage() {
 
       {/* Feedback Messages */}
       {generatorFeedbackMessage && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-semibold flex items-center gap-2.5 shadow-sm">
+        <div
+          data-testid="provisioner-feedback-banner"
+          className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-semibold flex items-center gap-2.5 shadow-sm"
+        >
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{generatorFeedbackMessage}</span>
         </div>
       )}
 
       {generatorErrorMessage && (
-        <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs font-semibold flex items-center gap-2.5 shadow-sm">
+        <div
+          data-testid="provisioner-error-banner"
+          className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs font-semibold flex items-center gap-2.5 shadow-sm"
+        >
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{generatorErrorMessage}</span>
         </div>
@@ -714,12 +723,13 @@ export function CentralWingAndFlatProvisionerPage() {
             </p>
           </div>
 
-          <form onSubmit={handleBulkGenerateSubmit} className="space-y-4">
+          <form data-testid="provisioner-bulk-form" onSubmit={handleBulkGenerateSubmit} className="space-y-4">
             <div className="space-y-2">
               <label className="text-xs font-bold text-[#334155] uppercase tracking-wider block">
                 Numbering Style
               </label>
               <select
+                data-testid="provisioner-numbering-style-select"
                 value={numberingPattern}
                 onChange={(inputChangeEvent) =>
                   setNumberingPattern(inputChangeEvent.target.value)
@@ -735,6 +745,7 @@ export function CentralWingAndFlatProvisionerPage() {
                 <label className="flex items-center gap-1.5 text-xs text-[#334155] font-medium cursor-pointer">
                   <input
                     type="checkbox"
+                    data-testid="provisioner-include-wing-prefix-checkbox"
                     checked={includeWingPrefix}
                     onChange={(inputChangeEvent) =>
                       setIncludeWingPrefix(inputChangeEvent.target.checked)
@@ -746,6 +757,7 @@ export function CentralWingAndFlatProvisionerPage() {
                 {numberingPattern === "SEQUENTIAL" && (
                   <input
                     type="number"
+                    data-testid="provisioner-starting-sequence-input"
                     min="1"
                     placeholder="Start #"
                     value={startingSequenceNumber}
@@ -759,9 +771,10 @@ export function CentralWingAndFlatProvisionerPage() {
             </div>
 
             <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
-              {provisionerWingConfigs.map((wingRow) => (
+              {provisionerWingConfigs.map((wingRow, wingRowIndex) => (
                 <div
                   key={wingRow.local_id}
+                  data-testid={`provisioner-wing-config-${wingRowIndex}`}
                   className="p-2.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg space-y-2"
                 >
                   <div className="grid grid-cols-12 gap-1.5 items-center">
@@ -771,6 +784,7 @@ export function CentralWingAndFlatProvisionerPage() {
                       </label>
                       <input
                         type="text"
+                        data-testid={`provisioner-wing-name-input-${wingRowIndex}`}
                         required
                         value={wingRow.wing_name}
                         onChange={(inputChangeEvent) =>
@@ -789,6 +803,7 @@ export function CentralWingAndFlatProvisionerPage() {
                       </label>
                       <input
                         type="number"
+                        data-testid={`provisioner-wing-start-floor-input-${wingRowIndex}`}
                         min="0"
                         max="100"
                         value={wingRow.start_floor_number}
@@ -808,6 +823,7 @@ export function CentralWingAndFlatProvisionerPage() {
                       </label>
                       <input
                         type="number"
+                        data-testid={`provisioner-wing-end-floor-input-${wingRowIndex}`}
                         min="0"
                         max="100"
                         value={wingRow.end_floor_number}
@@ -827,6 +843,7 @@ export function CentralWingAndFlatProvisionerPage() {
                       </label>
                       <input
                         type="number"
+                        data-testid={`provisioner-wing-flats-per-floor-input-${wingRowIndex}`}
                         min="0"
                         max="50"
                         value={wingRow.flats_per_floor_count}
@@ -844,6 +861,7 @@ export function CentralWingAndFlatProvisionerPage() {
                       {provisionerWingConfigs.length > 1 && (
                         <button
                           type="button"
+                          data-testid={`provisioner-remove-wing-btn-${wingRowIndex}`}
                           onClick={() => handleRemoveProvisionerWing(wingRow.local_id)}
                           className="text-rose-600 hover:text-rose-700 p-0.5"
                         >
@@ -856,6 +874,7 @@ export function CentralWingAndFlatProvisionerPage() {
                   <div className="flex justify-end">
                     <button
                       type="button"
+                      data-testid={`provisioner-customize-floors-btn-${wingRowIndex}`}
                       onClick={() =>
                         handleUpdateProvisionerWing(
                           wingRow.local_id,
@@ -900,6 +919,7 @@ export function CentralWingAndFlatProvisionerPage() {
                             </span>
                             <input
                               type="number"
+                              data-testid={`provisioner-floor-override-input-${wingRowIndex}-${floorNumber}`}
                               min="0"
                               max="50"
                               placeholder={String(wingRow.flats_per_floor_count || 4)}
@@ -924,6 +944,7 @@ export function CentralWingAndFlatProvisionerPage() {
 
             <button
               type="button"
+              data-testid="provisioner-add-wing-btn"
               onClick={handleAddProvisionerWing}
               className="text-xs font-semibold text-blue-600 hover:text-blue-700"
             >
@@ -942,6 +963,7 @@ export function CentralWingAndFlatProvisionerPage() {
 
             <button
               type="submit"
+              data-testid="provisioner-bulk-submit-btn"
               disabled={isGeneratingFlats || !selectedSocietyId}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-sm hover:shadow transition-all text-sm flex items-center justify-center space-x-2 active:scale-[0.99] disabled:opacity-50"
             >
@@ -965,6 +987,7 @@ export function CentralWingAndFlatProvisionerPage() {
                 <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-2.5" />
                 <input
                   type="text"
+                  data-testid="provisioner-search-input"
                   placeholder="Search unit / type..."
                   value={searchFilterKeyword}
                   onChange={(inputChangeEvent) =>
@@ -978,6 +1001,7 @@ export function CentralWingAndFlatProvisionerPage() {
               <div className="flex items-center space-x-1 overflow-x-auto">
                 <button
                   type="button"
+                  data-testid="provisioner-filter-wing-all"
                   onClick={() => setSelectedWingFilter("ALL")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     selectedWingFilter === "ALL"
@@ -995,6 +1019,7 @@ export function CentralWingAndFlatProvisionerPage() {
                     <button
                       key={wingItem.wing_id}
                       type="button"
+                      data-testid={`provisioner-filter-wing-${wingItem.wing_name}`}
                       onClick={() => setSelectedWingFilter(wingItem.wing_name)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                         selectedWingFilter === wingItem.wing_name
@@ -1014,6 +1039,7 @@ export function CentralWingAndFlatProvisionerPage() {
               <div className="flex items-center bg-[#F1F5F9] rounded-lg p-0.5 border border-[#CBD5E1]">
                 <button
                   type="button"
+                  data-testid="provisioner-view-matrix-btn"
                   onClick={() => setViewMode("matrix")}
                   title="Floor Matrix View"
                   className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
@@ -1027,6 +1053,7 @@ export function CentralWingAndFlatProvisionerPage() {
                 </button>
                 <button
                   type="button"
+                  data-testid="provisioner-view-table-btn"
                   onClick={() => setViewMode("table")}
                   title="Detailed Table View"
                   className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
@@ -1042,6 +1069,7 @@ export function CentralWingAndFlatProvisionerPage() {
 
               <button
                 type="button"
+                data-testid="provisioner-add-single-unit-btn"
                 onClick={() => handleOpenAddFlatModal("A", 1)}
                 disabled={!selectedSocietyId}
                 className="inline-flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-1.5 rounded-lg shadow-sm transition-all text-xs active:scale-[0.98] disabled:opacity-50"
@@ -1056,11 +1084,11 @@ export function CentralWingAndFlatProvisionerPage() {
           {viewMode === "matrix" ? (
             <div className="space-y-4">
               {isLoadingTopology ? (
-                <div className="bg-white border border-[#CBD5E1] rounded-xl p-12 text-center text-[#94A3B8] text-sm">
+                <div data-testid="provisioner-loading-state" className="bg-white border border-[#CBD5E1] rounded-xl p-12 text-center text-[#94A3B8] text-sm">
                   Loading society unit matrix...
                 </div>
               ) : groupedWingsMatrix.length === 0 ? (
-                <div className="bg-white border border-[#CBD5E1] rounded-xl p-12 text-center text-[#94A3B8] italic text-sm space-y-3">
+                <div data-testid="provisioner-empty-matrix-state" className="bg-white border border-[#CBD5E1] rounded-xl p-12 text-center text-[#94A3B8] italic text-sm space-y-3">
                   <Layers className="w-10 h-10 text-slate-300 mx-auto" />
                   <p>No flats provisioned yet for this society.</p>
                   <p className="text-xs text-slate-400">
@@ -1092,6 +1120,7 @@ export function CentralWingAndFlatProvisionerPage() {
                         </div>
                         <button
                           type="button"
+                          data-testid={`provisioner-wing-add-unit-btn-${wingGroupItem.wingName}`}
                           onClick={() =>
                             handleOpenAddFlatModal(
                               wingGroupItem.wingName,
@@ -1125,6 +1154,7 @@ export function CentralWingAndFlatProvisionerPage() {
                               {floorGroupItem.flats.map((flatItem) => (
                                 <div
                                   key={flatItem.flat_id}
+                                  data-testid={`provisioner-matrix-flat-card-${flatItem.flat_id}`}
                                   className="group px-3 py-1.5 rounded-lg bg-white border border-[#CBD5E1] hover:border-blue-500 hover:shadow-md transition-all flex items-center gap-2.5 shadow-sm"
                                 >
                                   <div className="flex items-center gap-1.5">
@@ -1144,6 +1174,7 @@ export function CentralWingAndFlatProvisionerPage() {
                                   <div className="flex items-center gap-1 pl-1.5 border-l border-slate-200 opacity-40 group-hover:opacity-100 transition-opacity">
                                     <button
                                       type="button"
+                                      data-testid={`provisioner-matrix-edit-flat-btn-${flatItem.flat_id}`}
                                       onClick={() => handleOpenEditFlatModal(flatItem)}
                                       title="Edit Unit"
                                       className="p-1 hover:text-blue-600 text-slate-500 rounded transition-colors"
@@ -1152,6 +1183,7 @@ export function CentralWingAndFlatProvisionerPage() {
                                     </button>
                                     <button
                                       type="button"
+                                      data-testid={`provisioner-matrix-delete-flat-btn-${flatItem.flat_id}`}
                                       onClick={() => handleDeleteFlat(flatItem)}
                                       disabled={isDeletingFlatId === flatItem.flat_id}
                                       title="Remove Unit"
@@ -1166,6 +1198,7 @@ export function CentralWingAndFlatProvisionerPage() {
                               {/* Inline Quick Add button */}
                               <button
                                 type="button"
+                                data-testid={`provisioner-floor-quick-add-btn-${wingGroupItem.wingName}-${floorGroupItem.floorNumber}`}
                                 onClick={() =>
                                   handleOpenAddFlatModal(
                                     wingGroupItem.wingName,
@@ -1198,7 +1231,7 @@ export function CentralWingAndFlatProvisionerPage() {
               </div>
 
               <div className="overflow-x-auto max-h-[600px]">
-                <table className="w-full text-left border-collapse text-sm">
+                <table data-testid="provisioner-units-table" className="w-full text-left border-collapse text-sm">
                   <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold text-[#64748B] uppercase sticky top-0 z-10">
                     <tr>
                       <th className="px-5 py-3">Wing & Flat</th>
@@ -1211,7 +1244,7 @@ export function CentralWingAndFlatProvisionerPage() {
                   <tbody className="divide-y divide-[#E2E8F0] text-[#334155] font-medium">
                     {filteredFlats.length === 0 ? (
                       <tr>
-                        <td colSpan="5" className="text-center py-12 text-[#94A3B8] italic">
+                        <td colSpan="5" data-testid="provisioner-empty-table-state" className="text-center py-12 text-[#94A3B8] italic">
                           No flats matching filter.
                         </td>
                       </tr>
@@ -1238,6 +1271,7 @@ export function CentralWingAndFlatProvisionerPage() {
                             <div className="flex items-center gap-1.5">
                               <input
                                 type="number"
+                                data-testid={`provisioner-table-area-input-${flatRecord.flat_id}`}
                                 min="50"
                                 max="50000"
                                 value={
@@ -1259,6 +1293,7 @@ export function CentralWingAndFlatProvisionerPage() {
                               {inlineAreaDrafts[flatRecord.flat_id] !== undefined && (
                                 <button
                                   type="button"
+                                  data-testid={`provisioner-table-area-save-btn-${flatRecord.flat_id}`}
                                   disabled={savingInlineAreaFlatId === flatRecord.flat_id}
                                   onClick={() => handleInlineAreaSave(flatRecord)}
                                   className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-semibold"
@@ -1271,6 +1306,7 @@ export function CentralWingAndFlatProvisionerPage() {
                           <td className="px-5 py-3 text-right space-x-1.5">
                             <button
                               type="button"
+                              data-testid={`provisioner-table-edit-flat-btn-${flatRecord.flat_id}`}
                               onClick={() => handleOpenEditFlatModal(flatRecord)}
                               className="p-1 hover:bg-slate-100 rounded text-[#64748B] hover:text-blue-600 transition-colors"
                               title="Edit Unit"
@@ -1279,6 +1315,7 @@ export function CentralWingAndFlatProvisionerPage() {
                             </button>
                             <button
                               type="button"
+                              data-testid={`provisioner-table-delete-flat-btn-${flatRecord.flat_id}`}
                               disabled={isDeletingFlatId === flatRecord.flat_id}
                               onClick={() => handleDeleteFlat(flatRecord)}
                               className="p-1 hover:bg-rose-50 rounded text-[#64748B] hover:text-rose-600 transition-colors disabled:opacity-40"
@@ -1300,7 +1337,7 @@ export function CentralWingAndFlatProvisionerPage() {
 
       {/* Add Single Flat Modal */}
       {isAddFlatModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div data-testid="provisioner-add-flat-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white border border-[#CBD5E1] rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <h3 className="text-base font-bold text-[#0F172A] font-heading flex items-center gap-2">
@@ -1309,6 +1346,7 @@ export function CentralWingAndFlatProvisionerPage() {
               </h3>
               <button
                 type="button"
+                data-testid="provisioner-add-modal-close-btn"
                 onClick={() => setIsAddFlatModalOpen(false)}
                 className="text-[#64748B] hover:text-[#0F172A]"
               >
@@ -1317,12 +1355,12 @@ export function CentralWingAndFlatProvisionerPage() {
             </div>
 
             {singleFlatModalError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
+              <div data-testid="provisioner-add-modal-error" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
                 {singleFlatModalError}
               </div>
             )}
 
-            <form onSubmit={handleCreateSingleFlatSubmit} className="space-y-4">
+            <form data-testid="provisioner-add-flat-form" onSubmit={handleCreateSingleFlatSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
@@ -1330,6 +1368,7 @@ export function CentralWingAndFlatProvisionerPage() {
                   </label>
                   <input
                     type="text"
+                    data-testid="provisioner-add-wing-input"
                     required
                     placeholder="e.g. A"
                     value={singleFlatWingName}
@@ -1346,6 +1385,7 @@ export function CentralWingAndFlatProvisionerPage() {
                   </label>
                   <input
                     type="number"
+                    data-testid="provisioner-add-floor-input"
                     min="0"
                     max="100"
                     required
@@ -1364,6 +1404,7 @@ export function CentralWingAndFlatProvisionerPage() {
                 </label>
                 <input
                   type="text"
+                  data-testid="provisioner-add-flat-number-input"
                   required
                   placeholder="e.g. 101 or 1-1"
                   value={singleFlatNumber}
@@ -1380,6 +1421,7 @@ export function CentralWingAndFlatProvisionerPage() {
                     Unit Type
                   </label>
                   <select
+                    data-testid="provisioner-add-flat-type-select"
                     value={singleFlatType}
                     onChange={(inputChangeEvent) =>
                       setSingleFlatType(inputChangeEvent.target.value)
@@ -1401,6 +1443,7 @@ export function CentralWingAndFlatProvisionerPage() {
                   </label>
                   <input
                     type="number"
+                    data-testid="provisioner-add-area-input"
                     min="100"
                     max="10000"
                     value={singleFlatAreaSqft}
@@ -1415,6 +1458,7 @@ export function CentralWingAndFlatProvisionerPage() {
               <div className="flex items-center justify-end space-x-3 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
+                  data-testid="provisioner-add-modal-cancel-btn"
                   onClick={() => setIsAddFlatModalOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-[#64748B] hover:text-[#0F172A]"
                 >
@@ -1422,6 +1466,7 @@ export function CentralWingAndFlatProvisionerPage() {
                 </button>
                 <button
                   type="submit"
+                  data-testid="provisioner-add-modal-submit-btn"
                   disabled={isSavingSingleFlat}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg shadow-sm transition-all text-xs"
                 >
@@ -1435,7 +1480,7 @@ export function CentralWingAndFlatProvisionerPage() {
 
       {/* Edit Flat Modal */}
       {editingFlatObject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div data-testid="provisioner-edit-flat-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white border border-[#CBD5E1] rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <h3 className="text-base font-bold text-[#0F172A] font-heading flex items-center gap-2">
@@ -1444,6 +1489,7 @@ export function CentralWingAndFlatProvisionerPage() {
               </h3>
               <button
                 type="button"
+                data-testid="provisioner-edit-modal-close-btn"
                 onClick={() => setEditingFlatObject(null)}
                 className="text-[#64748B] hover:text-[#0F172A]"
               >
@@ -1452,12 +1498,12 @@ export function CentralWingAndFlatProvisionerPage() {
             </div>
 
             {editFlatModalError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
+              <div data-testid="provisioner-edit-modal-error" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
                 {editFlatModalError}
               </div>
             )}
 
-            <form onSubmit={handleUpdateFlatSubmit} className="space-y-4">
+            <form data-testid="provisioner-edit-flat-form" onSubmit={handleUpdateFlatSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
@@ -1465,6 +1511,7 @@ export function CentralWingAndFlatProvisionerPage() {
                   </label>
                   <input
                     type="text"
+                    data-testid="provisioner-edit-flat-number-input"
                     required
                     value={editFlatNumber}
                     onChange={(inputChangeEvent) =>
@@ -1480,6 +1527,7 @@ export function CentralWingAndFlatProvisionerPage() {
                   </label>
                   <input
                     type="number"
+                    data-testid="provisioner-edit-floor-input"
                     min="0"
                     max="100"
                     required
@@ -1498,6 +1546,7 @@ export function CentralWingAndFlatProvisionerPage() {
                     Unit Type
                   </label>
                   <select
+                    data-testid="provisioner-edit-flat-type-select"
                     value={editFlatType}
                     onChange={(inputChangeEvent) =>
                       setEditFlatType(inputChangeEvent.target.value)
@@ -1519,6 +1568,7 @@ export function CentralWingAndFlatProvisionerPage() {
                   </label>
                   <input
                     type="number"
+                    data-testid="provisioner-edit-area-input"
                     min="100"
                     max="10000"
                     value={editAreaSqft}
@@ -1533,6 +1583,7 @@ export function CentralWingAndFlatProvisionerPage() {
               <div className="flex items-center justify-end space-x-3 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
+                  data-testid="provisioner-edit-modal-cancel-btn"
                   onClick={() => setEditingFlatObject(null)}
                   className="px-4 py-2 text-xs font-semibold text-[#64748B] hover:text-[#0F172A]"
                 >
@@ -1540,6 +1591,7 @@ export function CentralWingAndFlatProvisionerPage() {
                 </button>
                 <button
                   type="submit"
+                  data-testid="provisioner-edit-modal-submit-btn"
                   disabled={isUpdatingFlat}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg shadow-sm transition-all text-xs"
                 >

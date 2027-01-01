@@ -239,6 +239,7 @@ export function RolesAndAccessMatrixPage() {
           Configured Society Roles ({societyRoles.length})
         </div>
         <button
+          data-testid="role-create-btn"
           type="button"
           onClick={openCreateRoleModal}
           className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 cursor-pointer"
@@ -284,6 +285,7 @@ export function RolesAndAccessMatrixPage() {
 
                   <div className="flex items-center gap-1">
                     <button
+                      data-testid={`role-edit-btn-${roleItem.role_id}`}
                       type="button"
                       onClick={() => openEditRoleModal(roleItem)}
                       className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
@@ -293,6 +295,7 @@ export function RolesAndAccessMatrixPage() {
                     </button>
                     {!roleItem.is_system_default && (
                       <button
+                        data-testid={`role-delete-btn-${roleItem.role_id}`}
                         type="button"
                         onClick={() => handleDeleteRole(roleItem)}
                         className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
@@ -390,6 +393,7 @@ export function RolesAndAccessMatrixPage() {
                     Role Name
                   </label>
                   <input
+                    data-testid="role-name-input"
                     type="text"
                     required
                     value={roleNameInput}
@@ -403,6 +407,7 @@ export function RolesAndAccessMatrixPage() {
                     Description
                   </label>
                   <input
+                    data-testid="role-description-input"
                     type="text"
                     value={roleDescriptionInput}
                     onChange={(changeEvent) =>
@@ -416,6 +421,7 @@ export function RolesAndAccessMatrixPage() {
 
               <label className="flex items-start gap-3 p-3 rounded-xl border border-amber-200 bg-amber-50/60 cursor-pointer">
                 <input
+                  data-testid="role-is-admin-checkbox"
                   type="checkbox"
                   checked={isAdminRoleInput}
                   disabled={editingRole?.role_code === "ADMIN"}
@@ -457,6 +463,7 @@ export function RolesAndAccessMatrixPage() {
                             }`}
                           >
                             <input
+                              data-testid={`role-web-perm-${catalogItem.key}`}
                               type="checkbox"
                               checked={isChecked}
                               onChange={() =>
@@ -502,6 +509,7 @@ export function RolesAndAccessMatrixPage() {
                             }`}
                           >
                             <input
+                              data-testid={`role-mobile-perm-${catalogItem.key}`}
                               type="checkbox"
                               checked={isChecked}
                               onChange={() =>
@@ -531,6 +539,7 @@ export function RolesAndAccessMatrixPage() {
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
+                  data-testid="role-modal-cancel-btn"
                   type="button"
                   onClick={() => setIsRoleModalOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
@@ -538,6 +547,7 @@ export function RolesAndAccessMatrixPage() {
                   Cancel
                 </button>
                 <button
+                  data-testid="role-modal-submit-btn"
                   type="submit"
                   disabled={isSavingRole}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-60 cursor-pointer"

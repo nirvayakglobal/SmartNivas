@@ -227,7 +227,7 @@ export function SmartNivasRoleAndSecuritySections() {
   return (
     <>
       {/* Section 2: Built for Every Role in Your Society */}
-      <section id="roles" className="bg-white py-16 lg:py-20">
+      <section id="roles" data-testid="roles-section" className="bg-white py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12 space-y-2.5">
             <span className="inline-block px-3.5 py-1 rounded-full bg-primary-tint border border-blue-100 text-primary text-xs font-semibold">
@@ -249,6 +249,7 @@ export function SmartNivasRoleAndSecuritySections() {
               return (
                 <div
                   key={roleItem.roleKey}
+                  data-testid={`role-card-${roleItem.roleKey}`}
                   className={`rounded-2xl border p-6 shadow-card hover:shadow-floating transition-all overflow-hidden flex flex-col justify-between h-full ${cardTheme.container}`}
                 >
                   {/* Top Header Row: Uniform Icon + Single-Line Title */}
@@ -275,6 +276,7 @@ export function SmartNivasRoleAndSecuritySections() {
                   <div className="pt-4 mt-4 border-t border-black/5">
                     <a
                       href={roleItem.learnMoreHref}
+                      data-testid={`role-learn-more-${roleItem.roleKey}`}
                       className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${cardTheme.link}`}
                     >
                       <span>Learn More</span>
@@ -289,7 +291,7 @@ export function SmartNivasRoleAndSecuritySections() {
       </section>
 
       {/* Section 3: End-to-End Gate Security in Real Time */}
-      <section id="security" className="bg-white py-6 lg:py-10">
+      <section id="security" data-testid="security-section" className="bg-white py-6 lg:py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl border border-blue-100 bg-gradient-to-r from-[#EFF6FF] via-[#F4F8FF] to-[#E6F0FF] shadow-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
             {/* Left Copy */}
@@ -323,6 +325,7 @@ export function SmartNivasRoleAndSecuritySections() {
               <div className="pt-2">
                 <Link
                   to="/guard/login"
+                  data-testid="security-explore-btn"
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0B235A] hover:bg-[#0F3580] text-white text-sm font-semibold shadow-card transition-colors"
                 >
                   <span>Explore Security</span>
@@ -359,7 +362,7 @@ export function SmartNivasRoleAndSecuritySections() {
       </section>
 
       {/* Section 4: Complete Platform Capabilities (Web Portal, Member App & Guard App) */}
-      <section id="management-tools" className="bg-surface-base py-16 lg:py-20">
+      <section id="management-tools" data-testid="capabilities-section" className="bg-surface-base py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-8 space-y-2.5">
             <span className="inline-block px-3.5 py-1 rounded-full bg-white border border-blue-100 text-primary text-xs font-semibold shadow-sm">
@@ -383,6 +386,7 @@ export function SmartNivasRoleAndSecuritySections() {
                 <button
                   key={categoryItem.categoryKey}
                   type="button"
+                  data-testid={`capability-filter-${categoryItem.categoryKey}`}
                   onClick={() =>
                     setSelectedCapabilityCategory(categoryItem.categoryKey)
                   }
@@ -405,6 +409,7 @@ export function SmartNivasRoleAndSecuritySections() {
               return (
                 <div
                   key={toolItem.toolKey}
+                  data-testid={`capability-card-${toolItem.toolKey}`}
                   className="bg-white rounded-2xl border border-border-subtle p-5 shadow-card hover:shadow-floating hover:border-border-strong transition-all flex items-start gap-4"
                 >
                   <div

@@ -72,6 +72,7 @@ export default function MemberApprovalPendingScreen({ navigation, route }) {
           </View>
 
           <TouchableOpacity
+            testID="approval-pending-go-to-login-btn"
             style={styles.loginButton}
             onPress={handleGoToLogin}
             activeOpacity={0.85}
