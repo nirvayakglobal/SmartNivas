@@ -2400,8 +2400,8 @@ B,201,Priya Sharma,9825333333,TENANT`;
                       key={pendingMember.user_id}
                       className="p-4 sm:p-5 hover:bg-[#F8FAFC] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
-                      <div className="flex items-start gap-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm shrink-0">
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <div className="min-w-[3.75rem] px-2.5 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs sm:text-sm whitespace-nowrap shrink-0">
                           {pendingMember.wing_name}-{pendingMember.flat_number}
                         </div>
 
@@ -2765,13 +2765,27 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
                             <div className="flex items-center gap-2">
                               {memberItem.phone_number ? (
-                                <a
-                                  href={`tel:${memberItem.phone_number}`}
-                                  className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-600 hover:text-blue-600 font-medium transition-colors"
-                                >
-                                  <Phone className="w-3 h-3 text-slate-400" />
-                                  <span>{memberItem.phone_number}</span>
-                                </a>
+                                <>
+                                  <a
+                                    href={`tel:${memberItem.phone_number}`}
+                                    className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-600 hover:text-blue-600 font-medium transition-colors"
+                                  >
+                                    <Phone className="w-3 h-3 text-slate-400" />
+                                    <span>{memberItem.phone_number}</span>
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyPhone(memberItem.phone_number)}
+                                    title="Copy mobile number"
+                                    className="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-white border border-transparent hover:border-slate-200 transition-all cursor-pointer"
+                                  >
+                                    {isCopied ? (
+                                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                    ) : (
+                                      <Copy className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                </>
                               ) : (
                                 <span className="text-[11px] text-slate-400 italic">
                                   No phone number
@@ -2796,21 +2810,6 @@ B,201,Priya Sharma,9825333333,TENANT`;
                               >
                                 <FileCheck className="w-3 h-3 text-blue-600" />
                                 <span>Docs ({memberItem.documents.length})</span>
-                              </button>
-                            )}
-
-                            {memberItem.phone_number && (
-                              <button
-                                type="button"
-                                onClick={() => handleCopyPhone(memberItem.phone_number)}
-                                title="Copy mobile number"
-                                className="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-white border border-transparent hover:border-slate-200 transition-all cursor-pointer"
-                              >
-                                {isCopied ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                ) : (
-                                  <Copy className="w-3.5 h-3.5" />
-                                )}
                               </button>
                             )}
 

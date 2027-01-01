@@ -57,6 +57,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
   const [pendingOnboardingDocuments, setPendingOnboardingDocuments] = useState([]);
   const [isOnboardingSubmitting, setIsOnboardingSubmitting] = useState(false);
   const [onboardingFeedbackMessage, setOnboardingFeedbackMessage] = useState("");
+  const [onboardingFieldErrors, setOnboardingFieldErrors] = useState({});
 
   // Documents Drawer/Modal State for existing societies
   const [documentsSocietyRecord, setDocumentsSocietyRecord] = useState(null);
@@ -290,8 +291,28 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
   const handleOnboardSocietySubmit = async (formSubmitEvent) => {
     formSubmitEvent.preventDefault();
-    setIsOnboardingSubmitting(true);
     setOnboardingFeedbackMessage("");
+    const fieldErrors = {};
+    if (!societyLegalName.trim()) fieldErrors.societyLegalName = true;
+    if (!cityName.trim()) fieldErrors.cityName = true;
+    if (!rwaContactPersonName.trim()) fieldErrors.rwaContactPersonName = true;
+    const cleanedPhone = String(rwaContactPhoneNumber || "").replace(/\D/g, "");
+    if (!rwaContactPhoneNumber.trim() || cleanedPhone.length !== 10 || !/^\d{10}$/.test(rwaContactPhoneNumber.trim())) {
+      fieldErrors.rwaContactPhoneNumber = true;
+    }
+    if (!selectedPlanId) fieldErrors.selectedPlanId = true;
+    setOnboardingFieldErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) {
+      if (fieldErrors.rwaContactPhoneNumber && rwaContactPhoneNumber.trim()) {
+        setOnboardingFeedbackMessage("Phone number must be exactly 10 digits.");
+      } else if (fieldErrors.selectedPlanId) {
+        setOnboardingFeedbackMessage("Subscribed Plan is required.");
+      } else {
+        setOnboardingFeedbackMessage("Please fill in all required fields highlighted in red.");
+      }
+      return;
+    }
+    setIsOnboardingSubmitting(true);
 
     try {
       const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
@@ -352,6 +373,14 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
   const handleUpdateEntitlementsSubmit = async (formSubmitEvent) => {
     formSubmitEvent.preventDefault();
     if (!editingSocietyRecord) return;
+    const formattedExpiry = formatDateForInput(
+      editingSocietyRecord.subscription_expiry_date
+    );
+    const todayIso = new Date().toISOString().split("T")[0];
+    if (formattedExpiry && formattedExpiry < todayIso) {
+      setEntitlementsErrorMessage("Subscription expiry date cannot be in the past.");
+      return;
+    }
     setIsUpdatingEntitlements(true);
     setEntitlementsErrorMessage("");
 
@@ -587,7 +616,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
               </div>
             )}
 
-            <form onSubmit={handleOnboardSocietySubmit} className="space-y-4">
+            <form noValidate onSubmit={handleOnboardSocietySubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
@@ -701,24 +730,31 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#334155] uppercase block mb-1">
+                <label className={`text-xs font-semibold uppercase block mb-1 ${onboardingFieldErrors.selectedPlanId ? "text-rose-600" : "text-[#334155]"}`}>
                   Subscribed Plan *
                 </label>
                 <select
                   value={selectedPlanId}
-                  onChange={(inputEvent) =>
-                    setSelectedPlanId(Number(inputEvent.target.value))
-                  }
-                    className="w-full bg-white border border-[#CBD5E1] rounded-sm px-3 py-2 text-sm text-[#0F172A] font-semibold focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                  >
-                    {availableSubscriptionPlans.map((planItem) => (
-                      <option key={planItem.plan_id} value={planItem.plan_id}>
-                        {planItem.pricing_model === "PER_FLAT"
-                          ? `${planItem.plan_name} (₹${planItem.per_flat_monthly_price_inr}/flat/mo • ${planItem.billing_cycle})`
-                          : `${planItem.plan_name} (₹${planItem.base_price_inr} • ${planItem.billing_cycle})`}
-                      </option>
-                    ))}
-                  </select>
+                  onChange={(inputEvent) => {
+                    const val = inputEvent.target.value;
+                    setSelectedPlanId(val ? Number(val) : "");
+                    setOnboardingFieldErrors((prev) => ({ ...prev, selectedPlanId: false }));
+                  }}
+                  className={`w-full bg-white border rounded-sm px-3 py-2 text-sm text-[#0F172A] font-semibold focus:outline-none ${
+                    onboardingFieldErrors.selectedPlanId
+                      ? "border-rose-500 ring-2 ring-rose-100"
+                      : "border-[#CBD5E1] focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                  }`}
+                >
+                  <option value="">-- Select Subscription Plan --</option>
+                  {availableSubscriptionPlans.map((planItem) => (
+                    <option key={planItem.plan_id} value={planItem.plan_id}>
+                      {planItem.pricing_model === "PER_FLAT"
+                        ? `${planItem.plan_name} (₹${planItem.per_flat_monthly_price_inr}/flat/mo • ${planItem.billing_cycle})`
+                        : `${planItem.plan_name} (₹${planItem.base_price_inr} • ${planItem.billing_cycle})`}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {(() => {
@@ -875,9 +911,12 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
 
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-800">
                 <p className="font-bold">Automated Setup Pipeline:</p>
-                <p className="mt-0.5 text-blue-700">
-                  1. Auto-generates unique society code • 2. Stores signed contracts • 3. Creates Society Admin activation link • 4. Generates initial GST invoice.
-                </p>
+                <ol className="mt-1 space-y-0.5 list-decimal list-inside text-blue-700">
+                  <li>Auto-generates unique society code</li>
+                  <li>Stores signed contracts</li>
+                  <li>Creates Society Admin activation link</li>
+                  <li>Generates initial GST invoice</li>
+                </ol>
               </div>
 
               <div className="flex items-center justify-end space-x-3 pt-3 border-t border-[#E2E8F0]">
@@ -1039,7 +1078,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleUpdateEntitlementsSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleUpdateEntitlementsSubmit} className="space-y-4">
               {entitlementsErrorMessage && (
                 <div className="p-2.5 rounded-sm bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
                   {entitlementsErrorMessage}
@@ -1118,10 +1157,10 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                     }
                     className="w-full bg-white border border-[#CBD5E1] rounded-sm px-3 py-2 text-sm text-[#0F172A] font-semibold focus:outline-none focus:border-blue-600"
                   >
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="TRIAL">TRIAL</option>
-                    <option value="GRACE_PERIOD">GRACE_PERIOD</option>
-                    <option value="SUSPENDED">SUSPENDED</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="TRIAL">Trial</option>
+                    <option value="GRACE_PERIOD">Grace Period</option>
+                    <option value="SUSPENDED">Suspended</option>
                   </select>
                 </div>
 
@@ -1131,6 +1170,7 @@ export function OnboardedSocietyClientsAndEntitlementsPage() {
                   </label>
                   <input
                     type="date"
+                    min={new Date().toISOString().split("T")[0]}
                     value={formatDateForInput(editingSocietyRecord.subscription_expiry_date)}
                     onChange={(inputEvent) =>
                       setEditingSocietyRecord({

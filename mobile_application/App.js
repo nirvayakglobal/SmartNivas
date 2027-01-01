@@ -139,8 +139,12 @@ export default function App() {
           setPortalMode(inferredPortal);
         }
         if (savedPortalLocked !== "true") {
-          await AsyncStorage.setItem("smartnivas_portal_locked", "true");
-          setPortalSetupLocked(true);
+          const isUnassignedAdmin =
+            parsedUser?.user_role === "SOCIETY_ADMIN" && !parsedUser?.flat_id;
+          if (!isUnassignedAdmin) {
+            await AsyncStorage.setItem("smartnivas_portal_locked", "true");
+            setPortalSetupLocked(true);
+          }
         }
       }
     } catch (loadError) {
@@ -176,15 +180,22 @@ export default function App() {
   const handleLoginSuccess = async (authenticatedUser) => {
     const resolvedPortalMode =
       authenticatedUser?.user_role === "GUARD" ? "GUARD" : "MEMBER";
+    const isUnassignedAdmin =
+      authenticatedUser?.user_role === "SOCIETY_ADMIN" &&
+      !authenticatedUser?.flat_id;
     await AsyncStorage.setItem("smartnivas_portal_mode", resolvedPortalMode);
-    await AsyncStorage.setItem("smartnivas_portal_locked", "true");
+    if (!isUnassignedAdmin) {
+      await AsyncStorage.setItem("smartnivas_portal_locked", "true");
+      setPortalSetupLocked(true);
+    }
     setPortalMode(resolvedPortalMode);
-    setPortalSetupLocked(true);
     setCurrentUser(authenticatedUser);
     registerDeviceForFcmPushNotifications();
   };
 
   const handleLogout = async () => {
+    const wasUnassignedAdmin =
+      currentUser?.user_role === "SOCIETY_ADMIN" && !currentUser?.flat_id;
     try {
       await unregisterDeviceFromFcmPushNotifications();
     } catch (unregisterError) {
@@ -192,6 +203,10 @@ export default function App() {
     }
     await AsyncStorage.removeItem("smartnivas_mobile_token");
     await AsyncStorage.removeItem("smartnivas_mobile_user");
+    if (wasUnassignedAdmin) {
+      await AsyncStorage.removeItem("smartnivas_portal_locked");
+      setPortalSetupLocked(false);
+    }
     setCurrentUser(null);
   };
 

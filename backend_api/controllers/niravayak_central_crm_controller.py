@@ -164,6 +164,35 @@ def create_niravayak_central_crm_blueprint(
 
         return jsonify({"success": True, "message": response_message}), 200
 
+    @central_crm_blueprint.route("/leads/<int:lead_id>", methods=["PUT"])
+    @require_super_admin
+    def handle_update_lead_details(lead_id: int):
+        request_payload: Optional[Dict[str, Any]] = request.get_json(silent=True)
+        if not request_payload:
+            return jsonify({"success": False, "message": "Invalid JSON body."}), 400
+
+        is_successful, response_message = onboarding_service.update_crm_lead_details(
+            lead_id=lead_id,
+            prospective_society_name=str(request_payload.get("prospective_society_name", "")),
+            city_name=str(request_payload.get("city_name", "Ahmedabad")),
+            contact_person_name=str(request_payload.get("contact_person_name", "")),
+            contact_phone_number=str(request_payload.get("contact_phone_number", "")),
+            contact_email_address=request_payload.get("contact_email_address"),
+            follow_up_notes=request_payload.get("follow_up_notes"),
+        )
+        if not is_successful:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error_code": "UPDATE_LEAD_FAILED",
+                        "message": response_message,
+                    }
+                ),
+                400,
+            )
+        return jsonify({"success": True, "message": response_message}), 200
+
     # -------------------------------------------------------------------------
     # PLANS ENDPOINTS (/api/central/plans)
     # -------------------------------------------------------------------------
@@ -322,21 +351,21 @@ def create_niravayak_central_crm_blueprint(
         if not request_payload:
             return jsonify({"success": False, "message": "Invalid JSON body."}), 400
 
-        required_fields = [
-            "society_legal_name",
-            "city_name",
-            "rwa_contact_person_name",
-            "rwa_contact_phone_number",
-            "subscribed_plan_id",
-        ]
-        for field_name in required_fields:
+        required_field_labels = {
+            "society_legal_name": "Society Legal Name",
+            "city_name": "City",
+            "rwa_contact_person_name": "RWA Contact Person Name",
+            "rwa_contact_phone_number": "RWA Contact Phone Number",
+            "subscribed_plan_id": "Subscribed Plan",
+        }
+        for field_name, field_label in required_field_labels.items():
             if not request_payload.get(field_name):
                 return (
                     jsonify(
                         {
                             "success": False,
                             "error_code": "MISSING_REQUIRED_FIELD",
-                            "message": f"Field '{field_name}' is required.",
+                            "message": f"{field_label} is required.",
                         }
                     ),
                     400,

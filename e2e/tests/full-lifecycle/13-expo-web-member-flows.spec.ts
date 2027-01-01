@@ -95,7 +95,7 @@ test.describe.serial("13 — Expo Web Member Portal Full Flows (No Emulator Requ
       const updatedEmail = `expo.family.updated.${Date.now()}@example.com`;
 
       await addBtn.click();
-      await expect(page.getByText("Add Family Member")).toBeVisible();
+      await expect(page.getByText("Add Family Member", { exact: true })).toBeVisible();
 
       await page.getByPlaceholder("e.g. Aarav Patel").fill("Expo Web Member");
       await page
@@ -160,5 +160,55 @@ test.describe.serial("13 — Expo Web Member Portal Full Flows (No Emulator Requ
       await page.getByText(tabLabel, { exact: true }).last().click();
       await expect(page.locator("body")).not.toContainText("Application Error");
     }
+  });
+
+  test("13.5 Unassigned SOCIETY_ADMIN Login: restores Register & Verify Email option even when portal is locked", async ({
+    page,
+  }) => {
+    const state = loadRunState();
+    await page.goto(mobileBaseUrl);
+    await page.evaluate(() => {
+      window.localStorage.removeItem("smartnivas_mobile_token");
+      window.localStorage.removeItem("smartnivas_mobile_user");
+      window.localStorage.setItem("smartnivas_portal_mode", "MEMBER");
+      window.localStorage.setItem("smartnivas_portal_locked", "true");
+    });
+    await page.reload();
+
+    const registerBtn = page.getByText(/New Member\? Register & Verify Email/i);
+    await expect(registerBtn).toBeHidden();
+
+    if (!state.adminPhone || !state.adminPassword) {
+      await page.route("**/api/auth/login", (route) =>
+        route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: false,
+            error_code: "AUTHENTICATION_FAILED",
+            message:
+              "Society Admin accounts can only access the Web Admin Portal. Please register as a Resident to use the Member Portal.",
+          }),
+        })
+      );
+    }
+
+    await page
+      .getByPlaceholder("10-digit mobile number")
+      .fill(state.adminPhone || "9825000000");
+    await page
+      .getByPlaceholder("••••••••")
+      .fill(state.adminPassword || "Admin@Shilp2026!");
+    await page.getByText("Sign In", { exact: true }).click();
+
+    await expect(
+      page.getByText(/Society Admin accounts can only access the Web Admin Portal/i)
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(registerBtn).toBeVisible();
+
+    await registerBtn.click();
+    await expect(
+      page.getByText(/Verify|Send OTP|Mobile Number/i).first()
+    ).toBeVisible({ timeout: 10_000 });
   });
 });

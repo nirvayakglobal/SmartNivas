@@ -40,6 +40,8 @@ export default function MobileLoginPage({
     routeSelectedSociety
   );
   const [availableSocieties, setAvailableSocieties] = useState([]);
+  const [allowAdminRegisterFallback, setAllowAdminRegisterFallback] =
+    useState(false);
 
   useEffect(() => {
     if (routeInitialPhone) {
@@ -91,6 +93,12 @@ export default function MobileLoginPage({
     }
 
     if (!isGuardPortal && authenticatedUser?.user_role !== "RESIDENT") {
+      if (
+        authenticatedUser?.user_role === "SOCIETY_ADMIN" &&
+        !authenticatedUser?.flat_id
+      ) {
+        setAllowAdminRegisterFallback(true);
+      }
       setErrorMessage(
         "This portal is for Residents only. Please register as a Resident or use the Web Admin Portal."
       );
@@ -269,9 +277,17 @@ export default function MobileLoginPage({
     setLoading(false);
 
     if (!apiResponse.ok || !apiResponse.data?.success) {
-      setErrorMessage(
-        apiResponse.data?.message || "Invalid mobile number or password."
-      );
+      const serverMsg =
+        apiResponse.data?.message || "Invalid mobile number or password.";
+      if (
+        !isGuardPortal &&
+        /Society Admin accounts can only access the Web Admin Portal/i.test(
+          serverMsg
+        )
+      ) {
+        setAllowAdminRegisterFallback(true);
+      }
+      setErrorMessage(serverMsg);
       return;
     }
 
@@ -883,7 +899,7 @@ export default function MobileLoginPage({
                   </>
                 )}
 
-                {!portalSetupLocked ? (
+                {!portalSetupLocked || allowAdminRegisterFallback ? (
                   <TouchableOpacity
                     style={styles.registerButton}
                     onPress={() => navigation.navigate("MemberPhoneOtp")}

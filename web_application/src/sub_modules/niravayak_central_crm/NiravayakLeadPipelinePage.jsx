@@ -6,6 +6,7 @@ import {
   Mail,
   MapPin,
   Sparkles,
+  Pencil,
 } from "lucide-react";
 
 export function NiravayakLeadPipelinePage() {
@@ -13,6 +14,7 @@ export function NiravayakLeadPipelinePage() {
   const [isLoadingPipelineLeads, setIsLoadingPipelineLeads] = useState(true);
   const [isCapturingNewLeadModalOpen, setIsCapturingNewLeadModalOpen] =
     useState(false);
+  const [editingLeadId, setEditingLeadId] = useState(null);
 
   // New Lead Form Fields
   const [prospectiveSocietyName, setProspectiveSocietyName] = useState("");
@@ -57,15 +59,36 @@ export function NiravayakLeadPipelinePage() {
     fetchLeadsPipeline();
   }, []);
 
+  const openEditLeadModal = (leadRecord) => {
+    setEditingLeadId(leadRecord.lead_id);
+    setProspectiveSocietyName(leadRecord.prospective_society_name || "");
+    setCityName(leadRecord.city_name || "Ahmedabad");
+    setContactPersonName(leadRecord.contact_person_name || "");
+    setContactPhoneNumber(leadRecord.contact_phone_number || "");
+    setContactEmailAddress(leadRecord.contact_email_address || "");
+    setFollowUpNotes(leadRecord.follow_up_notes || "");
+    setSubmissionFeedbackMessage("");
+    setIsCapturingNewLeadModalOpen(true);
+  };
+
   const handleCreateLeadSubmit = async (formSubmissionEvent) => {
     formSubmissionEvent.preventDefault();
-    setIsSubmittingNewLead(true);
     setSubmissionFeedbackMessage("");
+    const cleanedPhone = String(contactPhoneNumber || "").trim();
+    if (!/^\d{10}$/.test(cleanedPhone)) {
+      setSubmissionFeedbackMessage("Phone number must be exactly 10 digits.");
+      return;
+    }
+    setIsSubmittingNewLead(true);
 
     try {
       const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
-      const httpApiResponse = await fetch("/api/central/leads", {
-        method: "POST",
+      const endpointUrl = editingLeadId
+        ? `/api/central/leads/${editingLeadId}`
+        : "/api/central/leads";
+      const httpMethod = editingLeadId ? "PUT" : "POST";
+      const httpApiResponse = await fetch(endpointUrl, {
+        method: httpMethod,
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${storedAuthToken}`,
@@ -74,7 +97,7 @@ export function NiravayakLeadPipelinePage() {
           prospective_society_name: prospectiveSocietyName,
           city_name: cityName,
           contact_person_name: contactPersonName,
-          contact_phone_number: contactPhoneNumber,
+          contact_phone_number: cleanedPhone,
           contact_email_address: contactEmailAddress || null,
           follow_up_notes: followUpNotes || null,
         }),
@@ -83,6 +106,7 @@ export function NiravayakLeadPipelinePage() {
       const responseJsonData = await httpApiResponse.json();
       if (responseJsonData.success) {
         setIsCapturingNewLeadModalOpen(false);
+        setEditingLeadId(null);
         setProspectiveSocietyName("");
         setContactPersonName("");
         setContactPhoneNumber("");
@@ -90,7 +114,7 @@ export function NiravayakLeadPipelinePage() {
         setFollowUpNotes("");
         fetchLeadsPipeline();
       } else {
-        setSubmissionFeedbackMessage(responseJsonData.message || "Failed to create lead.");
+        setSubmissionFeedbackMessage(responseJsonData.message || "Failed to save lead.");
       }
     } catch (networkSubmissionError) {
       setSubmissionFeedbackMessage("Network error during lead submission.");
@@ -136,7 +160,17 @@ export function NiravayakLeadPipelinePage() {
         </div>
 
         <button
-          onClick={() => setIsCapturingNewLeadModalOpen(true)}
+          onClick={() => {
+            setEditingLeadId(null);
+            setProspectiveSocietyName("");
+            setCityName("Ahmedabad");
+            setContactPersonName("");
+            setContactPhoneNumber("");
+            setContactEmailAddress("");
+            setFollowUpNotes("");
+            setSubmissionFeedbackMessage("");
+            setIsCapturingNewLeadModalOpen(true);
+          }}
           className="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-md shadow-sm transition-all text-xs sm:text-sm active:scale-[0.98] shrink-0"
         >
           <PlusCircle className="w-4 h-4" />
@@ -180,14 +214,24 @@ export function NiravayakLeadPipelinePage() {
                       key={leadRecord.lead_id}
                       className="p-3.5 bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-md space-y-2 transition-all shadow-[0_1px_2px_0_rgba(15,23,42,0.03)] hover:-translate-y-0.5"
                     >
-                      <div className="flex items-start justify-between">
+                      <div className="flex items-start justify-between gap-2">
                         <h4 className="text-sm font-bold text-[#0F172A] font-heading leading-snug">
                           {leadRecord.prospective_society_name}
                         </h4>
-                        <span className="text-[10px] font-semibold text-[#64748B] bg-[#F1F5F9] border border-[#E2E8F0] px-1.5 py-0.5 rounded flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-[#94A3B8]" />
-                          {leadRecord.city_name}
-                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditLeadModal(leadRecord)}
+                            title="Edit Lead"
+                            className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="text-[10px] font-semibold text-[#64748B] bg-[#F1F5F9] border border-[#E2E8F0] px-1.5 py-0.5 rounded flex items-center gap-1">
+                            <MapPin className="w-3 h-3 text-[#94A3B8]" />
+                            {leadRecord.city_name}
+                          </span>
+                        </div>
                       </div>
 
                       <div className="space-y-1 text-xs text-[#334155]">
@@ -253,7 +297,7 @@ export function NiravayakLeadPipelinePage() {
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <h3 className="text-lg font-bold text-[#0F172A] font-heading flex items-center gap-2">
                 <PlusCircle className="w-5 h-5 text-blue-600" />
-                Capture Prospective Society Lead
+                {editingLeadId ? "Edit Prospective Lead" : "Capture Prospective Society Lead"}
               </h3>
               <button
                 onClick={() => setIsCapturingNewLeadModalOpen(false)}
@@ -381,7 +425,11 @@ export function NiravayakLeadPipelinePage() {
                   disabled={isSubmittingNewLead}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-sm shadow-sm transition-all text-sm active:scale-[0.98]"
                 >
-                  {isSubmittingNewLead ? "Saving..." : "Create Pipeline Lead"}
+                  {isSubmittingNewLead
+                    ? "Saving..."
+                    : editingLeadId
+                    ? "Save Lead Changes"
+                    : "Create Pipeline Lead"}
                 </button>
               </div>
             </form>

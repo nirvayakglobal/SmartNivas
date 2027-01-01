@@ -2,6 +2,9 @@ appId: com.smartnivas.app
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 15000
 - tapOn: "Security Guard Portal"
 - inputText: "${E2E_SOCIETY_CODE}"
 - tapOn:

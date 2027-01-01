@@ -141,6 +141,15 @@ export function BillingConfigurationModal({
   const [upiVpa, setUpiVpa] = useState(
     initialConfig?.upi_vpa || "smartnivas@icici"
   );
+  const [enableGst, setEnableGst] = useState(
+    Boolean(initialConfig?.enable_gst ?? false)
+  );
+  const [gstRatePercent, setGstRatePercent] = useState(
+    initialConfig?.gst_rate_percent ?? 18.0
+  );
+  const [gstExemptionLimitInr, setGstExemptionLimitInr] = useState(
+    initialConfig?.gst_exemption_limit_inr ?? 7500.0
+  );
 
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -247,9 +256,9 @@ export function BillingConfigurationModal({
         account_number: accountNumber,
         ifsc_code: ifscCode,
         upi_vpa: upiVpa,
-        enable_gst: Boolean(initialConfig?.enable_gst ?? false),
-        gst_rate_percent: initialConfig?.gst_rate_percent ?? 18.0,
-        gst_exemption_limit_inr: initialConfig?.gst_exemption_limit_inr ?? 7500.0,
+        enable_gst: Boolean(enableGst),
+        gst_rate_percent: parseFloat(gstRatePercent) || 0,
+        gst_exemption_limit_inr: parseFloat(gstExemptionLimitInr) || 0,
       };
 
       const res = await fetch("/api/admin/billing/configuration", {
@@ -294,7 +303,7 @@ export function BillingConfigurationModal({
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900 font-heading tracking-tight">
-                Maintenance & Billing Configuration
+                Rules & Bank Setup
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Configure calculation modes, flat-type tiered rates, billing cycles, and bank UPI settings.
@@ -818,6 +827,59 @@ export function BillingConfigurationModal({
                     onChange={(e) => setPenaltyAmountOrRate(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm font-bold font-mono border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 bg-white"
                   />
+                </div>
+              </div>
+
+              {/* GST Configuration */}
+              <div className="p-5 bg-slate-50/80 border border-slate-200/90 rounded-2xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      GST on Maintenance Bills
+                    </label>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Apply GST when monthly maintenance exceeds the statutory exemption threshold.
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={enableGst}
+                      onChange={(e) => setEnableGst(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>Enable GST</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      GST Rate (%)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="28"
+                      value={gstRatePercent}
+                      onChange={(e) => setGstRatePercent(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm font-bold font-mono border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Monthly Exemption Limit (₹)
+                    </label>
+                    <input
+                      type="number"
+                      step="100"
+                      min="0"
+                      value={gstExemptionLimitInr}
+                      onChange={(e) => setGstExemptionLimitInr(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm font-bold font-mono border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 bg-white"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

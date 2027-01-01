@@ -125,20 +125,26 @@ test.describe.serial("01 — Central CRM & Society Onboarding", () => {
     await page.getByPlaceholder("e.g. 380058").fill("380015");
     await page.getByPlaceholder("Ketanbhai Shah").fill(`E2E Admin ${tsSuffix}`);
     await page.getByPlaceholder("9825000000").fill(adminPhone);
-    await page.getByPlaceholder("e.g. 101 or 101, 102").fill("101");
-
-    const fileInput = page.locator('form input[type="file"]').first();
-    if ((await fileInput.count()) > 0) {
-      await fileInput.setInputFiles(SAMPLE_DOC_PATH);
-    }
 
     const planSelect = page.locator("form select").first();
     const firstPlanVal = await planSelect
       .locator("option")
-      .first()
+      .nth(1)
       .getAttribute("value");
     if (firstPlanVal) {
       await planSelect.selectOption(firstPlanVal);
+    }
+
+    const flatsLimitInput = page
+      .locator('form input[placeholder="e.g. 66"], form input[placeholder="e.g. 100"]')
+      .first();
+    if ((await flatsLimitInput.count()) > 0 && (await flatsLimitInput.isVisible())) {
+      await flatsLimitInput.fill("66");
+    }
+
+    const fileInput = page.locator('form input[type="file"]').first();
+    if ((await fileInput.count()) > 0) {
+      await fileInput.setInputFiles(SAMPLE_DOC_PATH);
     }
 
     const onboardResponsePromise = page.waitForResponse(

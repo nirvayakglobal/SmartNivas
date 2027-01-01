@@ -152,6 +152,37 @@ class NiravayakClientOnboardingService:
                 return False, "Lead record not found."
             return True, "Lead stage updated successfully."
 
+    def update_crm_lead_details(
+        self,
+        lead_id: int,
+        prospective_society_name: str,
+        city_name: str,
+        contact_person_name: str,
+        contact_phone_number: str,
+        contact_email_address: Optional[str] = None,
+        follow_up_notes: Optional[str] = None,
+    ) -> Tuple[bool, str]:
+        cleaned_phone = "".join(ch for ch in str(contact_phone_number or "") if ch.isdigit())
+        if len(cleaned_phone) != 10:
+            return False, "Phone number must be exactly 10 digits."
+        if not prospective_society_name.strip() or not contact_person_name.strip():
+            return False, "Society name and contact person name are required."
+
+        with self._database_connection_manager.database_transaction_scope() as database_cursor:
+            affected = self._crm_repository.update_crm_lead_details(
+                database_cursor=database_cursor,
+                lead_id=lead_id,
+                prospective_society_name=prospective_society_name.strip(),
+                city_name=(city_name or "Ahmedabad").strip(),
+                contact_person_name=contact_person_name.strip(),
+                contact_phone_number=cleaned_phone,
+                contact_email_address=contact_email_address.strip() if contact_email_address else None,
+                follow_up_notes=follow_up_notes.strip() if follow_up_notes else None,
+            )
+            if affected == 0:
+                return False, "Lead record not found."
+            return True, "Lead updated successfully."
+
     # -------------------------------------------------------------------------
     # AUTOMATIC SOCIETY CODE GENERATION
     # -------------------------------------------------------------------------
@@ -927,6 +958,14 @@ class NiravayakClientOnboardingService:
         if license_status not in valid_license_statuses:
             return False, f"Invalid license status. Allowed: {valid_license_statuses}"
 
+        if subscription_expiry_date:
+            try:
+                parsed_expiry = datetime.strptime(str(subscription_expiry_date).strip()[:10], "%Y-%m-%d").date()
+                if parsed_expiry < date.today():
+                    return False, "Subscription expiry date cannot be in the past."
+            except ValueError:
+                return False, "Invalid expiry date format. Expected YYYY-MM-DD."
+
         with self._database_connection_manager.database_transaction_scope() as database_cursor:
             affected_row_count: int = (
                 self._crm_repository.update_society_entitlements_and_license(
@@ -980,16 +1019,22 @@ class NiravayakClientOnboardingService:
             return False, "Invalid billing cycle. Allowed: MONTHLY, QUARTERLY, YEARLY.", None
         if not plan_name.strip():
             return False, "Plan name cannot be empty.", None
+        if len(plan_name.strip()) > 80:
+            return False, "Plan name cannot exceed 80 characters.", None
         if max_flats_allowed <= 0:
             return False, "Default max flats allowed must be at least 1.", None
         if normalized_pricing_model == "PER_FLAT":
             if per_flat_monthly_price_inr <= 0:
                 return False, "Per-flat monthly price must be greater than zero.", None
+            if per_flat_monthly_price_inr > 99999999.99:
+                return False, "Per-flat monthly price exceeds maximum allowed limit.", None
             effective_base_price: float = 0.0
             effective_per_flat_price: float = round(float(per_flat_monthly_price_inr), 2)
         else:
             if base_price_inr < 0:
                 return False, "Base price cannot be negative.", None
+            if base_price_inr > 99999999.99:
+                return False, "Base price exceeds maximum allowed limit.", None
             effective_base_price = round(float(base_price_inr), 2)
             effective_per_flat_price = 0.0
 

@@ -236,16 +236,16 @@ export function TicketDetailModal({
 
             {/* Current Assignee Box */}
             <div className="mb-4 p-3 bg-white border border-slate-200 rounded-lg shadow-2xs">
-              <span className="text-2xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
+              <span className="text-2xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
                 Assigned Personnel / Vendor
               </span>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
                     {ticket.assigned_to_name ? ticket.assigned_to_name.charAt(0) : "?"}
                   </div>
-                  <div>
-                    <p className="text-xs font-semibold text-slate-800">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-800 truncate">
                       {ticket.assigned_to_name || "Unassigned"}
                     </p>
                     <p className="text-2xs text-slate-400">
@@ -256,6 +256,7 @@ export function TicketDetailModal({
 
                 {/* Inline Re-assign selector */}
                 <select
+                  aria-label="Map Assignee"
                   value={ticket.assigned_to_id || ""}
                   onChange={(e) => {
                     const selectedVal = e.target.value;
@@ -269,7 +270,7 @@ export function TicketDetailModal({
                       onAssignChange(ticket.ticket_id, match.type, match.id, match.name);
                     }
                   }}
-                  className="text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full sm:w-auto sm:max-w-[175px] text-xs bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 truncate"
                 >
                   <option value="">Map Assignee...</option>
                   <optgroup label="Internal Staff">

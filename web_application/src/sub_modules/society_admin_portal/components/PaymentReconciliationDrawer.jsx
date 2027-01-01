@@ -36,6 +36,14 @@ export function PaymentReconciliationDrawer({
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedFlatId(preselectedFlatId ? String(preselectedFlatId) : "");
+      setErrorMessage("");
+      setSuccessMessage("");
+    }
+  }, [isOpen, preselectedFlatId]);
+
   // Load unpaid invoices when flat changes
   useEffect(() => {
     if (!isOpen || !selectedFlatId) {
@@ -147,7 +155,7 @@ export function PaymentReconciliationDrawer({
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 font-heading">
-                Manual Payment Reconciliation
+                Record Payment
               </h2>
               <p className="text-xs text-slate-500">
                 Record offline cheque, bank deposit, UPI, or cash receipt to credit flat ledger.

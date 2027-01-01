@@ -63,12 +63,26 @@ class EmailDeliveryService:
         )
 
         try:
-            with smtplib.SMTP(self._config.smtp_host, self._config.smtp_port, timeout=15) as smtp_client:
-                if self._config.smtp_use_tls:
-                    smtp_client.starttls()
-                if self._config.smtp_username and self._config.smtp_password:
-                    smtp_client.login(self._config.smtp_username, self._config.smtp_password)
-                smtp_client.send_message(message)
+            if self._config.smtp_port == 465:
+                with smtplib.SMTP_SSL(
+                    self._config.smtp_host, self._config.smtp_port, timeout=15
+                ) as smtp_client:
+                    if self._config.smtp_username and self._config.smtp_password:
+                        smtp_client.login(
+                            self._config.smtp_username, self._config.smtp_password
+                        )
+                    smtp_client.send_message(message)
+            else:
+                with smtplib.SMTP(
+                    self._config.smtp_host, self._config.smtp_port, timeout=15
+                ) as smtp_client:
+                    if self._config.smtp_use_tls:
+                        smtp_client.starttls()
+                    if self._config.smtp_username and self._config.smtp_password:
+                        smtp_client.login(
+                            self._config.smtp_username, self._config.smtp_password
+                        )
+                    smtp_client.send_message(message)
             return True, "EMAIL_SENT"
         except Exception as smtp_err:
             return False, f"SMTP_ERROR: {smtp_err}"

@@ -381,16 +381,16 @@ class SocietyBillingRepository:
             UPDATE flat_invoices
             SET
                 paid_amount_inr = paid_amount_inr + %s,
-                outstanding_balance_inr = GREATEST(0.00, total_invoice_amount_inr - (paid_amount_inr + %s)),
+                outstanding_balance_inr = GREATEST(0.00, total_invoice_amount_inr - paid_amount_inr),
                 payment_status = CASE
-                    WHEN (total_invoice_amount_inr - (paid_amount_inr + %s)) <= 0.00 THEN 'PAID'
+                    WHEN (total_invoice_amount_inr - paid_amount_inr) <= 0.00 THEN 'PAID'
                     ELSE 'PARTIALLY_PAID'
                 END
             WHERE invoice_id = %s
         """
         database_cursor.execute(
             query,
-            (additional_paid_inr, additional_paid_inr, additional_paid_inr, invoice_id),
+            (additional_paid_inr, invoice_id),
         )
 
     def insert_ledger_entry(

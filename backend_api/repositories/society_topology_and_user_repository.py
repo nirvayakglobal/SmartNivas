@@ -75,7 +75,7 @@ class SocietyTopologyAndUserRepository:
         Finds a specific user by primary key user_id.
         """
         select_user_query: str = (
-            "SELECT user_id, society_id, flat_id, full_name, phone_number, "
+            "SELECT user_id, society_id, flat_id, full_name, phone_number, email, "
             "password_hash, is_password_set, user_role, resident_type, "
             "relationship_type, stays_regularly, receive_security_alerts, "
             "approval_status, bootstrap_activation_token, is_bootstrap_pending, is_active, created_at "

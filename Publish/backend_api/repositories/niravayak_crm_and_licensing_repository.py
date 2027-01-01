@@ -261,6 +261,40 @@ class NiravayakCrmAndLicensingRepository:
         database_cursor.execute(update_lead_query, (pipeline_stage, follow_up_notes, lead_id))
         return database_cursor.rowcount
 
+    def update_crm_lead_details(
+        self,
+        database_cursor: DictCursor,
+        lead_id: int,
+        prospective_society_name: str,
+        city_name: str,
+        contact_person_name: str,
+        contact_phone_number: str,
+        contact_email_address: Optional[str] = None,
+        follow_up_notes: Optional[str] = None,
+    ) -> int:
+        """
+        Updates contact and society details for an existing CRM lead.
+        """
+        update_query: str = (
+            "UPDATE crm_leads SET prospective_society_name = %s, city_name = %s, "
+            "contact_person_name = %s, contact_phone_number = %s, "
+            "contact_email_address = %s, follow_up_notes = %s "
+            "WHERE lead_id = %s"
+        )
+        database_cursor.execute(
+            update_query,
+            (
+                prospective_society_name,
+                city_name,
+                contact_person_name,
+                contact_phone_number,
+                contact_email_address,
+                follow_up_notes,
+                lead_id,
+            ),
+        )
+        return database_cursor.rowcount
+
     # -------------------------------------------------------------------------
     # ONBOARDED SOCIETIES & ENTITLEMENTS
     # -------------------------------------------------------------------------

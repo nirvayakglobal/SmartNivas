@@ -2,6 +2,9 @@ appId: com.smartnivas.app
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 15000
 - tapOn:
     text: ".*Member Portal.*"
     optional: true

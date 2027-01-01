@@ -640,8 +640,8 @@ test.describe("Full UI Click-Through Coverage (CRM, Billing/AP/Reports, Amenitie
     }
 
     // 3. B2B Invoices: open Generate Renewal Invoice modal
-    await page.goto(`${WEB_BASE_URL}/CRM/invoices`, { waitUntil: "domcontentloaded" });
-    const genInvoiceBtn = page.getByRole("button", { name: /Generate Renewal Invoice/i });
+    await page.goto(`${WEB_BASE_URL}/CRM/invoices`, { waitUntil: "networkidle" });
+    const genInvoiceBtn = page.getByTestId("generate-b2b-invoice-btn");
     await expect(genInvoiceBtn).toBeVisible({ timeout: 10_000 });
     await genInvoiceBtn.click();
     await expect(page.locator("body")).not.toContainText("Application Error");

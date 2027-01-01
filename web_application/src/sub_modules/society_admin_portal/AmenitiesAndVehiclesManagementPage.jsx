@@ -349,44 +349,69 @@ export function AmenitiesAndVehiclesManagementPage() {
           <div className="bg-white rounded-lg border border-[#CBD5E1] w-full max-w-md p-5 shadow-xl">
             <h3 className="text-base font-bold text-[#0F172A] mb-3 font-heading">Configure Society Amenity</h3>
             <form onSubmit={handleSaveAmenity} className="space-y-3 text-xs">
-              <input
-                type="text"
-                placeholder="Amenity Name (e.g. Clubhouse)"
-                value={amenityForm.amenity_name}
-                onChange={(e) => setAmenityForm({ ...amenityForm, amenity_name: e.target.value })}
-                className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
-                required
-              />
-              <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block font-semibold text-[#334155] mb-1">
+                  Amenity Name *
+                </label>
                 <input
-                  type="number"
-                  placeholder="Rental Fee (INR)"
-                  value={amenityForm.rental_fee_inr}
-                  onChange={(e) => setAmenityForm({ ...amenityForm, rental_fee_inr: e.target.value })}
+                  type="text"
+                  placeholder="Amenity Name (e.g. Clubhouse)"
+                  value={amenityForm.amenity_name}
+                  onChange={(e) => setAmenityForm({ ...amenityForm, amenity_name: e.target.value })}
                   className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
+                  required
                 />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-semibold text-[#334155] mb-1">
+                    Rental Fee (INR)
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="Rental Fee (INR)"
+                    value={amenityForm.rental_fee_inr}
+                    onChange={(e) => setAmenityForm({ ...amenityForm, rental_fee_inr: e.target.value })}
+                    className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#334155] mb-1">
+                    Security Deposit (INR)
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="Deposit (INR)"
+                    value={amenityForm.deposit_inr}
+                    onChange={(e) => setAmenityForm({ ...amenityForm, deposit_inr: e.target.value })}
+                    className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-[#334155] mb-1">
+                  Capacity
+                </label>
                 <input
-                  type="number"
-                  placeholder="Deposit (INR)"
-                  value={amenityForm.deposit_inr}
-                  onChange={(e) => setAmenityForm({ ...amenityForm, deposit_inr: e.target.value })}
+                  type="text"
+                  placeholder="Capacity (e.g. 25 Guests)"
+                  value={amenityForm.capacity_label}
+                  onChange={(e) => setAmenityForm({ ...amenityForm, capacity_label: e.target.value })}
                   className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
                 />
               </div>
-              <input
-                type="text"
-                placeholder="Capacity (e.g. 25 Guests)"
-                value={amenityForm.capacity_label}
-                onChange={(e) => setAmenityForm({ ...amenityForm, capacity_label: e.target.value })}
-                className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
-              />
-              <textarea
-                placeholder="Description"
-                value={amenityForm.description}
-                onChange={(e) => setAmenityForm({ ...amenityForm, description: e.target.value })}
-                className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
-                rows={2}
-              />
+              <div>
+                <label className="block font-semibold text-[#334155] mb-1">
+                  Description
+                </label>
+                <textarea
+                  placeholder="Description"
+                  value={amenityForm.description}
+                  onChange={(e) => setAmenityForm({ ...amenityForm, description: e.target.value })}
+                  className="w-full border border-[#CBD5E1] rounded-md px-3 py-2"
+                  rows={2}
+                />
+              </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setIsAmenityModalOpen(false)} className="px-3 py-1.5 border rounded-md">
                   Cancel

@@ -431,6 +431,12 @@ class SocietyBillingService:
         today = date.today()
         with self._database_connection_manager.database_read_scope() as cur:
             entries = self._billing_repository.get_flat_ledger_entries(cur, society_id, flat_id)
+            running_balance = 0.0
+            for entry in reversed(entries):
+                debit_amt = float(entry.get("debit_amount_inr") or 0)
+                credit_amt = float(entry.get("credit_amount_inr") or 0)
+                running_balance = round(running_balance + debit_amt - credit_amt, 2)
+                entry["running_balance_inr"] = running_balance
             unpaid_invoices = self._billing_repository.get_flat_unpaid_invoices(cur, society_id, flat_id)
             payments = self._billing_repository.get_flat_payments_history(cur, society_id, flat_id)
             submissions = self._billing_repository.get_flat_payment_submissions(cur, society_id, flat_id)

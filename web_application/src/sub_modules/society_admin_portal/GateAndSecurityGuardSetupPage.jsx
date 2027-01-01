@@ -243,9 +243,16 @@ export function GateAndSecurityGuardSetupPage() {
 
   const handleCreateGuardSubmit = async (formSubmitEvent) => {
     formSubmitEvent.preventDefault();
-    setIsSubmittingGuard(true);
     setGuardFeedbackMessage("");
     setGuardErrorMessage("");
+
+    const trimmedPhone = String(guardPhoneNumber || "").trim();
+    if (!/^\d{10}$/.test(trimmedPhone)) {
+      setGuardErrorMessage("Phone number must be exactly 10 digits (numbers only).");
+      return;
+    }
+
+    setIsSubmittingGuard(true);
 
     try {
       const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
@@ -321,9 +328,16 @@ export function GateAndSecurityGuardSetupPage() {
   const handleUpdateGuardSubmit = async (e) => {
     e.preventDefault();
     if (!editingGuard) return;
-    setIsUpdatingGuard(true);
     setGuardFeedbackMessage("");
     setGuardErrorMessage("");
+
+    const trimmedPhone = String(editPhoneNumber || "").trim();
+    if (!/^\d{10}$/.test(trimmedPhone)) {
+      setGuardErrorMessage("Phone number must be exactly 10 digits (numbers only).");
+      return;
+    }
+
+    setIsUpdatingGuard(true);
 
     try {
       const storedAuthToken = localStorage.getItem("smart_nivas_auth_token");
@@ -739,6 +753,8 @@ export function GateAndSecurityGuardSetupPage() {
                   type="tel"
                   required
                   placeholder="Phone (9825444444)"
+                  inputMode="numeric"
+                  maxLength={10}
                   value={guardPhoneNumber}
                   onChange={(event) => setGuardPhoneNumber(event.target.value)}
                   className="w-full bg-[#F8FAFC] focus:bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
@@ -1344,6 +1360,8 @@ export function GateAndSecurityGuardSetupPage() {
                   type="tel"
                   required
                   value={editPhoneNumber}
+                  inputMode="numeric"
+                  maxLength={10}
                   onChange={(e) => setEditPhoneNumber(e.target.value)}
                   className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:border-blue-600"
                 />

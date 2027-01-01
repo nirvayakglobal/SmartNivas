@@ -254,13 +254,18 @@ class MobileOnboardingService:
             in ("MEMBER_REGISTRATION", "PASSWORD_RESET", "MEMBER_LOGIN")
             and target_email
         ):
-            email_sent, _ = self._email_delivery_service.send_otp_email(
+            email_sent, email_status = self._email_delivery_service.send_otp_email(
                 recipient_email=target_email,
                 otp_code=generated_otp_code,
                 purpose=normalized_purpose,
             )
             if email_sent:
                 otp_delivery_channel = "EMAIL"
+            elif self._email_delivery_service.is_smtp_configured():
+                print(
+                    f"[EmailDeliveryService] Failed to send OTP email to {target_email}: {email_status}",
+                    flush=True,
+                )
 
         response_data: Dict[str, Any] = {
             "phone_number": normalized_phone,

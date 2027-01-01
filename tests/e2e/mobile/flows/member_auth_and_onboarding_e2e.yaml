@@ -6,6 +6,9 @@ env:
 # 1. Member Self-Registration Screen & Validation
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
 - tapOn:
     text: ".*Member Portal.*"
     optional: true
