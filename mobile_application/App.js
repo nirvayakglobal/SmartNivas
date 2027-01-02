@@ -14,6 +14,9 @@ import {
   registerDeviceForFcmPushNotifications,
   subscribeToFcmTokenRefresh,
   unregisterDeviceFromFcmPushNotifications,
+  checkInitialNoticeNotificationLaunch,
+  registerNoticeNotificationResponseListener,
+  subscribeToNoticeNotificationTap,
 } from "./src/services/pushNotificationService";
 import {
   checkInitialGateNotificationLaunch,
@@ -31,6 +34,7 @@ export default function App() {
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [optionalUpdateDismissed, setOptionalUpdateDismissed] = useState(false);
   const [incomingGateCall, setIncomingGateCall] = useState(null);
+  const [pendingNoticeDeepLink, setPendingNoticeDeepLink] = useState(null);
 
   const runAppVersionCheck = async () => {
     setIsCheckingUpdate(true);
@@ -76,16 +80,32 @@ export default function App() {
     };
     syncInitialGateCall();
 
+    const syncInitialNoticeTap = async () => {
+      const pendingNotice = await checkInitialNoticeNotificationLaunch();
+      if (pendingNotice) {
+        setPendingNoticeDeepLink(pendingNotice);
+      }
+    };
+    syncInitialNoticeTap();
+
     const unsubscribeGateCall = subscribeToIncomingGateCall((gatePayload) => {
       setIncomingGateCall(gatePayload);
     });
     const unsubscribeForegroundNotifications =
       registerForegroundGateNotificationListeners();
+    const unsubscribeNoticeTap = subscribeToNoticeNotificationTap(
+      (noticePayload) => {
+        setPendingNoticeDeepLink(noticePayload);
+      }
+    );
+    const unsubscribeNoticeResponses =
+      registerNoticeNotificationResponseListener();
 
     const appStateSubscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
         runAppVersionCheck();
         syncInitialGateCall();
+        syncInitialNoticeTap();
       }
     });
 
@@ -93,6 +113,8 @@ export default function App() {
       appStateSubscription?.remove();
       unsubscribeGateCall?.();
       unsubscribeForegroundNotifications?.();
+      unsubscribeNoticeTap?.();
+      unsubscribeNoticeResponses?.();
     };
   }, []);
 
@@ -229,6 +251,12 @@ export default function App() {
           portalMode={portalMode}
           portalSetupLocked={portalSetupLocked}
           guardSocietyConfig={guardSocietyConfig}
+          pendingNoticeDeepLink={
+            currentUser && currentUser.user_role !== "GUARD"
+              ? pendingNoticeDeepLink
+              : null
+          }
+          onConsumeNoticeDeepLink={() => setPendingNoticeDeepLink(null)}
           onSelectPortal={handleSelectPortal}
           onChangePortal={handleChangePortal}
           onGuardSocietyVerified={handleGuardSocietyVerified}

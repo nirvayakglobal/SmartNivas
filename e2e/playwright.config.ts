@@ -18,7 +18,14 @@ export default defineConfig({
   workers: 1,
   reporter: [
     ["html", { open: "never" }],
-    ["json", { outputFile: "../logs/reports/playwright-primary-results.json" }],
+    [
+      "json",
+      {
+        outputFile:
+          process.env.PLAYWRIGHT_JSON_OUTPUT_NAME ||
+          "../logs/reports/playwright-primary-results.json",
+      },
+    ],
     ["list"],
   ],
   timeout: 60_000,

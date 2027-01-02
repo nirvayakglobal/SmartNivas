@@ -169,6 +169,59 @@ class DeviceFcmTokenRepository:
             token_rows = database_cursor.fetchall()
             return [token_row["device_token"] for token_row in token_rows]
 
+    def get_active_tokens_for_society_users(
+        self,
+        society_id: int,
+        exclude_user_id: Optional[int] = None,
+    ) -> List[str]:
+        """
+        Returns the single latest active mobile FCM device token per approved user
+        (primary residents, family members, and society admins) registered
+        for the given society.
+
+        Enforces strict society isolation (both dft.society_id and u.society_id
+        must match), excludes GUARD and WEB tokens, ignores the gate alert mute
+        preference, and guarantees only the last logged-in device per user
+        receives published notice push notifications.
+        """
+        with database_read_scope() as database_cursor:
+            query_params: List[Any] = [society_id, society_id]
+            exclude_clause: str = ""
+            if exclude_user_id is not None:
+                exclude_clause = "AND dft.user_id != %s"
+                query_params.append(exclude_user_id)
+
+            query_sql: str = f"""
+                SELECT dft.user_id, dft.device_token
+                FROM device_fcm_tokens dft
+                JOIN users u ON dft.user_id = u.user_id
+                WHERE dft.society_id = %s
+                  AND u.society_id = %s
+                  AND dft.user_role IN ('RESIDENT', 'SOCIETY_ADMIN')
+                  AND dft.platform IN ('ANDROID', 'IOS')
+                  AND dft.is_active = TRUE
+                  AND u.is_active = TRUE
+                  AND u.approval_status = 'APPROVED'
+                  {exclude_clause}
+                ORDER BY dft.updated_at DESC, dft.token_id DESC
+            """
+            database_cursor.execute(query_sql, tuple(query_params))
+            token_rows = database_cursor.fetchall()
+
+        seen_user_ids = set()
+        seen_tokens = set()
+        collected_tokens: List[str] = []
+        for token_row in token_rows:
+            row_user_id = token_row.get("user_id")
+            row_token = token_row.get("device_token")
+            if not row_token or row_user_id in seen_user_ids:
+                continue
+            seen_user_ids.add(row_user_id)
+            if row_token not in seen_tokens:
+                seen_tokens.add(row_token)
+                collected_tokens.append(row_token)
+        return collected_tokens
+
     def get_active_resident_approver_tokens_for_society(
         self, society_id: int
     ) -> List[str]:

@@ -14,13 +14,98 @@ import {
   ensureGateRingChannel,
   checkAndPromptFullScreenIntentPermission,
 } from "./gateNotificationHandler";
+import {
+  isSocietyNoticeNotificationData,
+  extractNoticeNotificationPayload,
+  createNotificationTapDeduplicator,
+} from "./noticeNotificationDeepLink";
+
+export {
+  isSocietyNoticeNotificationData,
+  extractNoticeNotificationPayload,
+};
 
 const isExpoGoRuntime =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
   Constants.appOwnership === "expo";
 
 export const VISITOR_ALERTS_ANDROID_CHANNEL_ID = "visitor_alerts";
+export const SOCIETY_NOTICES_ANDROID_CHANNEL_ID = "society_notices";
 const STORED_FCM_TOKEN_STORAGE_KEY = "smartnivas_fcm_device_token";
+
+const noticeTapListeners = new Set();
+const noticeTapDeduplicator = createNotificationTapDeduplicator();
+
+function emitNoticeDeepLinkFromResponse(notificationResponse) {
+  const request = notificationResponse?.notification?.request;
+  const responseId = request?.identifier || null;
+  const rawData = request?.content?.data;
+  const parsedPayload = extractNoticeNotificationPayload(rawData);
+  if (!parsedPayload) {
+    return null;
+  }
+  if (!noticeTapDeduplicator.shouldHandle(responseId)) {
+    return null;
+  }
+  const deepLinkEvent = {
+    ...parsedPayload,
+    identifier: responseId,
+    signal: Date.now(),
+  };
+  noticeTapListeners.forEach((listenerFn) => {
+    try {
+      listenerFn(deepLinkEvent);
+    } catch (listenerError) {
+      console.warn("Notice deep-link listener error:", listenerError);
+    }
+  });
+  return deepLinkEvent;
+}
+
+export function subscribeToNoticeNotificationTap(listenerFn) {
+  if (typeof listenerFn !== "function") {
+    return () => {};
+  }
+  noticeTapListeners.add(listenerFn);
+  return () => {
+    noticeTapListeners.delete(listenerFn);
+  };
+}
+
+export async function checkInitialNoticeNotificationLaunch() {
+  if (Platform.OS === "web" || isExpoGoRuntime) {
+    return null;
+  }
+  try {
+    const lastResponse = await Notifications.getLastNotificationResponseAsync();
+    if (!lastResponse) {
+      return null;
+    }
+    return emitNoticeDeepLinkFromResponse(lastResponse);
+  } catch (launchCheckError) {
+    console.warn("Initial notice notification check skipped:", launchCheckError);
+    return null;
+  }
+}
+
+export function registerNoticeNotificationResponseListener() {
+  if (Platform.OS === "web" || isExpoGoRuntime) {
+    return () => {};
+  }
+  try {
+    const subscription = Notifications.addNotificationResponseReceivedListener(
+      (notificationResponse) => {
+        emitNoticeDeepLinkFromResponse(notificationResponse);
+      }
+    );
+    return () => {
+      subscription?.remove?.();
+    };
+  } catch (listenerError) {
+    console.warn("Notice notification response listener skipped:", listenerError);
+    return () => {};
+  }
+}
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -41,6 +126,25 @@ async function ensureAndroidVisitorAlertsChannel() {
       name: "Gate & Visitor Alerts",
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
+      lightColor: "#2563EB",
+      sound: "default",
+      enableVibrate: true,
+      showBadge: true,
+    }
+  );
+}
+
+async function ensureAndroidSocietyNoticesChannel() {
+  if (Platform.OS !== "android" || isExpoGoRuntime) {
+    return;
+  }
+
+  await Notifications.setNotificationChannelAsync(
+    SOCIETY_NOTICES_ANDROID_CHANNEL_ID,
+    {
+      name: "Society Notices & Circulars",
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 200, 150, 200],
       lightColor: "#2563EB",
       sound: "default",
       enableVibrate: true,
@@ -82,6 +186,7 @@ export async function requestNotificationPermissionsOnStartup() {
 
   try {
     await ensureAndroidVisitorAlertsChannel();
+    await ensureAndroidSocietyNoticesChannel();
     await ensureGateRingChannel();
 
     const existingPermissionStatus = await Notifications.getPermissionsAsync();

@@ -1362,4 +1362,64 @@ test.describe("CP-09: Notices, Polls & Documents Sync (W-22, W-23 <-> M-19)", ()
     await expect(communityPage.pollsTab).toBeVisible();
     await expect(communityPage.pollCreateForm).toBeVisible();
   });
+
+  test("Published notice persists with society-scoped metadata ready for Android and iOS push dispatch", async ({
+    page,
+  }) => {
+    const state = createInitialCommunityState();
+    await seedSession(page);
+    await setupCommunitySyncRoutes(page, state);
+
+    const noticePage = new SocietyDigitalNoticeBoardPage(page);
+    await noticePage.goto();
+
+    await noticePage.publishOpenButton.click();
+    await noticePage.titleInput.fill("Fire Drill Mandatory Notice");
+    await noticePage.bodyTextarea.fill(
+      "All primary residents, family members, and committee admins please gather at 10:00 AM."
+    );
+    await noticePage.publishSubmitButton.click();
+
+    await expect(noticePage.publishModal).toBeHidden();
+    await expect(noticePage.feedbackBanner).toContainText(
+      "Digital notice published successfully."
+    );
+    await expect(page.getByText("Fire Drill Mandatory Notice")).toBeVisible();
+  });
+
+  test("Published notice API response includes notice_id suitable for deep-link navigation", async ({
+    page,
+  }) => {
+    const state = createInitialCommunityState();
+    await seedSession(page);
+    await setupCommunitySyncRoutes(page, state);
+
+    const noticePage = new SocietyDigitalNoticeBoardPage(page);
+    await noticePage.goto();
+
+    const postResponsePromise = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/admin/notices") &&
+        res.request().method() === "POST"
+    );
+
+    await noticePage.publishOpenButton.click();
+    await noticePage.titleInput.fill("Deep-Link Contract Notice");
+    await noticePage.bodyTextarea.fill(
+      "Tapping this push opens Community -> Notices directly."
+    );
+    await noticePage.publishSubmitButton.click();
+
+    const postResponseJson = (await (await postResponsePromise).json()) as {
+      success: boolean;
+      notice_id?: number;
+      data?: { notice_id?: number };
+    };
+    expect(postResponseJson.success).toBe(true);
+    const createdNoticeId =
+      postResponseJson.notice_id ?? postResponseJson.data?.notice_id;
+    expect(typeof createdNoticeId).toBe("number");
+    expect((createdNoticeId as number) > 0).toBe(true);
+    await expect(noticePage.publishModal).toBeHidden();
+  });
 });

@@ -59,7 +59,7 @@
 | ID | Module Name | Component / File | Status | Specs | Selectors | Notes / Bug Ref |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
 | W-21 | Helpdesk & Complaint Management | `HelpdeskAndComplaintManagementPage` | `[GENERATED]` | 32 | ✅ | `tests/e2e/web/specs/w21-society-admin-helpdesk-and-complaints.spec.ts` |
-| W-22 | Digital Notice Board | `SocietyDigitalNoticeBoardPage` | `[GENERATED]` | 31 | ✅ | `tests/e2e/web/specs/w22-society-admin-digital-notice-board.spec.ts` |
+| W-22 | Digital Notice Board | `SocietyDigitalNoticeBoardPage` | `[GENERATED]` | 32 | ✅ | `tests/e2e/web/specs/w22-society-admin-digital-notice-board.spec.ts` |
 | W-23 | Polls & Documents Management | `PollsAndDocumentsManagementPage` | `[GENERATED]` | 32 | ✅ | `tests/e2e/web/specs/w23-society-admin-polls-and-documents.spec.ts` |
 | W-24 | Society Advertisement Management | `SocietyAdvertisementManagementPage` | `[GENERATED]` | 33 | ✅ | `tests/e2e/web/specs/w24-society-admin-advertisements.spec.ts` |
 | W-25 | Committee Management | `CommitteeManagementPage` | `[GENERATED]` | 38 | ✅ | `tests/e2e/web/specs/w25-society-admin-committee-management.spec.ts` |
@@ -98,7 +98,7 @@
 | M-16 | Family Members | `FamilyMembersSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m16_*.yaml` (4 flows) |
 | M-17 | Amenity Booking | `AmenityBookingSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m17_*.yaml` (4 flows) |
 | M-18 | Vehicle & Parking | `VehicleParkingSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m18_*.yaml` (4 flows) |
-| M-19 | Notices, Polls & Documents | `NoticesPollsDocsSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m19_*.yaml` (4 flows) |
+| M-19 | Notices, Polls & Documents | `NoticesPollsDocsSection` | `[GENERATED]` | 5 | ✅ | `tests/e2e/mobile/flows/m19_*.yaml` (5 flows) |
 
 ---
 
@@ -117,7 +117,7 @@
 | A-10 | `community_engagement_controller` | Notices, polls, voting, documents | `[GENERATED]` | 49 | `tests/e2e/web/specs/a10-api-contracts-community-engagement-controller.spec.ts` |
 | A-11 | `society_committee_rbac_controller` | Committee members, roles, permissions | `[GENERATED]` | 37 | `tests/e2e/web/specs/a11-api-contracts-society-committee-rbac-controller.spec.ts` |
 | A-12 | `society_advertisement_controller` | Ad campaigns, placement, impressions | `[GENERATED]` | 34 | `tests/e2e/web/specs/a12-api-contracts-society-advertisement-controller.spec.ts` |
-| A-13 | `mobile_push_notifications_controller` | FCM/APNs triggers, device tokens | `[GENERATED]` | 44 | `tests/e2e/web/specs/a13-api-contracts-mobile-push-notifications-controller.spec.ts` |
+| A-13 | `mobile_push_notifications_controller` | FCM/APNs triggers, device tokens | `[GENERATED]` | 47 | `tests/e2e/web/specs/a13-api-contracts-mobile-push-notifications-controller.spec.ts` |
 | A-14 | `swagger_docs_controller` | OpenAPI schema availability & validity | `[GENERATED]` | 36 | `tests/e2e/web/specs/a14-api-contracts-swagger-docs-controller.spec.ts` |
 
 ---

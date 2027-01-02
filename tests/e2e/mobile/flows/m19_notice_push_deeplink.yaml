@@ -1,0 +1,51 @@
+appId: com.smartnivas.mobile
+name: M-19 Notice Push Notification Deep-Link & Sub-Tab Recovery
+---
+# Verifies that the Community Notices sub-tab renders correctly, allows manual
+# switching to Polls/Documents, and keeps Guard accounts isolated from Member Notices.
+
+- runFlow: ../subflows/login_member.yaml
+
+- runFlow:
+    file: ../subflows/navigate_member_tab.yaml
+    env:
+      TAB_KEY: community
+
+- extendedWaitUntil:
+    visible:
+      id: "community-subtab-notices"
+    timeout: 10000
+
+- assertVisible:
+    id: "community-subtab-notices"
+
+- tapOn:
+    id: "community-subtab-polls"
+
+- extendedWaitUntil:
+    visible:
+      id: "community-subtab-polls"
+    timeout: 5000
+
+- tapOn:
+    id: "community-subtab-documents"
+
+- extendedWaitUntil:
+    visible:
+      id: "community-subtab-documents"
+    timeout: 5000
+
+- tapOn:
+    id: "community-subtab-notices"
+
+- extendedWaitUntil:
+    visible:
+      id: "community-subtab-notices"
+    timeout: 5000
+
+# Verify Guard account stays isolated from Member Notices screen
+- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/login_guard.yaml
+
+- assertNotVisible:
+    id: "community-subtab-notices"

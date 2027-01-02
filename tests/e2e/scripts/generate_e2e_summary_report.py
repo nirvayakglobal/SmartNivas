@@ -270,6 +270,7 @@ def section_label_from_filename(path: Path) -> str:
         "pw-web-auth.json": "Web Unified & Super Admin Login (W-02, W-03)",
         "pw-web-crm.json": "Central Super Admin CRM (W-05 to W-09)",
         "pw-web-admin.json": "Society Admin Portal (W-04, W-10 to W-26)",
+        "pw-api-contracts.json": "API Contracts (A-01 to A-14)",
         "pw-security.json": "API Contracts, Security, PII & IDOR (A-01 to A-14)",
         "pw-features.json": "Mobile Web Features Completion",
         "pw-mobile-compat.json": "Mobile OS & Viewport Compatibility",

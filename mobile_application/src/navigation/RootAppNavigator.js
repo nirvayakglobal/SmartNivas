@@ -21,6 +21,8 @@ export default function RootAppNavigator({
   portalMode,
   portalSetupLocked,
   guardSocietyConfig,
+  pendingNoticeDeepLink,
+  onConsumeNoticeDeepLink,
   onSelectPortal,
   onChangePortal,
   onGuardSocietyVerified,
@@ -135,6 +137,8 @@ export default function RootAppNavigator({
                 {...screenProps}
                 currentUser={currentUser}
                 onLogout={onLogout}
+                pendingNoticeDeepLink={pendingNoticeDeepLink}
+                onConsumeNoticeDeepLink={onConsumeNoticeDeepLink}
               />
             )}
           </RootStack.Screen>

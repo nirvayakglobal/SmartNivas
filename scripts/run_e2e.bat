@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Smart Nivas E2E - Setup & Menu
+title Smart Nivas E2E - Setup ^& Menu
 setlocal EnableDelayedExpansion
 
 for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI\"
@@ -9,7 +9,7 @@ if not "%E2E_LOGGED%"=="1" (
     if not exist "%ROOT_DIR%logs" mkdir "%ROOT_DIR%logs"
     set "E2E_LOGGED=1"
     echo [INFO] Logging full console output to "%CONSOLE_LOG%"
-    powershell -NoProfile -Command "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $OutputEncoding = [System.Text.UTF8Encoding]::new($false); $logPath = '%CONSOLE_LOG%'; if (Test-Path $logPath) { Remove-Item $logPath -Force }; $utf8NoBom = New-Object System.Text.UTF8Encoding($false); $sw = New-Object System.IO.StreamWriter($logPath, $false, $utf8NoBom); $sw.AutoFlush = $true; try { & cmd.exe /c '\"%~f0\" %*' 2>&1 | ForEach-Object { $line = $_ | Out-String; $line = $line -replace '\r?\n$', ''; Write-Host $line; $clean = [regex]::Replace($line, '\x1B\[[0-9;?]*[ -/]*[@-~]|\x1B\][^\x07]*\x07', ''); if ($clean.Trim().Length -gt 0) { $sw.WriteLine('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $clean) } else { $sw.WriteLine('') } } } finally { $sw.Dispose() }; exit $LASTEXITCODE"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0e2e_console_logger.ps1" -BatchPath "%~f0" -LogPath "%CONSOLE_LOG%" %*
     exit /b !ERRORLEVEL!
 )
 
@@ -111,17 +111,43 @@ set "E2E_WEB_BASE_URL=http://127.0.0.1:5002"
 set "E2E_API_BASE_URL=http://127.0.0.1:5002"
 set "E2E_MOBILE_WEB_URL=http://localhost:8081"
 
-REM 4. Choose test mode (supports CLI arg: 1/all | 2/visual | 3/mobile | 4/no-emulator)
+set "REPORT_DIR=%ROOT_DIR%logs\reports"
+if not exist "%REPORT_DIR%" mkdir "%REPORT_DIR%"
+
+REM Clear stale JSON/HTML/Maestro reports ONCE at startup (never between menu selections)
+del /q "%REPORT_DIR%\pw-*.json" >nul 2>&1
+del /q "%REPORT_DIR%\playwright-*-results.json" >nul 2>&1
+del /q "%REPORT_DIR%\pytest-gate-push.xml" >nul 2>&1
+del /q "%REPORT_DIR%\smartnivas-e2e-summary.html" >nul 2>&1
+del /q "%REPORT_DIR%\maestro-report.html" >nul 2>&1
+if exist "%REPORT_DIR%\maestro-artifacts" rmdir /s /q "%REPORT_DIR%\maestro-artifacts" >nul 2>&1
+
 set "CHOICE=%~1"
+:select_mode
+REM 4. Choose test mode
 if "%CHOICE%"=="" (
     echo.
     echo [4/5] Select E2E Mode:
-    echo   1. Complete End-to-End Suite ^(Headless Browser + Android Emulator + 100%% Verification^) [Default]
-    echo   2. Complete End-to-End Suite ^(Visible Browser + Android Emulator + 100%% Verification^)
-    echo   3. Mobile Application Functionality only ^(Expo Web + Android Emulator Maestro^)
-    echo   4. Complete End-to-End Suite without Mobile Emulator ^(Headless Browser + Expo Web only^)
+    echo   1.  Complete End-to-End Suite ^(Headless Browser + Android Emulator + 100%% Verification^) [Default]
+    echo   2.  Complete End-to-End Suite ^(Visible Browser + Android Emulator + 100%% Verification^)
+    echo   3.  Backend Gate Push Tests ^(pytest^)
+    echo   4.  Primary Lifecycle Suite ^(e2e/ full-lifecycle^)
+    echo   5.  Web Public Website ^(W-01^)
+    echo   6.  Web Unified ^& Super Admin Login ^(W-02, W-03^)
+    echo   7.  Central Super Admin CRM ^(W-05 to W-09^)
+    echo   8.  Society Admin Portal ^(W-04, W-10 to W-26^)
+    echo   9.  Mobile Expo Web E2E
+    echo   10. API Contracts ^(A-01 to A-14^)
+    echo   11. Security, PII, IDOR ^& API Contracts
+    echo   12. Mobile Web Features Completion
+    echo   13. Mobile OS ^& Viewport Compatibility
+    echo   14. Full Coverage ^& Responsiveness
+    echo   15. Cross-Platform Flows Web ^<^--^> Mobile ^(CP-01 to CP-12^)
+    echo   16. Mobile Native Flows ^(Android Emulator Maestro M-01 to M-19^)
+    echo   17. All Mobile ^(Expo Web + Compatibility + Maestro^)
+    echo   18. Complete End-to-End Suite without Mobile Emulator
     echo.
-    echo Enter choice [1-4, default 1]:
+    echo Enter choice [1-18, default 1]:
     set /p CHOICE=
     if "!CHOICE!"=="" set "CHOICE=1"
 )
@@ -135,76 +161,208 @@ if /i "%~1"=="--ci" (
 
 set "RUN_ISOLATED=0"
 set "ISOLATED_PROJECT="
+set "ISOLATED_LABEL="
 set "RUN_PRIMARY=0"
-set "RUN_PYTEST=1"
-set "RUN_EMULATOR=1"
+set "RUN_PYTEST=0"
+set "RUN_EMULATOR=0"
 set "HEADED_FLAG="
-set "PW_CMD=npx.cmd playwright test --project=full-lifecycle"
+set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --retries=0"
 
 if /i "%CHOICE%"=="1" (
+    set "RUN_PYTEST=1"
     set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=1"
 )
 if /i "%CHOICE%"=="all" (
+    set "RUN_PYTEST=1"
     set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=1"
 )
 if /i "%CHOICE%"=="full" (
+    set "RUN_PYTEST=1"
     set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=1"
 )
 if /i "%CHOICE%"=="2" (
+    set "RUN_PYTEST=1"
     set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=1"
     set "HEADED_FLAG=--headed"
-    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed --retries=0"
 )
 if /i "%CHOICE%"=="visual" (
+    set "RUN_PYTEST=1"
     set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=1"
     set "HEADED_FLAG=--headed"
-    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed --retries=0"
 )
 if /i "%CHOICE%"=="headed" (
+    set "RUN_PYTEST=1"
     set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=1"
     set "HEADED_FLAG=--headed"
-    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed"
+    set "PW_CMD=npx.cmd playwright test --project=full-lifecycle --headed --retries=0"
 )
-if /i "%CHOICE%"=="3" (
+if /i "%CHOICE%"=="3" set "RUN_PYTEST=1"
+if /i "%CHOICE%"=="pytest" set "RUN_PYTEST=1"
+if /i "%CHOICE%"=="4" set "RUN_PRIMARY=1"
+if /i "%CHOICE%"=="full-lifecycle" set "RUN_PRIMARY=1"
+if /i "%CHOICE%"=="5" (
     set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=web-public"
+    set "ISOLATED_LABEL=Web Public Website (W-01)"
+)
+if /i "%CHOICE%"=="web-public" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=web-public"
+    set "ISOLATED_LABEL=Web Public Website (W-01)"
+)
+if /i "%CHOICE%"=="6" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=web-auth"
+    set "ISOLATED_LABEL=Web Unified and Super Admin Login (W-02, W-03)"
+)
+if /i "%CHOICE%"=="web-auth" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=web-auth"
+    set "ISOLATED_LABEL=Web Unified and Super Admin Login (W-02, W-03)"
+)
+if /i "%CHOICE%"=="7" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=web-crm"
+    set "ISOLATED_LABEL=Central Super Admin CRM (W-05 to W-09)"
+)
+if /i "%CHOICE%"=="web-crm" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=web-crm"
+    set "ISOLATED_LABEL=Central Super Admin CRM (W-05 to W-09)"
+)
+if /i "%CHOICE%"=="8" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=web-admin"
+    set "ISOLATED_LABEL=Society Admin Portal (W-04, W-10 to W-26)"
+)
+if /i "%CHOICE%"=="web-admin" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=web-admin"
+    set "ISOLATED_LABEL=Society Admin Portal (W-04, W-10 to W-26)"
+)
+if /i "%CHOICE%"=="9" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=mobile-expo-web"
+    set "ISOLATED_LABEL=Mobile Expo Web E2E"
+)
+if /i "%CHOICE%"=="mobile-expo-web" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=mobile-expo-web"
+    set "ISOLATED_LABEL=Mobile Expo Web E2E"
+)
+if /i "%CHOICE%"=="10" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=api-contracts"
+    set "ISOLATED_LABEL=API Contracts (A-01 to A-14)"
+)
+if /i "%CHOICE%"=="api-contracts" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=api-contracts"
+    set "ISOLATED_LABEL=API Contracts (A-01 to A-14)"
+)
+if /i "%CHOICE%"=="11" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=security"
+    set "ISOLATED_LABEL=API Contracts, Security, PII and IDOR (A-01 to A-14)"
+)
+if /i "%CHOICE%"=="security" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=security"
+    set "ISOLATED_LABEL=API Contracts, Security, PII and IDOR (A-01 to A-14)"
+)
+if /i "%CHOICE%"=="12" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=features"
+    set "ISOLATED_LABEL=Mobile Web Features Completion"
+)
+if /i "%CHOICE%"=="features" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=features"
+    set "ISOLATED_LABEL=Mobile Web Features Completion"
+)
+if /i "%CHOICE%"=="13" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=mobile-compat"
+    set "ISOLATED_LABEL=Mobile OS and Viewport Compatibility"
+)
+if /i "%CHOICE%"=="mobile-compat" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=mobile-compat"
+    set "ISOLATED_LABEL=Mobile OS and Viewport Compatibility"
+)
+if /i "%CHOICE%"=="14" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=full-coverage"
+    set "ISOLATED_LABEL=Full Coverage and Responsiveness"
+)
+if /i "%CHOICE%"=="full-coverage" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=full-coverage"
+    set "ISOLATED_LABEL=Full Coverage and Responsiveness"
+)
+if /i "%CHOICE%"=="15" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=cross-platform"
+    set "ISOLATED_LABEL=Cross-Platform Flows Web to Mobile (CP-01 to CP-12)"
+)
+if /i "%CHOICE%"=="cross-platform" (
+    set "RUN_ISOLATED=1"
+    set "ISOLATED_PROJECT=cross-platform"
+    set "ISOLATED_LABEL=Cross-Platform Flows Web to Mobile (CP-01 to CP-12)"
+)
+if /i "%CHOICE%"=="16" set "RUN_EMULATOR=1"
+if /i "%CHOICE%"=="maestro" set "RUN_EMULATOR=1"
+if /i "%CHOICE%"=="17" (
     set "RUN_PYTEST=1"
-    set "ISOLATED_PROJECT=--project=mobile-expo-web --project=mobile-compat"
+    set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=1"
+    set "ISOLATED_PROJECT=MOBILE_PRESET"
 )
 if /i "%CHOICE%"=="mobile" (
-    set "RUN_ISOLATED=1"
     set "RUN_PYTEST=1"
-    set "ISOLATED_PROJECT=--project=mobile-expo-web --project=mobile-compat"
+    set "RUN_ISOLATED=1"
+    set "RUN_EMULATOR=1"
+    set "ISOLATED_PROJECT=MOBILE_PRESET"
 )
-if /i "%CHOICE%"=="4" (
+if /i "%CHOICE%"=="18" (
+    set "RUN_PYTEST=1"
     set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
     set "RUN_EMULATOR=0"
 )
 if /i "%CHOICE%"=="no-emulator" (
+    set "RUN_PYTEST=1"
     set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
     set "RUN_EMULATOR=0"
 )
 if /i "%CHOICE%"=="expo-web" (
+    set "RUN_PYTEST=1"
     set "RUN_PRIMARY=1"
     set "RUN_ISOLATED=1"
     set "RUN_EMULATOR=0"
 )
 
-set "REPORT_DIR=%ROOT_DIR%logs\reports"
-if not exist "%REPORT_DIR%" mkdir "%REPORT_DIR%"
-
-REM Clear stale JSON/HTML reports from previous runs so the final summary reflects only this run
-del /q "%REPORT_DIR%\pw-*.json" >nul 2>&1
-del /q "%REPORT_DIR%\playwright-*-results.json" >nul 2>&1
-del /q "%REPORT_DIR%\pytest-gate-push.xml" >nul 2>&1
-del /q "%REPORT_DIR%\smartnivas-e2e-summary.html" >nul 2>&1
+if "%RUN_PYTEST%%RUN_PRIMARY%%RUN_ISOLATED%%RUN_EMULATOR%"=="0000" (
+    echo [ERROR] Invalid selection: "%CHOICE%".
+    set "CHOICE="
+    if "%CI_MODE%"=="0" goto :select_mode
+    goto :error
+)
 
 echo.
 echo =====================================================================
@@ -223,21 +381,24 @@ if "%RUN_ISOLATED%"=="1" if "%ISOLATED_PROJECT%"=="" (
     echo   - Full Coverage ^& Responsiveness
     echo   - Cross-Platform Flows Web ^<^--^> Mobile ^(CP-01 to CP-12^)
 )
-if "%RUN_ISOLATED%"=="1" if not "%ISOLATED_PROJECT%"=="" (
+if "%RUN_ISOLATED%"=="1" if "%ISOLATED_PROJECT%"=="MOBILE_PRESET" (
     echo   - Mobile Expo Web E2E
     echo   - Mobile OS ^& Viewport Compatibility
+)
+if "%RUN_ISOLATED%"=="1" if not "%ISOLATED_PROJECT%"=="" if not "%ISOLATED_PROJECT%"=="MOBILE_PRESET" (
+    echo   - !ISOLATED_LABEL! ^(!ISOLATED_PROJECT!^)
 )
 if "%RUN_EMULATOR%"=="1" (
     echo   - Mobile Native Flows ^(Maestro M-01 to M-19 on Android Emulator^)
 ) else (
-    echo   - [SKIP] Mobile Native Flows ^(no-emulator mode^)
+    echo   - [SKIP] Mobile Native Flows
 )
 echo   - Final Consolidated HTML Summary Report ^(logs\reports\smartnivas-e2e-summary.html^)
 echo =====================================================================
 
 set "TEST_EXIT=0"
 if "%RUN_PYTEST%"=="1" if exist "%ROOT_DIR%tests\test_gate_push_approval.py" (
-    title Smart Nivas E2E - Backend Gate Push (pytest)
+    title Smart Nivas E2E - Backend Gate Push ^(pytest^)
     echo.
     echo =====================================================================
     echo  [SECTION] Backend Gate Push Tests ^(pytest^)
@@ -293,7 +454,7 @@ if "%RUN_ISOLATED%"=="1" (
                     echo  Project: %%A
                     echo =====================================================================
                     set "PLAYWRIGHT_JSON_OUTPUT_NAME=%REPORT_DIR%\pw-%%A.json"
-                    call npx.cmd playwright test --project=%%A %HEADED_FLAG%
+                    call npx.cmd playwright test --project=%%A %HEADED_FLAG% --retries=0
                     set "SEC_EXIT=!ERRORLEVEL!"
                     if "!SEC_EXIT!"=="0" (
                         echo  --^> [PASS] %%B completed successfully.
@@ -303,7 +464,7 @@ if "%RUN_ISOLATED%"=="1" (
                     )
                 )
             )
-        ) else (
+        ) else if "%ISOLATED_PROJECT%"=="MOBILE_PRESET" (
             for %%S in (
                 "mobile-expo-web|Mobile Expo Web E2E"
                 "mobile-compat|Mobile OS and Viewport Compatibility"
@@ -316,7 +477,7 @@ if "%RUN_ISOLATED%"=="1" (
                     echo  Project: %%A
                     echo =====================================================================
                     set "PLAYWRIGHT_JSON_OUTPUT_NAME=%REPORT_DIR%\pw-%%A.json"
-                    call npx.cmd playwright test --project=%%A %HEADED_FLAG%
+                    call npx.cmd playwright test --project=%%A %HEADED_FLAG% --retries=0
                     set "SEC_EXIT=!ERRORLEVEL!"
                     if "!SEC_EXIT!"=="0" (
                         echo  --^> [PASS] %%B completed successfully.
@@ -325,6 +486,22 @@ if "%RUN_ISOLATED%"=="1" (
                         set "TEST_EXIT=!SEC_EXIT!"
                     )
                 )
+            )
+        ) else (
+            title Smart Nivas E2E - !ISOLATED_LABEL!
+            echo.
+            echo =====================================================================
+            echo  [SECTION] !ISOLATED_LABEL!
+            echo  Project: !ISOLATED_PROJECT!
+            echo =====================================================================
+            set "PLAYWRIGHT_JSON_OUTPUT_NAME=!REPORT_DIR!\pw-!ISOLATED_PROJECT!.json"
+            call npx.cmd playwright test --project=!ISOLATED_PROJECT! %HEADED_FLAG% --retries=0
+            set "SEC_EXIT=!ERRORLEVEL!"
+            if "!SEC_EXIT!"=="0" (
+                echo  --^> [PASS] !ISOLATED_LABEL! completed successfully.
+            ) else (
+                echo  --^> [FAIL] !ISOLATED_LABEL! failed ^(exit code !SEC_EXIT!^). Details saved to logs\reports\pw-!ISOLATED_PROJECT!.json.
+                set "TEST_EXIT=!SEC_EXIT!"
             )
         )
         popd
@@ -341,7 +518,7 @@ if not "!ERRORLEVEL!"=="0" (
 )
 where maestro >nul 2>&1
 if "!ERRORLEVEL!"=="0" (
-    if "%RUN_ISOLATED%"=="1" (
+    if "%RUN_EMULATOR%"=="1" (
         powershell -NoProfile -Command "$devs = (& adb devices 2>$null | Select-String '\tdevice$'); if ($devs) { exit 0 } else { exit 1 }" >nul 2>&1
         if not "!ERRORLEVEL!"=="0" (
             set "ANDROID_EMULATOR_EXE="
@@ -457,7 +634,7 @@ if "!ERRORLEVEL!"=="0" (
                     powershell -NoProfile -ExecutionPolicy Bypass -File "%ISOLATED_E2E_DIR%\mobile\test_gate_push_adb.ps1" -Mode Setup
                 )
                 for /f "usebackq delims=" %%L in (`python -c "import json, os; p=r'%E2E_DIR%\.auth\run-state.json'; d=json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}; print(f'E2E_SOCIETY_CODE={os.environ.get(\"E2E_SOCIETY_CODE\") or d.get(\"societyCode\",\"\")}'); print(f'E2E_GUARD_PASSCODE={os.environ.get(\"E2E_GUARD_PASSCODE\") or d.get(\"guardPasscode\",\"\")}'); print(f'E2E_RESIDENT_PHONE={os.environ.get(\"E2E_RESIDENT_PHONE\") or d.get(\"residentPhone\",\"\")}'); print(f'E2E_RESIDENT_PASSWORD={os.environ.get(\"E2E_RESIDENT_PASSWORD\") or d.get(\"residentPassword\",\"\")}'); print(f'E2E_FLAT_ID={os.environ.get(\"E2E_FLAT_ID\") or d.get(\"flatId\",\"\")}')" 2^>nul`) do set "%%L"
-                title Smart Nivas E2E - Maestro Mobile Flows (M-01 to M-19)
+                title Smart Nivas E2E - Maestro Mobile Flows ^(M-01 to M-19^)
                 echo.
                 echo [5/5] Running Maestro mobile flows ^(tests\e2e\mobile\flows^)...
                 call maestro test --format HTML-DETAILED --output "%REPORT_DIR%\maestro-report.html" --test-output-dir "%REPORT_DIR%\maestro-artifacts" "%ISOLATED_E2E_DIR%\mobile\flows"
@@ -518,23 +695,35 @@ echo    Society Admin: http://127.0.0.1:5002/Society/Admin/login
 echo    Mobile Web:    http://localhost:8081
 echo ---------------------------------------------------------------------
 if "%CI_MODE%"=="0" (
-    set "KEEP_CHOICE="
-    echo Keep E2E test data in smart_nivas_e2e to inspect in UI, or remove it now? [K/r, default K]:
-    set /p KEEP_CHOICE=
-    if /i "!KEEP_CHOICE!"=="r" (
+    echo.
+    echo What would you like to do next?
+    echo   1. Select another test option ^(keeps current logs ^& reports^)
+    echo   2. Exit console ^(clear E2E test data, reports ^& stop servers^)
+    echo   3. Exit console ^(keep E2E test data ^& reports for inspection^)
+    set "NEXT_ACTION="
+    echo Enter choice [1-3, default 1]:
+    set /p NEXT_ACTION=
+    if "!NEXT_ACTION!"=="" set "NEXT_ACTION=1"
+    if "!NEXT_ACTION!"=="1" (
+        set "CHOICE="
+        goto :select_mode
+    )
+    if "!NEXT_ACTION!"=="2" (
         echo.
         echo [CLEANUP 1/3] Removing E2E test data from local smart_nivas_e2e database...
         python "%E2E_DIR%\scripts\sync_test_db.py" --cleanup
-        echo [CLEANUP 2/3] Stopping E2E Flask ^(port 5002^) and Expo Web ^(port 8081^) servers...
+        echo [CLEANUP 2/3] Clearing generated reports ^& stopping E2E servers ^(ports 5002, 8081^)...
+        del /q "%REPORT_DIR%\pw-*.json" >nul 2>&1
+        del /q "%REPORT_DIR%\playwright-*-results.json" >nul 2>&1
+        del /q "%REPORT_DIR%\pytest-gate-push.xml" >nul 2>&1
+        del /q "%REPORT_DIR%\smartnivas-e2e-summary.html" >nul 2>&1
+        del /q "%REPORT_DIR%\maestro-report.html" >nul 2>&1
+        if exist "%REPORT_DIR%\maestro-artifacts" rmdir /s /q "%REPORT_DIR%\maestro-artifacts" >nul 2>&1
         powershell -NoProfile -Command "$pids = Get-NetTCPConnection -LocalPort 5002,8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique; if ($pids) { foreach ($p in $pids) { Write-Host ('  -> Stopping PID ' + $p + '...'); Stop-Process -Id $p -Force -ErrorAction SilentlyContinue } } else { Write-Host '  -> No active E2E servers found on ports 5002/8081.' }"
         echo [CLEANUP 3/3] Cleanup complete.
-        echo.
-        echo Press any key to close...
-        pause >nul
-    ) else (
-        echo [INFO] E2E test data kept in local smart_nivas_e2e for UI inspection.
-        pause
+        exit /b %TEST_EXIT%
     )
+    echo [INFO] E2E test data ^& reports kept for inspection.
 ) else (
     echo [INFO] CI mode: E2E test data kept in local smart_nivas_e2e.
 )

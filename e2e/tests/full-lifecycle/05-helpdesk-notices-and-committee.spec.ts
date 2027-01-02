@@ -27,9 +27,7 @@ test.describe.serial("05 — Helpdesk, Notices & Committee RBAC", () => {
     await page.goto("/Society/Admin/notices");
     await expect(page.locator("body")).not.toContainText("Application Error");
 
-    await page
-      .getByRole("button", { name: /publish notice|new notice|create notice/i })
-      .click();
+    await page.getByTestId("notice-publish-open-btn").click();
     const modalForm = page.locator("form").last();
     await modalForm.locator('input[type="text"]').first().fill(noticeTitle);
     await modalForm

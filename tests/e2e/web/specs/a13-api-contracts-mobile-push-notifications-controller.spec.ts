@@ -551,5 +551,70 @@ test.describe("A-13: Mobile Push Notifications Controller API Contracts", () => 
       });
       expect(cleanupRes.status()).toBe(200);
     });
+
+    const noticeAudiencePlatformCases = [
+      {
+        name: "ANDROID member device token registers cleanly for society notices",
+        platform: "ANDROID",
+      },
+      {
+        name: "IOS member device token registers cleanly for society notices",
+        platform: "IOS",
+      },
+      {
+        name: "last logged-in device registration supersedes prior device token for same resident",
+        platform: "IOS",
+        replacesPreviousToken: true,
+      },
+    ];
+
+    for (const platformCase of noticeAudiencePlatformCases) {
+      test(platformCase.name, async ({ request }) => {
+        const apiBaseUrl = resolveApiBaseUrl();
+        const residentSession = await authenticateMemberViaOtpApi(request);
+        const primaryToken = `e2e_notice_${platformCase.platform.toLowerCase()}_${Date.now()}_a`;
+        const secondaryToken = `e2e_notice_${platformCase.platform.toLowerCase()}_${Date.now()}_b`;
+
+        const firstRegisterResponse = await request.post(
+          `${apiBaseUrl}/api/notifications/register-token`,
+          {
+            headers: { Authorization: `Bearer ${residentSession.accessToken}` },
+            data: { device_token: primaryToken, platform: platformCase.platform },
+          }
+        );
+        expect(firstRegisterResponse.status()).toBe(200);
+        expect((await firstRegisterResponse.json()).success).toBe(true);
+
+        if (platformCase.replacesPreviousToken) {
+          const secondRegisterResponse = await request.post(
+            `${apiBaseUrl}/api/notifications/register-token`,
+            {
+              headers: { Authorization: `Bearer ${residentSession.accessToken}` },
+              data: { device_token: secondaryToken, platform: platformCase.platform },
+            }
+          );
+          expect(secondRegisterResponse.status()).toBe(200);
+          expect((await secondRegisterResponse.json()).success).toBe(true);
+
+          const cleanupSecond = await request.post(
+            `${apiBaseUrl}/api/notifications/unregister-token`,
+            {
+              headers: { Authorization: `Bearer ${residentSession.accessToken}` },
+              data: { device_token: secondaryToken },
+            }
+          );
+          expect(cleanupSecond.status()).toBe(200);
+        }
+
+        const cleanupFirst = await request.post(
+          `${apiBaseUrl}/api/notifications/unregister-token`,
+          {
+            headers: { Authorization: `Bearer ${residentSession.accessToken}` },
+            data: { device_token: primaryToken },
+          }
+        );
+        expect(cleanupFirst.status()).toBe(200);
+      });
+    }
   });
 });

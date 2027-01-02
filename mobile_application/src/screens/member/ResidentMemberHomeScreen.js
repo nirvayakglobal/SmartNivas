@@ -32,6 +32,7 @@ import {
   subscribeToGateDecisionSync,
   dismissGateNotification,
 } from "../../services/gateNotificationHandler";
+import { resolveTargetFlatForNoticeSociety } from "../../services/noticeNotificationDeepLink";
 import { useOptimisticMutation } from "../../hooks/useOptimisticMutation";
 import {
   getTenantItem,
@@ -52,7 +53,12 @@ import VehicleParkingSection from "./sections/VehicleParkingSection";
 import NoticesPollsDocsSection from "./sections/NoticesPollsDocsSection";
 import FamilyMembersSection from "./sections/FamilyMembersSection";
 
-export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
+export default function ResidentMemberHomeScreen({
+  onLogout,
+  currentUser,
+  pendingNoticeDeepLink = null,
+  onConsumeNoticeDeepLink,
+}) {
   const safeAreaInsets = useSafeAreaInsets();
   const [availableFlats, setAvailableFlats] = useState(() => resolveUserFlats(currentUser));
   const [activeFlat, setActiveFlat] = useState(
@@ -78,6 +84,8 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   // Deep-link & signal state
   const [autoOpenPaymentSignal, setAutoOpenPaymentSignal] = useState(0);
   const [focusedTicketId, setFocusedTicketId] = useState(null);
+  const [noticeDeepLinkSignal, setNoticeDeepLinkSignal] = useState(0);
+  const [focusedNoticeId, setFocusedNoticeId] = useState(null);
 
   // Visitor & Gate state (existing)
   const [pendingVisitors, setPendingVisitors] = useState([]);
@@ -292,6 +300,35 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
     fetchSocietyAds();
     fetchCommunityEngagement();
   }, []);
+
+  useEffect(() => {
+    if (!pendingNoticeDeepLink?.signal) {
+      return;
+    }
+
+    const resolution = resolveTargetFlatForNoticeSociety(
+      availableFlats,
+      societyId,
+      pendingNoticeDeepLink.societyId
+    );
+    if (!resolution.matched) {
+      onConsumeNoticeDeepLink?.();
+      return;
+    }
+    if (resolution.flat) {
+      setActiveFlat(resolution.flat);
+      if (resolution.flat.flat_id) {
+        setMobileActiveFlatId(resolution.flat.flat_id);
+      }
+    }
+
+    setCommunityInitialSection("notices");
+    setNoticeDeepLinkSignal((prev) => prev + 1);
+    setFocusedNoticeId(pendingNoticeDeepLink.noticeId || null);
+    setActiveTab("community");
+    fetchCommunityEngagement();
+    onConsumeNoticeDeepLink?.();
+  }, [pendingNoticeDeepLink?.signal]);
 
   const fetchCommunityEngagement = async () => {
     const [pollsRes, docsRes] = await Promise.all([
@@ -1251,6 +1288,8 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         {activeTab === "community" && (
           <NoticesPollsDocsSection
             initialSection={communityInitialSection}
+            forceNoticesSignal={noticeDeepLinkSignal}
+            focusedNoticeId={focusedNoticeId}
             societyNotices={committeeNotices}
             societyPolls={societyPolls}
             societyDocuments={societyDocuments}

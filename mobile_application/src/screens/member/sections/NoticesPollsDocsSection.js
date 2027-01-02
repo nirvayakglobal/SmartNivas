@@ -48,6 +48,8 @@ const DEFAULT_NOTICES = [
 
 export default function NoticesPollsDocsSection({
   initialSection = "notices", // notices | polls | documents
+  forceNoticesSignal = 0,
+  focusedNoticeId = null,
   societyNotices = [],
   societyPolls = [],
   societyDocuments = [],
@@ -77,6 +79,12 @@ export default function NoticesPollsDocsSection({
       setSubTab(initialSection);
     }
   }, [initialSection]);
+
+  useEffect(() => {
+    if (forceNoticesSignal > 0) {
+      setSubTab("notices");
+    }
+  }, [forceNoticesSignal]);
 
   const mergedNotices =
     societyNotices.length > 0

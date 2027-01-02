@@ -13,18 +13,29 @@ Follows SOLID principles (DIP constructor injection), ACID principles, and SKILL
 
 import csv
 import io
+import logging
 import math
+import threading
 from typing import Any, Dict, List, Optional, Tuple
 from werkzeug.security import generate_password_hash
 
 from backend_api.repositories.society_topology_and_user_repository import (
     SocietyTopologyAndUserRepository,
 )
+from backend_api.repositories.device_fcm_token_repository import (
+    DeviceFcmTokenRepository,
+)
 from backend_api.database.mysql_connection_pool_manager import (
     MySQLConnectionPoolManager,
     global_database_connection_manager,
 )
+from backend_api.services.fcm_push_notification_service import (
+    FcmPushNotificationService,
+)
 from backend_api.services.file_storage_service import save_data_url_or_keep_url
+
+SOCIETY_NOTICES_ANDROID_CHANNEL_ID: str = "society_notices"
+logger = logging.getLogger(__name__)
 
 
 class SocietyAdministrationService:
@@ -36,12 +47,23 @@ class SocietyAdministrationService:
         self,
         topology_repository: SocietyTopologyAndUserRepository,
         database_connection_manager: MySQLConnectionPoolManager = global_database_connection_manager,
+        device_token_repository: Optional[DeviceFcmTokenRepository] = None,
+        fcm_push_service: Optional[FcmPushNotificationService] = None,
     ) -> None:
         self._topology_repository: SocietyTopologyAndUserRepository = (
             topology_repository
         )
         self._database_connection_manager: MySQLConnectionPoolManager = (
             database_connection_manager
+        )
+        self._device_token_repository: DeviceFcmTokenRepository = (
+            device_token_repository or DeviceFcmTokenRepository()
+        )
+        self._fcm_push_service: FcmPushNotificationService = (
+            fcm_push_service
+            or FcmPushNotificationService(
+                device_token_repository=self._device_token_repository
+            )
         )
 
     # -------------------------------------------------------------------------
@@ -1426,7 +1448,80 @@ class SocietyAdministrationService:
                     file_path_or_url=stored_attachment_url,
                     file_size_bytes=attachment_item["file_size_bytes"],
                 )
-            return True, "Digital notice published successfully.", new_notice_id
+
+        # Dispatch push notification asynchronously after DB commit so a push
+        # failure or large recipient list never blocks or rolls back publishing.
+        cleaned_title = notice_title.strip()
+        cleaned_body = notice_body_content.strip()
+        push_thread = threading.Thread(
+            target=self._send_notice_push_notifications,
+            kwargs={
+                "society_id": society_id,
+                "notice_id": new_notice_id,
+                "notice_title": cleaned_title,
+                "notice_body_content": cleaned_body,
+            },
+            daemon=True,
+        )
+        push_thread.start()
+
+        return True, "Digital notice published successfully.", new_notice_id
+
+    def _send_notice_push_notifications(
+        self,
+        society_id: int,
+        notice_id: int,
+        notice_title: str,
+        notice_body_content: str,
+    ) -> Dict[str, int]:
+        """
+        Sends an FCM/APNs push notification for a newly published notice to the
+        latest active mobile device of every approved user (primary residents,
+        family members, and society admins) registered for the target society.
+        """
+        try:
+            recipient_tokens: List[str] = (
+                self._device_token_repository.get_active_tokens_for_society_users(
+                    society_id=society_id
+                )
+            )
+            if not recipient_tokens:
+                return {"requested": 0, "sent": 0, "failed": 0, "pruned": 0}
+
+            short_title = notice_title[:80]
+            if len(notice_title) > 80:
+                short_title = f"{short_title}..."
+
+            short_body = " ".join(notice_body_content.split())
+            if len(short_body) > 140:
+                short_body = f"{short_body[:137]}..."
+
+            delivery_summary = self._fcm_push_service.send_push_to_tokens(
+                device_tokens=recipient_tokens,
+                notification_title=f"New Notice: {short_title}",
+                notification_body=short_body,
+                data_payload={
+                    "event_type": "SOCIETY_NOTICE_PUBLISHED",
+                    "notice_id": str(notice_id),
+                    "society_id": str(society_id),
+                },
+                android_channel_id=SOCIETY_NOTICES_ANDROID_CHANNEL_ID,
+            )
+            logger.info(
+                "Notice #%s push broadcast for society #%s completed: %s",
+                notice_id,
+                society_id,
+                delivery_summary,
+            )
+            return delivery_summary
+        except Exception as push_error:
+            logger.warning(
+                "Failed to dispatch push notifications for notice #%s (society #%s): %s",
+                notice_id,
+                society_id,
+                push_error,
+            )
+            return {"requested": 0, "sent": 0, "failed": 0, "pruned": 0}
 
     def retrieve_society_dashboard_metrics(
         self, society_id: int

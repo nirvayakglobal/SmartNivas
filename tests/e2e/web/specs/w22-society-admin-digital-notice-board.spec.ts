@@ -1000,5 +1000,58 @@ test.describe("W-22: Society Digital Notice Board", () => {
       await page.goto("/Society/Admin/notices");
       await expect(page).not.toHaveURL(/\/Society\/Admin\/notices$/);
     });
+
+    test("publishes notice successfully even when downstream push notification delivery has no tokens", async ({
+      page,
+    }) => {
+      await seedAdminSession(page);
+      let submittedTitle = "";
+      let submittedBody = "";
+
+      await page.route("**/api/admin/notices", async (route) => {
+        if (route.request().method() === "GET") {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ success: true, data: [] }),
+          });
+          return;
+        }
+        const payload = route.request().postDataJSON() as {
+          notice_title?: string;
+          notice_body_content?: string;
+        };
+        submittedTitle = payload.notice_title ?? "";
+        submittedBody = payload.notice_body_content ?? "";
+        await route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            message: "Digital notice published successfully.",
+            notice_id: 601,
+          }),
+        });
+      });
+
+      const noticeBoardPage = new SocietyDigitalNoticeBoardPage(page);
+      await noticeBoardPage.goto();
+
+      await noticeBoardPage.publishOpenButton.click();
+      await noticeBoardPage.titleInput.fill("Lift Maintenance Scheduled");
+      await noticeBoardPage.bodyTextarea.fill(
+        "Wing B lift will be serviced from 2:00 PM to 4:00 PM."
+      );
+      await noticeBoardPage.publishSubmitButton.click();
+
+      await expect(noticeBoardPage.publishModal).toBeHidden();
+      await expect(noticeBoardPage.feedbackBanner).toContainText(
+        "Digital notice published successfully."
+      );
+      expect(submittedTitle).toBe("Lift Maintenance Scheduled");
+      expect(submittedBody).toBe(
+        "Wing B lift will be serviced from 2:00 PM to 4:00 PM."
+      );
+    });
   });
 });

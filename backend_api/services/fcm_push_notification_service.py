@@ -190,6 +190,18 @@ class FcmPushNotificationService:
                     "title": notification_title,
                     "body": notification_body,
                 }
+                message_body["apns"] = {
+                    "headers": {"apns-priority": "10"},
+                    "payload": {
+                        "aps": {
+                            "sound": "default",
+                            "alert": {
+                                "title": notification_title,
+                                "body": notification_body,
+                            },
+                        }
+                    },
+                }
             else:
                 message_body["apns"] = {
                     "headers": {"apns-priority": "10"},
