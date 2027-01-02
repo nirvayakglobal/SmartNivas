@@ -116,13 +116,14 @@ export default function MemberPhoneOtpScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView testID="member-phone-otp-screen" style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.container}
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <TouchableOpacity
+            testID="member-reg-back-btn"
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
@@ -143,14 +144,14 @@ export default function MemberPhoneOtpScreen({ navigation }) {
             {errorMessage ? (
               <View testID="member-otp-error-banner" style={styles.errorBanner}>
                 <Ionicons name="alert-circle" size={18} color="#b91c1c" />
-                <Text style={styles.errorText}>{errorMessage}</Text>
+                <Text testID="member-otp-error-text" style={styles.errorText}>{errorMessage}</Text>
               </View>
             ) : null}
 
             {infoMessage ? (
-              <View style={styles.infoBanner}>
+              <View testID="member-otp-info-banner" style={styles.infoBanner}>
                 <Ionicons name="checkmark-circle" size={18} color="#059669" />
-                <Text style={styles.infoText}>
+                <Text testID="member-otp-info-text" style={styles.infoText}>
                   {infoMessage}
                   {debugOtpHint ? ` (Test OTP: ${debugOtpHint})` : ""}
                 </Text>

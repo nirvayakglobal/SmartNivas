@@ -1,0 +1,131 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-14 (1/4): Helpdesk Layout, Navigation Entry Points, Category & Priority Dropdown Modals
+# Covers:
+#   1. Entry via bottom nav ("member-bottom-nav-helpdesk"), KPI card ("member-kpi-tickets-card"),
+#      and Quick Action ("member-quick-action-helpdesk")
+#   2. Form layout: Raise a Complaint / Ticket, Category dropdown, Issue Title, Description + 0/500 counter,
+#      Priority dropdown, Issue Photos (0/3) + Camera & Library triggers, Submit Ticket button, My Tickets
+#   3. Category Dropdown Modal: open, verify default categories, close via X, reopen & select category
+#   4. Priority Dropdown Modal: open, verify Normal/High/Critical options & descriptions, close via X, select High & Critical
+
+- runFlow: ../subflows/login_member.yaml
+
+# Entry 1: Navigate via Dashboard KPI Card -> return Home
+- extendedWaitUntil:
+    visible:
+      id: "member-kpi-tickets-card"
+    timeout: 15000
+- tapOn:
+    id: "member-kpi-tickets-card"
+- extendedWaitUntil:
+    visible: "Raise a Complaint / Ticket"
+    timeout: 10000
+- tapOn: "Home"
+
+# Entry 2: Navigate via Society Modules Quick Action -> return Home
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-helpdesk"
+    timeout: 10000
+- tapOn:
+    id: "member-quick-action-helpdesk"
+- extendedWaitUntil:
+    visible: "Raise a Complaint / Ticket"
+    timeout: 10000
+- tapOn: "Home"
+
+# Entry 3: Navigate via Bottom Nav
+- runFlow:
+    file: ../subflows/navigate_member_tab.yaml
+    env:
+      TARGET_TAB: "Helpdesk"
+      TARGET_HEADER: "Raise a Complaint / Ticket"
+
+# Verify all form controls & labels
+- assertVisible: "Category"
+- assertVisible:
+    id: "helpdesk-category-dropdown-btn"
+- assertVisible: "Issue Title"
+- assertVisible:
+    id: "helpdesk-issue-title-input"
+- assertVisible: "Description"
+- assertVisible:
+    id: "helpdesk-issue-description-input"
+- assertVisible:
+    id: "helpdesk-char-counter"
+- assertVisible: "0/500"
+- assertVisible: "Priority"
+- assertVisible:
+    id: "helpdesk-priority-dropdown-btn"
+- assertVisible: "Issue Photos (0/3)"
+- assertVisible:
+    id: "media-picker-camera-btn"
+- assertVisible:
+    id: "media-picker-library-btn"
+- assertVisible:
+    id: "helpdesk-submit-ticket-btn"
+- assertVisible: "My Tickets"
+
+# Category Dropdown Modal: Open -> Verify options -> Close via X -> Reopen -> Select Plumbing
+- tapOn:
+    id: "helpdesk-category-dropdown-btn"
+- extendedWaitUntil:
+    visible: "Select Category"
+    timeout: 5000
+- assertVisible: "Civil"
+- assertVisible: "Electric"
+- assertVisible: "Plumbing"
+- assertVisible: "Other"
+- tapOn:
+    id: "helpdesk-category-modal-close-btn"
+- assertNotVisible: "Select Category"
+
+- tapOn:
+    id: "helpdesk-category-dropdown-btn"
+- extendedWaitUntil:
+    visible: "Select Category"
+    timeout: 5000
+- tapOn:
+    id: "helpdesk-category-option-plumbing"
+- assertNotVisible: "Select Category"
+- assertVisible: "Plumbing"
+
+# Priority Dropdown Modal: Open -> Verify Normal/High/Critical -> Close via X -> Select High & Critical
+- tapOn:
+    id: "helpdesk-priority-dropdown-btn"
+- extendedWaitUntil:
+    visible: "Select Priority"
+    timeout: 5000
+- assertVisible: "Normal"
+- assertVisible: "Standard community resolution"
+- assertVisible: "High"
+- assertVisible: "Urgent attention needed"
+- assertVisible: "Critical"
+- assertVisible: "Immediate safety or utility outage"
+- tapOn:
+    id: "helpdesk-priority-modal-close-btn"
+- assertNotVisible: "Select Priority"
+
+- tapOn:
+    id: "helpdesk-priority-dropdown-btn"
+- extendedWaitUntil:
+    visible: "Select Priority"
+    timeout: 5000
+- tapOn:
+    id: "helpdesk-priority-option-high"
+- assertNotVisible: "Select Priority"
+- assertVisible: ".*High — Urgent attention needed.*"
+
+- tapOn:
+    id: "helpdesk-priority-dropdown-btn"
+- extendedWaitUntil:
+    visible: "Select Priority"
+    timeout: 5000
+- tapOn:
+    id: "helpdesk-priority-option-critical"
+- assertNotVisible: "Select Priority"
+- assertVisible: ".*Critical — Immediate safety or utility outage.*"

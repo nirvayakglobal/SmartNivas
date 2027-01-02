@@ -1,0 +1,99 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-10: Resident Member Home Shell — Navigation, Header, Bottom Tabs & Logout
+# Covers:
+#   1. Shell renders header (subtitle, title, flat pill, logout button) and bottom nav
+#   2. Bottom navigation switches across Home, Bills, Helpdesk, Staff, and Notices tabs
+#   3. Header back button appears on non-home tabs and returns to Home
+#   4. Hardware back button returns from non-home tab to Home
+#   5. Logout button signs out cleanly to login/portal screen
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "resident-member-home-screen"
+    timeout: 15000
+- assertVisible:
+    id: "member-header-subtitle"
+- assertVisible:
+    id: "member-header-title"
+- assertVisible:
+    id: "member-header-flat-pill"
+- assertVisible:
+    id: "member-logout-btn"
+- assertVisible:
+    id: "member-bottom-nav"
+- assertNotVisible:
+    id: "member-header-back-btn"
+
+# Switch to Bills tab -> header back button appears and title updates
+- tapOn:
+    id: "member-bottom-nav-bills"
+- extendedWaitUntil:
+    visible:
+      id: "member-header-title"
+      text: "Maintenance & Billing"
+    timeout: 10000
+- assertVisible:
+    id: "member-header-back-btn"
+
+# Header back button returns to Home
+- tapOn:
+    id: "member-header-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-header-subtitle"
+    timeout: 10000
+- assertNotVisible:
+    id: "member-header-back-btn"
+
+# Switch to Helpdesk tab -> hardware back returns to Home
+- tapOn:
+    id: "member-bottom-nav-helpdesk"
+- extendedWaitUntil:
+    visible:
+      id: "member-header-title"
+      text: "Helpdesk & Complaints"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-home"
+    timeout: 10000
+- assertNotVisible:
+    id: "member-header-back-btn"
+
+# Switch to Staff tab
+- tapOn:
+    id: "member-bottom-nav-staff"
+- extendedWaitUntil:
+    visible:
+      id: "member-header-title"
+      text: "Daily Staff & Helpers"
+    timeout: 10000
+
+# Switch to Notices / Community tab
+- tapOn:
+    id: "member-bottom-nav-notices"
+- extendedWaitUntil:
+    visible:
+      id: "member-header-title"
+      text: "Notices, Polls & Docs"
+    timeout: 10000
+
+# Return Home via bottom nav Home button
+- tapOn:
+    id: "member-bottom-nav-home"
+- assertNotVisible:
+    id: "member-header-back-btn"
+
+# Logout returns to portal/login screen
+- tapOn:
+    id: "member-logout-btn"
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 10000

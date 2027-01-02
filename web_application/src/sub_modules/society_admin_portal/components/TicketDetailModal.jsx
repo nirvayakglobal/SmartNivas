@@ -68,7 +68,7 @@ export function TicketDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div data-testid="ticket-detail-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
@@ -99,6 +99,8 @@ export function TicketDetailModal({
             )}
           </div>
           <button
+            data-testid="ticket-detail-close-btn"
+            type="button"
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition"
           >
@@ -178,6 +180,7 @@ export function TicketDetailModal({
                   {ticket.attachments.map((photoUrl, idx) => (
                     <div
                       key={idx}
+                      data-testid={`ticket-detail-attachment-${idx}`}
                       onClick={() => setSelectedPhoto(photoUrl)}
                       className="group relative aspect-video rounded-lg overflow-hidden border border-slate-200 cursor-pointer shadow-sm hover:shadow transition"
                     >
@@ -359,6 +362,7 @@ export function TicketDetailModal({
       {/* Lightbox Photo Preview Modal */}
       {selectedPhoto && (
         <div
+          data-testid="ticket-detail-lightbox"
           className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4"
           onClick={() => setSelectedPhoto(null)}
         >
@@ -369,6 +373,8 @@ export function TicketDetailModal({
               className="rounded-lg max-h-[85vh] object-contain shadow-2xl"
             />
             <button
+              data-testid="ticket-detail-lightbox-close-btn"
+              type="button"
               onClick={() => setSelectedPhoto(null)}
               className="absolute top-3 right-3 bg-white/20 hover:bg-white/40 text-white p-2 rounded-full transition"
             >

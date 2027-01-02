@@ -1,0 +1,94 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+---
+# M-03: Guard Society Code Login — Field Validations & Error States
+# Covers:
+#   1. Empty input submission -> client-side required error banner
+#   2. Whitespace-only input -> trimmed empty check -> required error banner
+#   3. Special characters input -> 404 INVALID_SOCIETY_CODE error banner
+#   4. Non-existent society code -> 404 INVALID_SOCIETY_CODE error banner
+#   5. Leading/trailing spaces + lowercase normalization -> clears error & verifies
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 15000
+- tapOn: "Security Guard Portal"
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-screen"
+    timeout: 10000
+
+# Case 1: Empty Society Code submission
+- tapOn:
+    id: "guard-verify-society-code-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-error"
+    timeout: 5000
+- assertVisible:
+    id: "guard-society-code-error-text"
+    text: "Please enter the Society Code provided by your Society Admin."
+
+# Case 2: Whitespace-only Society Code submission
+- tapOn:
+    id: "guard-society-code-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "guard-verify-society-code-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-error"
+    timeout: 5000
+- assertVisible:
+    id: "guard-society-code-error-text"
+    text: "Please enter the Society Code provided by your Society Admin."
+
+# Case 3: Special characters Society Code (404 INVALID_SOCIETY_CODE)
+- tapOn:
+    id: "guard-society-code-input"
+- eraseText: 10
+- inputText: "@#$%!"
+- hideKeyboard
+- tapOn:
+    id: "guard-verify-society-code-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-error"
+    timeout: 10000
+- assertVisible:
+    id: "guard-society-code-error-text"
+    text: ".*Invalid Society Code.*"
+
+# Case 4: Non-existent Society Code (404 INVALID_SOCIETY_CODE)
+- tapOn:
+    id: "guard-society-code-input"
+- eraseText: 20
+- inputText: "NONEXISTENT-SOC-999"
+- hideKeyboard
+- tapOn:
+    id: "guard-verify-society-code-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-error"
+    timeout: 10000
+- assertVisible:
+    id: "guard-society-code-error-text"
+    text: ".*Invalid Society Code.*"
+
+# Case 5: Valid Society Code with leading/trailing spaces clears prior error & navigates to MobileLogin
+- tapOn:
+    id: "guard-society-code-input"
+- eraseText: 30
+- inputText: "  ${E2E_SOCIETY_CODE}  "
+- hideKeyboard
+- tapOn:
+    id: "guard-verify-society-code-btn"
+- extendedWaitUntil:
+    visible: "Enter 4-digit passcode from Admin"
+    timeout: 15000
+- assertNotVisible:
+    id: "guard-society-code-error"

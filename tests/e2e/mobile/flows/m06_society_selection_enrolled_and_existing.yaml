@@ -1,0 +1,80 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_EMAIL: ${E2E_RESIDENT_EMAIL}
+  E2E_STATIC_OTP: ${E2E_STATIC_OTP}
+  E2E_ENROLLED_SOCIETY_ID: ${E2E_ENROLLED_SOCIETY_ID}
+---
+# M-06: Member Society Selection — Existing Memberships & Disabled Card Guard
+# Covers:
+#   1. Reaching MemberSocietySelectionScreen from MemberExistingAccountScreen ("Register with Another Society")
+#   2. Already-enrolled society (APPROVED or PENDING) displays enrolled badge ("Already Registered" / "Approval Pending")
+#   3. Tapping disabled enrolled society card does NOT navigate to MemberRegistrationDetailsScreen
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "New Member? Register & Verify Email"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_RESIDENT_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_RESIDENT_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- copyTextFrom:
+    id: "member-otp-info-text"
+- evalScript: ${output.otp = maestro.copiedText.match(/Test OTP:\s*(\d{6})/)?.[1] || E2E_STATIC_OTP || "123456"}
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${output.otp}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+# Existing account screen -> tap "Register with Another Society"
+- extendedWaitUntil:
+    visible:
+      id: "existing-account-another-society-btn"
+    timeout: 15000
+- tapOn:
+    id: "existing-account-another-society-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "society-selection-list"
+    timeout: 15000
+
+# Verify enrolled society card shows Already Registered / Approval Pending badge and is disabled
+- scrollUntilVisible:
+    element:
+      id: "society-card-${E2E_ENROLLED_SOCIETY_ID}"
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: "society-enrolled-badge-${E2E_ENROLLED_SOCIETY_ID}"
+    text: "Already Registered|Approval Pending"
+
+# Tapping disabled card keeps user on MemberSocietySelectionScreen
+- tapOn:
+    id: "society-card-${E2E_ENROLLED_SOCIETY_ID}"
+- assertVisible:
+    id: "member-society-selection-screen"
+- assertNotVisible: ".*Step 3 of 3.*"

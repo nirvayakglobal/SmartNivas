@@ -1,0 +1,80 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-18: Vehicle & Parking — Layout, Controls, Type & Slot Toggles, Back Navigation
+# Covers:
+#   1. Navigation from Home Dashboard quick action ("member-quick-action-vehicles")
+#   2. Header "Vehicles & Parking", Registered Vehicles, Register New Vehicle, Visitor Parking Pass
+#   3. Vehicle type toggle (4-Wheeler <-> 2-Wheeler) and all registration inputs
+#   4. RC Book / Smart Card Photo attachment picker and Submit button
+#   5. Visitor Parking Pass input, Today/Tomorrow slot chips, and Reserve button
+#   6. Back navigation to Resident Home Dashboard
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Navigate to Vehicles & Parking via Home quick action
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-vehicles"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-vehicles"
+
+- extendedWaitUntil:
+    visible:
+      id: "vehicle-parking-section"
+    timeout: 10000
+- assertVisible: "Vehicles & Parking"
+- assertVisible: "Registered Vehicles"
+- assertVisible: "Register New Vehicle"
+
+# 2. Verify Vehicle Registration form controls & type toggle
+- assertVisible:
+    id: "vehicle-type-4-wheeler"
+- assertVisible:
+    id: "vehicle-type-2-wheeler"
+- assertVisible:
+    id: "vehicle-make-model-input"
+- assertVisible:
+    id: "vehicle-plate-input"
+- assertVisible:
+    id: "vehicle-preferred-bay-input"
+- assertVisible: "RC Book / Smart Card Photo"
+- assertVisible:
+    id: "vehicle-submit-btn"
+
+- tapOn:
+    id: "vehicle-type-2-wheeler"
+- tapOn:
+    id: "vehicle-type-4-wheeler"
+
+# 3. Scroll to Visitor Parking Pass section & verify controls
+- scrollUntilVisible:
+    element:
+      id: "visitor-parking-reserve-btn"
+    direction: DOWN
+- assertVisible: "Visitor Parking Pass"
+- assertVisible:
+    id: "visitor-parking-guest-name-input"
+- assertVisible:
+    id: "visitor-parking-slot-today"
+- assertVisible:
+    id: "visitor-parking-slot-tomorrow"
+- assertVisible:
+    id: "visitor-parking-reserve-btn"
+
+# 4. Toggle Visitor Parking slot chips
+- tapOn:
+    id: "visitor-parking-slot-tomorrow"
+- tapOn:
+    id: "visitor-parking-slot-today"
+
+# 5. Navigate back to Home Dashboard
+- tapOn:
+    id: "member-header-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-vehicles"
+    timeout: 10000

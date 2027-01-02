@@ -1,0 +1,83 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_FAMILY_MEMBER_PHONE: ${E2E_FAMILY_MEMBER_PHONE}
+  E2E_FAMILY_MEMBER_PASSWORD: ${E2E_FAMILY_MEMBER_PASSWORD}
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+# M-19: Notices, Polls & Documents — Sub-tab Switching, Secondary Resident & Guard RBAC
+# Covers:
+#   1. Sub-tab switching across Notices, Polls, and Documents
+#   2. Secondary family member (RESIDENT role) can access Community Notices, Polls & Documents
+#   3. Security Guard role (RBAC) cannot access Resident Portal or Community section
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-notices"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-notices"
+
+- extendedWaitUntil:
+    visible:
+      id: "notices-polls-docs-section"
+    timeout: 10000
+
+# Switch across all 3 sub-tabs
+- assertVisible:
+    id: "notices-feed-list"
+- tapOn:
+    id: "community-subtab-polls"
+- assertVisible:
+    id: "polls-feed-list"
+- tapOn:
+    id: "community-subtab-documents"
+- assertVisible:
+    id: "documents-vault-list"
+- tapOn:
+    id: "community-subtab-notices"
+- assertVisible:
+    id: "notices-feed-list"
+
+# Logout & verify Secondary Family Member (RESIDENT role) has access
+- runFlow: ../subflows/logout.yaml
+
+- runFlow:
+    file: ../subflows/login_member.yaml
+    env:
+      E2E_RESIDENT_PHONE: ${E2E_FAMILY_MEMBER_PHONE}
+      E2E_RESIDENT_PASSWORD: ${E2E_FAMILY_MEMBER_PASSWORD}
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-notices"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-notices"
+- extendedWaitUntil:
+    visible:
+      id: "notices-polls-docs-section"
+    timeout: 10000
+- assertVisible:
+    id: "community-subtab-polls"
+- assertVisible:
+    id: "community-subtab-documents"
+
+# Logout & verify Security Guard cannot access Resident Community section (RBAC)
+- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/login_guard.yaml
+
+- assertNotVisible:
+    id: "member-quick-action-notices"
+- assertNotVisible:
+    id: "member-quick-action-polls"
+- assertNotVisible:
+    id: "member-quick-action-documents"
+- assertNotVisible:
+    id: "member-bottom-nav-notices"
+- assertNotVisible:
+    id: "notices-polls-docs-section"

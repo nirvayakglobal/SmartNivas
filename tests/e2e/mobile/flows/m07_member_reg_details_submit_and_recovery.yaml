@@ -1,0 +1,127 @@
+appId: com.smartnivas.app
+env:
+  E2E_NEW_MEMBER_PHONE: ${E2E_NEW_MEMBER_PHONE}
+  E2E_NEW_MEMBER_EMAIL: ${E2E_NEW_MEMBER_EMAIL}
+  E2E_DEBUG_OTP: ${E2E_DEBUG_OTP}
+  E2E_SOCIETY_NAME: ${E2E_SOCIETY_NAME}
+---
+# M-07: Member Registration Details — Full Submission, Double-Tap Guard & Pending Navigation
+# Covers:
+#   1. Filling valid Name, Wing/Flat, Password, and uploading all 3 Owner KYC documents
+#   2. Rapid double-tap on Submit for Admin Approval is safely guarded by disabled={isSubmitting}
+#   3. Successful POST /api/auth/member/register navigates to MemberApprovalPendingScreen
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "New Member? Register & Verify Email"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_NEW_MEMBER_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_NEW_MEMBER_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${E2E_DEBUG_OTP}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: ".*${E2E_SOCIETY_NAME}.*"
+    timeout: 10000
+- tapOn: ".*${E2E_SOCIETY_NAME}.*"
+
+- extendedWaitUntil:
+    visible:
+      id: "reg-details-screen"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: "reg-details-topology-loading"
+    timeout: 10000
+
+# Fill resident profile
+- tapOn:
+    id: "reg-details-fullname-input"
+- inputText: "Aarav Mehta"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "reg-details-password-input"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-password-input"
+- inputText: "Pass@1234"
+- hideKeyboard
+
+# Upload required Owner KYC documents via device gallery picker
+- scrollUntilVisible:
+    element:
+      id: "reg-details-kyc-upload-AADHAAR_CARD"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-kyc-upload-AADHAAR_CARD"
+- tapOn:
+    text: "Allow.*|While using the app"
+    optional: true
+- tapOn:
+    index: 0
+    optional: true
+
+- scrollUntilVisible:
+    element:
+      id: "reg-details-kyc-upload-FLAT_INDEX_COPY"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-kyc-upload-FLAT_INDEX_COPY"
+- tapOn:
+    index: 0
+    optional: true
+
+- scrollUntilVisible:
+    element:
+      id: "reg-details-kyc-upload-OWNER_PHOTO"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-kyc-upload-OWNER_PHOTO"
+- tapOn:
+    index: 0
+    optional: true
+
+# Rapid double-tap on Submit for Admin Approval
+- scrollUntilVisible:
+    element:
+      id: "reg-details-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-submit-btn"
+- tapOn:
+    id: "reg-details-submit-btn"
+    optional: true
+
+- extendedWaitUntil:
+    visible: ".*Pending.*|.*Approval.*"
+    timeout: 15000

@@ -41,29 +41,29 @@
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
 | W-10 | Society Admin Bootstrap Activation | `SocietyAdminBootstrapActivationPage` | `[GENERATED]` | 29 | ✅ | `tests/e2e/web/specs/w10-society-admin-bootstrap-activation.spec.ts` |
 | W-11 | Society Dashboard Overview | `SocietyDashboardOverviewPage` | `[GENERATED]` | 49 | ✅ | `tests/e2e/web/specs/w11-society-admin-dashboard-overview.spec.ts` |
-| W-12 | Wing & Flat Bulk Generator | `WingAndFlatBulkGeneratorPage` | `[IN_PROGRESS]` | 0 | ❌ | |
-| W-13 | Resident Directory, Matrix, CSV Import/Export, Ownership Transfer & Mobile App Approvals | `ResidentDirectoryAndCsvImportPage` | `[IN_PROGRESS]` | 0 | ❌ | |
-| W-14 | Gates, Security Guard Setup & Geofencing | `GateAndSecurityGuardSetupPage` | `[IN_PROGRESS]` | 0 | ❌ | |
-| W-15 | Visitor Log Register | `SocietyVisitorLogRegisterPage` | `[IN_PROGRESS]` | 0 | ❌ | |
-| W-16 | Daily Staff & Helpers | `DailyStaffAndHelperManagementPage` | `[PENDING]` | 0 | ❌ | |
-| W-17 | Amenities & Vehicles Management | `AmenitiesAndVehiclesManagementPage` | `[PENDING]` | 0 | ❌ | |
+| W-12 | Wing & Flat Bulk Generator | `WingAndFlatBulkGeneratorPage` | `[GENERATED]` | 24 | ✅ | `tests/e2e/web/specs/w12-admin-wing-and-flat-bulk-generator.spec.ts` (Note: unrouted in `DesktopApplicationRouter.jsx`; `/Society/Admin/topology` redirects to `/Society/Admin/residents?tab=WINGS_AND_FLATS`) |
+| W-13 | Resident Directory, Matrix, CSV Import/Export, Ownership Transfer & Mobile App Approvals | `ResidentDirectoryAndCsvImportPage` | `[GENERATED]` | 35 | ✅ | `tests/e2e/web/specs/w13-residents-directory-and-csv-import.spec.ts` |
+| W-14 | Gates, Security Guard Setup & Geofencing | `GateAndSecurityGuardSetupPage` | `[GENERATED]` | 48 | ✅ | `tests/e2e/web/specs/w14-gates-and-security-guard-setup.spec.ts` |
+| W-15 | Visitor Log Register | `SocietyVisitorLogRegisterPage` | `[GENERATED]` | 43 | ✅ | `tests/e2e/web/specs/w15-society-admin-visitor-log-register.spec.ts` |
+| W-16 | Daily Staff & Helpers | `DailyStaffAndHelperManagementPage` | `[GENERATED]` | 27 | ✅ | `tests/e2e/web/specs/w16-society-admin-daily-staff-and-helpers.spec.ts` |
+| W-17 | Amenities & Vehicles Management | `AmenitiesAndVehiclesManagementPage` | `[GENERATED]` | 22 | ✅ | `tests/e2e/web/specs/w17-society-admin-amenities-and-vehicles.spec.ts` |
 
 ### Domain 1D: Society Finance & Accounting (W-18 to W-20)
 | ID | Module Name | Component / File | Status | Specs | Selectors | Notes / Bug Ref |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
-| W-18 | Maintenance & Billing Management | `FinancialAndBillingManagementPage` | `[PENDING]` | 0 | ❌ | |
-| W-19 | Expense Management, Vendors, AMC & Accounting | `ExpenseManagementAndAccountingPage` | `[PENDING]` | 0 | ❌ | |
-| W-20 | Financial Reports | `FinancialReportsPage` | `[PENDING]` | 0 | ❌ | |
+| W-18 | Maintenance & Billing Management | `FinancialAndBillingManagementPage` | `[GENERATED]` | 26 | ✅ | `tests/e2e/web/specs/w18-society-admin-maintenance-and-billing.spec.ts` |
+| W-19 | Expense Management, Vendors, AMC & Accounting | `ExpenseManagementAndAccountingPage` | `[GENERATED]` | 33 | ✅ | `tests/e2e/web/specs/w19-society-admin-expense-management-and-accounting.spec.ts` |
+| W-20 | Financial Reports | `FinancialReportsPage` | `[GENERATED]` | 39 | ✅ | `tests/e2e/web/specs/w20-society-admin-financial-reports.spec.ts` |
 
 ### Domain 1E: Community, Helpdesk & Governance (W-21 to W-26)
 | ID | Module Name | Component / File | Status | Specs | Selectors | Notes / Bug Ref |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
-| W-21 | Helpdesk & Complaint Management | `HelpdeskAndComplaintManagementPage` | `[PENDING]` | 0 | ❌ | |
-| W-22 | Digital Notice Board | `SocietyDigitalNoticeBoardPage` | `[PENDING]` | 0 | ❌ | |
-| W-23 | Polls & Documents Management | `PollsAndDocumentsManagementPage` | `[PENDING]` | 0 | ❌ | |
-| W-24 | Society Advertisement Management | `SocietyAdvertisementManagementPage` | `[PENDING]` | 0 | ❌ | |
-| W-25 | Committee Management | `CommitteeManagementPage` | `[PENDING]` | 0 | ❌ | |
-| W-26 | Roles & Access Matrix | `RolesAndAccessMatrixPage` / `CommitteeAndRoleAccessPage` | `[PENDING]` | 0 | ❌ | |
+| W-21 | Helpdesk & Complaint Management | `HelpdeskAndComplaintManagementPage` | `[GENERATED]` | 32 | ✅ | `tests/e2e/web/specs/w21-society-admin-helpdesk-and-complaints.spec.ts` |
+| W-22 | Digital Notice Board | `SocietyDigitalNoticeBoardPage` | `[GENERATED]` | 31 | ✅ | `tests/e2e/web/specs/w22-society-admin-digital-notice-board.spec.ts` |
+| W-23 | Polls & Documents Management | `PollsAndDocumentsManagementPage` | `[GENERATED]` | 32 | ✅ | `tests/e2e/web/specs/w23-society-admin-polls-and-documents.spec.ts` |
+| W-24 | Society Advertisement Management | `SocietyAdvertisementManagementPage` | `[GENERATED]` | 33 | ✅ | `tests/e2e/web/specs/w24-society-admin-advertisements.spec.ts` |
+| W-25 | Committee Management | `CommitteeManagementPage` | `[GENERATED]` | 38 | ✅ | `tests/e2e/web/specs/w25-society-admin-committee-management.spec.ts` |
+| W-26 | Roles & Access Matrix | `RolesAndAccessMatrixPage` / `CommitteeAndRoleAccessPage` | `[GENERATED]` | 30 | ✅ | `tests/e2e/web/specs/w26-society-admin-roles-and-access-matrix.spec.ts` (Note: `CommitteeAndRoleAccessPage` is unrouted in `DesktopApplicationRouter.jsx`) |
 
 ---
 
@@ -72,45 +72,45 @@
 ### Domain 2A: Mobile Entry, Auth & Onboarding (M-01 to M-08)
 | ID | Module Name | Screen / Component | Status | Flows | Selectors | Notes / Bug Ref |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
-| M-01 | Portal Selection | `PortalSelectionScreen` | `[PENDING]` | 0 | ❌ | |
-| M-02 | Mobile Login Shell | `MobileLoginPage` | `[PENDING]` | 0 | ❌ | |
-| M-03 | Guard Society Code Login | `GuardSocietyCodeScreen` | `[PENDING]` | 0 | ❌ | |
-| M-04 | Member Phone & OTP Login | `MemberPhoneOtpScreen` | `[PENDING]` | 0 | ❌ | |
-| M-05 | Member Existing Account Login | `MemberExistingAccountScreen` | `[PENDING]` | 0 | ❌ | |
-| M-06 | Member Society & Flat Selection | `MemberSocietySelectionScreen` | `[PENDING]` | 0 | ❌ | |
-| M-07 | Member Registration Details | `MemberRegistrationDetailsScreen` | `[PENDING]` | 0 | ❌ | |
-| M-08 | Member Approval Pending | `MemberApprovalPendingScreen` | `[PENDING]` | 0 | ❌ | |
+| M-01 | Portal Selection | `PortalSelectionScreen` | `[GENERATED]` | 9 | ✅ | `tests/e2e/mobile/flows/m01_portal_selection_e2e.yaml` |
+| M-02 | Mobile Login Shell | `MobileLoginPage` | `[GENERATED]` | 5 | ✅ | `tests/e2e/mobile/flows/m02_*.yaml` (5 flows) |
+| M-03 | Guard Society Code Login | `GuardSocietyCodeScreen` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m03_guard_society_code_*.yaml` (4 flows, 13 scenarios) |
+| M-04 | Member Phone & OTP Login | `MemberPhoneOtpScreen` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m04_member_phone_otp_*.yaml` (4 flows, 21 scenarios) |
+| M-05 | Member Existing Account Login | `MemberExistingAccountScreen` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m05_existing_account_*.yaml` (4 flows) |
+| M-06 | Member Society & Flat Selection | `MemberSocietySelectionScreen` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m06_society_selection_*.yaml` (4 flows, 20 scenarios) |
+| M-07 | Member Registration Details | `MemberRegistrationDetailsScreen` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m07_member_reg_details_*.yaml` (4 flows, 17 scenarios) |
+| M-08 | Member Approval Pending | `MemberApprovalPendingScreen` | `[GENERATED]` | 3 | ✅ | `tests/e2e/mobile/flows/m08_member_approval_pending_*.yaml` (3 flows, 11 scenarios) |
 
 ### Domain 2B: Security Guard App (M-09)
 | ID | Module Name | Screen / Component | Status | Flows | Selectors | Notes / Bug Ref |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
-| M-09 | Security Guard Terminal | `SecurityGuardMainScreen` | `[PENDING]` | 0 | ❌ | |
+| M-09 | Security Guard Terminal | `SecurityGuardMainScreen` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m09_*.yaml` (4 flows, 21 scenarios) |
 
 ### Domain 2C: Resident & Committee Member App (M-10 to M-19)
 | ID | Module Name | Screen / Component | Status | Flows | Selectors | Notes / Bug Ref |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
-| M-10 | Resident Member Home Shell | `ResidentMemberHomeScreen` | `[PENDING]` | 0 | ❌ | |
-| M-11 | Home Dashboard & Pre-Approvals | `HomeDashboardSection` | `[PENDING]` | 0 | ❌ | |
-| M-12 | Maintenance Payments & Proof Submission | `MaintenancePaymentsSection` | `[PENDING]` | 0 | ❌ | |
-| M-13 | Committee Maintenance Approvals | `CommitteeMaintenanceApprovalsSection` | `[PENDING]` | 0 | ❌ | |
-| M-14 | Helpdesk & Complaints | `HelpdeskComplaintsSection` | `[PENDING]` | 0 | ❌ | |
-| M-15 | Daily Staff & Helpers | `DailyStaffHelpersSection` | `[PENDING]` | 0 | ❌ | |
-| M-16 | Family Members | `FamilyMembersSection` | `[PENDING]` | 0 | ❌ | |
-| M-17 | Amenity Booking | `AmenityBookingSection` | `[PENDING]` | 0 | ❌ | |
-| M-18 | Vehicle & Parking | `VehicleParkingSection` | `[PENDING]` | 0 | ❌ | |
-| M-19 | Notices, Polls & Documents | `NoticesPollsDocsSection` | `[PENDING]` | 0 | ❌ | |
+| M-10 | Resident Member Home Shell | `ResidentMemberHomeScreen` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m10_member_home_shell_*.yaml` (4 flows) |
+| M-11 | Home Dashboard & Pre-Approvals | `HomeDashboardSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m11_*.yaml` (4 flows) |
+| M-12 | Maintenance Payments & Proof Submission | `MaintenancePaymentsSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m12_*.yaml` (4 flows) |
+| M-13 | Committee Maintenance Approvals | `CommitteeMaintenanceApprovalsSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m13_*.yaml` (4 flows) |
+| M-14 | Helpdesk & Complaints | `HelpdeskComplaintsSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m14_*.yaml` (4 flows) |
+| M-15 | Daily Staff & Helpers | `DailyStaffHelpersSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m15_*.yaml` (4 flows) |
+| M-16 | Family Members | `FamilyMembersSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m16_*.yaml` (4 flows) |
+| M-17 | Amenity Booking | `AmenityBookingSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m17_*.yaml` (4 flows) |
+| M-18 | Vehicle & Parking | `VehicleParkingSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m18_*.yaml` (4 flows) |
+| M-19 | Notices, Polls & Documents | `NoticesPollsDocsSection` | `[GENERATED]` | 4 | ✅ | `tests/e2e/mobile/flows/m19_*.yaml` (4 flows) |
 
 ---
 
 ## Part 3: Backend API Controllers (API & Contract Tests)
 | ID | Controller Name | Primary Scope | Status | Specs | Notes / Bug Ref |
 | :---: | :--- | :--- | :---: | :---: | :--- |
-| A-01 | `authentication_controller` | Login, OTP, tokens, refresh, RBAC guards | `[PENDING]` | 0 | |
-| A-02 | `niravayak_central_crm_controller` | Leads, plans, society onboarding, GST billing | `[PENDING]` | 0 | |
-| A-03 | `society_admin_portal_controller` | Wings, flats, residents, CSV, approvals | `[PENDING]` | 0 | |
-| A-04 | `resident_member_app_controller` | Member profile, family, pre-approvals, vehicles | `[PENDING]` | 0 | |
-| A-05 | `security_guard_gate_controller` | Guard login, geofence, visitor entry/exit | `[PENDING]` | 0 | |
-| A-06 | `society_billing_controller` | Maintenance bills, payment proofs, receipts | `[PENDING]` | 0 | |
+| A-01 | `authentication_controller` | Login, OTP, tokens, refresh, RBAC guards | `[GENERATED]` | 53 | `tests/e2e/web/specs/a01-api-contracts-authentication-controller.spec.ts` |
+| A-02 | `niravayak_central_crm_controller` | Leads, plans, society onboarding, GST billing | `[GENERATED]` | 55 | `tests/e2e/web/specs/a02-api-contracts-niravayak-central-crm-controller.spec.ts` |
+| A-03 | `society_admin_portal_controller` | Wings, flats, residents, CSV, approvals | `[GENERATED]` | 107 | `tests/e2e/web/specs/a03-api-contracts-society-admin-portal-controller.spec.ts` |
+| A-04 | `resident_member_app_controller` | Member profile, family, pre-approvals, vehicles | `[GENERATED]` | 80 | `tests/e2e/web/specs/a04-api-contracts-resident-member-app-controller.spec.ts` |
+| A-05 | `security_guard_gate_controller` | Guard login, geofence, visitor entry/exit | `[GENERATED]` | 62 | `tests/e2e/web/specs/a05-api-contracts-security-guard-gate-controller.spec.ts` |
+| A-06 | `society_billing_controller` | Maintenance bills, payment proofs, receipts | `[GENERATED]` | 74 | `tests/e2e/web/specs/a06-api-contracts-society-billing-controller.spec.ts` |
 | A-07 | `society_accounts_payable_controller` | Expenses, vendors, AMC, ledger reports | `[PENDING]` | 0 | |
 | A-08 | `society_daily_staff_controller` | Daily helpers, attendance, passcodes | `[PENDING]` | 0 | |
 | A-09 | `society_helpdesk_controller` | Complaints, status updates, escalations | `[PENDING]` | 0 | |

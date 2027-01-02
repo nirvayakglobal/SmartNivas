@@ -1,0 +1,119 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-18: Vehicle & Parking — Registration, Visitor Pass Creation & Reload Persistence
+# Covers:
+#   1. Register 4-Wheeler with preferred bay and lowercase plate -> normalized uppercase & saved
+#   2. Register 2-Wheeler without preferred bay -> defaults to Assigned Bay: PENDING
+#   3. Reserve Visitor Parking Pass for Tomorrow slot -> VP-XX bay badge rendered
+#   4. Reload persistence: navigate back to Home and re-open Vehicles & Parking
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-vehicles"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-vehicles"
+
+- extendedWaitUntil:
+    visible:
+      id: "vehicle-parking-section"
+    timeout: 10000
+
+# 1. Register 4-Wheeler with preferred bay
+- tapOn:
+    id: "vehicle-type-4-wheeler"
+- tapOn:
+    id: "vehicle-make-model-input"
+- inputText: "Hyundai Creta"
+- tapOn:
+    id: "vehicle-plate-input"
+- inputText: "gj01xy9001"
+- tapOn:
+    id: "vehicle-preferred-bay-input"
+- inputText: "b2-p14"
+- hideKeyboard
+- tapOn:
+    id: "vehicle-submit-btn"
+
+- extendedWaitUntil:
+    visible: ".*Vehicle submitted for RFID verification.*"
+    timeout: 15000
+- assertVisible:
+    id: "vehicle-card-.*"
+- assertVisible: "GJ01XY9001"
+- assertVisible: "Hyundai Creta · 4-Wheeler"
+- assertVisible: "Assigned Bay: B2-P14"
+
+# 2. Register 2-Wheeler without preferred bay (optional field)
+- scrollUntilVisible:
+    element:
+      id: "vehicle-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "vehicle-type-2-wheeler"
+- tapOn:
+    id: "vehicle-make-model-input"
+- inputText: "Honda Activa 6G"
+- tapOn:
+    id: "vehicle-plate-input"
+- inputText: "GJ01TW4422"
+- hideKeyboard
+- tapOn:
+    id: "vehicle-submit-btn"
+
+- extendedWaitUntil:
+    visible: ".*Vehicle submitted for RFID verification.*"
+    timeout: 15000
+- assertVisible: "GJ01TW4422"
+- assertVisible: "Honda Activa 6G · 2-Wheeler"
+- assertVisible: "Assigned Bay: PENDING"
+
+# 3. Reserve Visitor Parking Pass for Tomorrow slot
+- scrollUntilVisible:
+    element:
+      id: "visitor-parking-reserve-btn"
+    direction: DOWN
+- tapOn:
+    id: "visitor-parking-guest-name-input"
+- inputText: "Rohan Mehta"
+- hideKeyboard
+- tapOn:
+    id: "visitor-parking-slot-tomorrow"
+- tapOn:
+    id: "visitor-parking-reserve-btn"
+
+- extendedWaitUntil:
+    visible: ".*Visitor parking reserved.*"
+    timeout: 15000
+- assertVisible:
+    id: "visitor-parking-card-.*"
+- assertVisible: "Rohan Mehta"
+- assertVisible: "Tomorrow · 10:00 AM - 04:00 PM"
+- assertVisible: "Bay VP-.*"
+
+# 4. Reload persistence: navigate back to Home and re-open Vehicles & Parking
+- tapOn:
+    id: "member-header-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-vehicles"
+    timeout: 10000
+- tapOn:
+    id: "member-quick-action-vehicles"
+
+- extendedWaitUntil:
+    visible:
+      id: "vehicle-parking-section"
+    timeout: 10000
+- assertVisible: "GJ01XY9001"
+- assertVisible: "GJ01TW4422"
+- scrollUntilVisible:
+    element:
+      id: "visitor-parking-card-.*"
+    direction: DOWN
+- assertVisible: "Rohan Mehta"

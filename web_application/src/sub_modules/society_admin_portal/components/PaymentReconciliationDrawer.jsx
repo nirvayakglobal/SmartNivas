@@ -140,10 +140,12 @@ export function PaymentReconciliationDrawer({
 
   return (
     <div
+      data-testid="payment-drawer-backdrop"
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
+        data-testid="payment-drawer"
         className="backdrop-blur-2xl bg-white/95 w-full max-w-xl max-h-[90vh] rounded-3xl shadow-2xl flex flex-col justify-between border border-slate-200/90 animate-in zoom-in-95 duration-150 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -163,6 +165,7 @@ export function PaymentReconciliationDrawer({
             </div>
           </div>
           <button
+            data-testid="payment-drawer-close-btn"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
           >
@@ -173,13 +176,13 @@ export function PaymentReconciliationDrawer({
         {/* Drawer Scrollable Body */}
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           {errorMessage && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2">
+            <div data-testid="payment-drawer-error-alert" className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
           {successMessage && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs font-semibold flex items-center gap-2">
+            <div data-testid="payment-drawer-success-alert" className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs font-semibold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMessage}</span>
             </div>
@@ -192,6 +195,7 @@ export function PaymentReconciliationDrawer({
                 Target Flat Unit
               </label>
               <select
+                data-testid="payment-flat-select"
                 required
                 value={selectedFlatId}
                 onChange={(e) => setSelectedFlatId(e.target.value)}
@@ -216,6 +220,7 @@ export function PaymentReconciliationDrawer({
                   <p className="text-xs text-slate-400">Loading invoices...</p>
                 ) : flatUnpaidInvoices.length > 0 ? (
                   <select
+                    data-testid="payment-invoice-select"
                     value={selectedInvoiceId}
                     onChange={(e) => handleInvoiceChange(e.target.value)}
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-white"
@@ -246,6 +251,7 @@ export function PaymentReconciliationDrawer({
                     ₹
                   </span>
                   <input
+                    data-testid="payment-amount-input"
                     type="number"
                     step="0.01"
                     required
@@ -262,6 +268,7 @@ export function PaymentReconciliationDrawer({
                   Payment Mode
                 </label>
                 <select
+                  data-testid="payment-mode-select"
                   value={paymentMode}
                   onChange={(e) => setPaymentMode(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 bg-white"
@@ -280,6 +287,7 @@ export function PaymentReconciliationDrawer({
                 Receipt / Deposit Date
               </label>
               <input
+                data-testid="payment-date-input"
                 type="date"
                 required
                 value={paymentDate}
@@ -295,6 +303,7 @@ export function PaymentReconciliationDrawer({
                   UTR / Transaction Reference Number
                 </label>
                 <input
+                  data-testid="payment-utr-input"
                   type="text"
                   value={transactionRef}
                   onChange={(e) => setTransactionRef(e.target.value)}
@@ -311,6 +320,7 @@ export function PaymentReconciliationDrawer({
                     Cheque Number
                   </label>
                   <input
+                    data-testid="payment-cheque-number-input"
                     type="text"
                     required
                     value={chequeNumber}
@@ -324,6 +334,7 @@ export function PaymentReconciliationDrawer({
                     Cheque Date
                   </label>
                   <input
+                    data-testid="payment-cheque-date-input"
                     type="date"
                     value={chequeDate}
                     onChange={(e) => setChequeDate(e.target.value)}
@@ -339,6 +350,7 @@ export function PaymentReconciliationDrawer({
                   Drawn On Bank Name
                 </label>
                 <input
+                  data-testid="payment-bank-name-input"
                   type="text"
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
@@ -356,6 +368,7 @@ export function PaymentReconciliationDrawer({
               </label>
               <div className="relative">
                 <input
+                  data-testid="payment-slip-url-input"
                   type="text"
                   value={depositSlipUrl}
                   onChange={(e) => setDepositSlipUrl(e.target.value)}
@@ -371,6 +384,7 @@ export function PaymentReconciliationDrawer({
                 Internal Remarks / Notes
               </label>
               <textarea
+                data-testid="payment-notes-textarea"
                 rows="2"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -384,6 +398,7 @@ export function PaymentReconciliationDrawer({
         {/* Modal Actions Footer */}
         <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between">
           <button
+            data-testid="payment-cancel-btn"
             type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
@@ -391,6 +406,7 @@ export function PaymentReconciliationDrawer({
             Cancel
           </button>
           <button
+            data-testid="payment-submit-btn"
             type="submit"
             form="payment-form"
             disabled={isSubmitting || !selectedFlatId || !amountPaid}

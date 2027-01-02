@@ -1,0 +1,108 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-17: Amenity Booking — Time Slot States & Summary Modal Validations
+# Covers:
+#   1. Maintenance slot ("10:00 AM - 11:00 AM") is disabled & cannot be selected
+#   2. Booked slot ("05:00 PM - 06:00 PM") is disabled & cannot be selected
+#   3. Available slots ("06:00 AM - 07:00 AM", "07:00 AM - 08:00 AM", "08:00 AM - 09:00 AM", "04:00 PM - 05:00 PM", "06:00 PM - 07:00 PM", "07:00 PM - 08:00 PM")
+#   4. Summary Modal opens for paid amenity (Clubhouse: ₹500 fee + ₹1000 deposit = ₹1500)
+#   5. Terms & Rules validation: submitting without accepting terms shows "Terms Required" alert
+#   6. Summary Modal closes via close button ("amenity-summary-close-btn")
+#   7. Summary Modal opens for free amenity (Swimming Pool: ₹0 fee + ₹0 deposit = ₹0)
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-amenities"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-amenities"
+
+- extendedWaitUntil:
+    visible:
+      id: "amenity-booking-section"
+    timeout: 10000
+
+# 1. Verify Maintenance slot cannot be selected
+- scrollUntilVisible:
+    element:
+      id: "amenity-slot-10-00-am-11-00-am"
+    direction: DOWN
+- tapOn:
+    id: "amenity-slot-10-00-am-11-00-am"
+- assertNotVisible:
+    id: "amenity-review-booking-btn"
+
+# 2. Verify Booked slot cannot be selected
+- tapOn:
+    id: "amenity-slot-05-00-pm-06-00-pm"
+- assertNotVisible:
+    id: "amenity-review-booking-btn"
+
+# 3. Verify Available slot selection & Review Booking button
+- tapOn:
+    id: "amenity-slot-07-00-am-08-00-am"
+- assertVisible: "Selected"
+- assertVisible:
+    id: "amenity-review-booking-btn"
+- assertVisible: "Review Booking · 07:00 AM - 08:00 AM"
+
+# 4. Open Summary Modal for Clubhouse (₹500 + ₹1000 = ₹1500)
+- tapOn:
+    id: "amenity-review-booking-btn"
+- extendedWaitUntil:
+    visible:
+      id: "amenity-summary-modal"
+    timeout: 5000
+- assertVisible: "Booking Summary"
+- assertVisible: "Clubhouse"
+- assertVisible: "₹500"
+- assertVisible: "₹1000"
+- assertVisible:
+    id: "amenity-summary-total"
+- assertVisible: "₹1500"
+
+# 5. Terms Required validation when checkbox is unchecked
+- tapOn:
+    id: "amenity-confirm-pay-btn"
+- extendedWaitUntil:
+    visible: "Terms Required"
+    timeout: 5000
+- assertVisible: "Please accept the society amenity rules."
+- tapOn: "OK"
+- assertVisible:
+    id: "amenity-summary-modal"
+
+# 6. Toggle Terms checkbox on/off and close modal cleanly
+- tapOn:
+    id: "amenity-accept-terms-checkbox"
+- tapOn:
+    id: "amenity-accept-terms-checkbox"
+- tapOn:
+    id: "amenity-summary-close-btn"
+- assertNotVisible:
+    id: "amenity-summary-modal"
+
+# 7. Switch to free amenity (Swimming Pool: ₹0 total)
+- scrollUntilVisible:
+    element:
+      id: "amenity-card-swimming_pool"
+    direction: UP
+- tapOn:
+    id: "amenity-card-swimming_pool"
+- tapOn:
+    id: "amenity-slot-08-00-am-09-00-am"
+- tapOn:
+    id: "amenity-review-booking-btn"
+- extendedWaitUntil:
+    visible:
+      id: "amenity-summary-modal"
+    timeout: 5000
+- assertVisible: "Swimming Pool"
+- assertVisible: "₹0"
+- tapOn:
+    id: "amenity-summary-close-btn"

@@ -325,7 +325,10 @@ export function FinancialReportsPage() {
 
       {/* Error alert */}
       {errorMessage && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2">
+        <div
+          data-testid="report-error-banner"
+          className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2"
+        >
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -338,7 +341,7 @@ export function FinancialReportsPage() {
         <div className="space-y-6">
           {/* 4 Aging Buckets Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
+            <div data-testid="defaulters-bucket-0-30" className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600">
                 Current (0 - 30 Days)
               </span>
@@ -348,7 +351,7 @@ export function FinancialReportsPage() {
               <span className="text-[11px] text-slate-400">Recently past due</span>
             </div>
 
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
+            <div data-testid="defaulters-bucket-31-60" className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-orange-600">
                 31 - 60 Days Overdue
               </span>
@@ -358,7 +361,7 @@ export function FinancialReportsPage() {
               <span className="text-[11px] text-slate-400">Second reminder issued</span>
             </div>
 
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
+            <div data-testid="defaulters-bucket-61-90" className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-rose-600">
                 61 - 90 Days Overdue
               </span>
@@ -368,7 +371,7 @@ export function FinancialReportsPage() {
               <span className="text-[11px] text-slate-400">Escalated to committee</span>
             </div>
 
-            <div className="p-4 bg-rose-50/60 border border-rose-200 rounded-2xl shadow-xs">
+            <div data-testid="defaulters-bucket-90-plus" className="p-4 bg-rose-50/60 border border-rose-200 rounded-2xl shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700">
                 90+ Days Critical
               </span>
@@ -392,14 +395,14 @@ export function FinancialReportsPage() {
               </div>
               <div className="text-right">
                 <span className="text-xs text-slate-500">Total Arrears: </span>
-                <span className="text-sm font-bold font-mono text-rose-600">
+                <span data-testid="defaulters-total-arrears" className="text-sm font-bold font-mono text-rose-600">
                   ₹{(defaultersData?.summary_buckets?.grand_total_overdue_inr || 0).toLocaleString("en-IN")}
                 </span>
               </div>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table data-testid="defaulters-table" className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="py-3 px-4">Flat Unit</th>
@@ -490,7 +493,7 @@ export function FinancialReportsPage() {
         <div className="space-y-6">
           {/* Summary Split by Payment Mode */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
+            <div data-testid="collections-total" className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Gross Collections
               </span>
@@ -502,7 +505,7 @@ export function FinancialReportsPage() {
               </span>
             </div>
 
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
+            <div data-testid="collections-upi" className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
                 UPI / Dynamic QR
               </span>
@@ -512,7 +515,7 @@ export function FinancialReportsPage() {
               <span className="text-[11px] text-slate-400">Instant settlements</span>
             </div>
 
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
+            <div data-testid="collections-cheque" className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-purple-600">
                 Bank Cheques
               </span>
@@ -522,7 +525,7 @@ export function FinancialReportsPage() {
               <span className="text-[11px] text-slate-400">Physical bank deposits</span>
             </div>
 
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
+            <div data-testid="collections-neft" className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
                 NEFT / RTGS / IMPS
               </span>
@@ -532,7 +535,7 @@ export function FinancialReportsPage() {
               <span className="text-[11px] text-slate-400">Direct wire transfers</span>
             </div>
 
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
+            <div data-testid="collections-cash" className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
                 Cash Deposits
               </span>
@@ -557,7 +560,7 @@ export function FinancialReportsPage() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table data-testid="collections-table" className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="py-3 px-4">Receipt #</th>
@@ -655,49 +658,49 @@ export function FinancialReportsPage() {
                   Legal compliance under Indian GST Act for Cooperative Housing Societies / RWAs.
                 </p>
               </div>
-              <div className="bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-mono">
+              <div data-testid="gst-society-gstin" className="bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-mono">
                 <span className="text-slate-400">Society GSTIN: </span>
                 <strong className="text-slate-800">{gstData?.society?.gstin || "NOT CONFIGURED"}</strong>
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
-              <div className="p-3 bg-slate-50 rounded-xl">
+              <div data-testid="gst-gross-billed" className="p-3 bg-slate-50 rounded-xl">
                 <span className="text-[10px] font-bold text-slate-400 uppercase">Gross Billed</span>
                 <p className="text-base font-extrabold text-slate-900 font-heading mt-0.5">
                   ₹{(gstData?.summary?.total_gross_invoiced_inr || 0).toLocaleString("en-IN")}
                 </p>
               </div>
 
-              <div className="p-3 bg-emerald-50/60 rounded-xl">
+              <div data-testid="gst-exempt" className="p-3 bg-emerald-50/60 rounded-xl">
                 <span className="text-[10px] font-bold text-emerald-700 uppercase">Exempt Under ₹7.5k</span>
                 <p className="text-base font-extrabold text-emerald-700 font-heading mt-0.5">
                   ₹{(gstData?.summary?.total_exempt_inr || 0).toLocaleString("en-IN")}
                 </p>
               </div>
 
-              <div className="p-3 bg-blue-50/60 rounded-xl">
+              <div data-testid="gst-taxable" className="p-3 bg-blue-50/60 rounded-xl">
                 <span className="text-[10px] font-bold text-blue-700 uppercase">Taxable Value</span>
                 <p className="text-base font-extrabold text-blue-700 font-heading mt-0.5">
                   ₹{(gstData?.summary?.total_taxable_inr || 0).toLocaleString("en-IN")}
                 </p>
               </div>
 
-              <div className="p-3 bg-indigo-50/60 rounded-xl">
+              <div data-testid="gst-cgst" className="p-3 bg-indigo-50/60 rounded-xl">
                 <span className="text-[10px] font-bold text-indigo-700 uppercase">CGST (9%)</span>
                 <p className="text-base font-extrabold text-indigo-700 font-heading mt-0.5">
                   ₹{(gstData?.summary?.total_cgst_inr || 0).toLocaleString("en-IN")}
                 </p>
               </div>
 
-              <div className="p-3 bg-indigo-50/60 rounded-xl">
+              <div data-testid="gst-sgst" className="p-3 bg-indigo-50/60 rounded-xl">
                 <span className="text-[10px] font-bold text-indigo-700 uppercase">SGST (9%)</span>
                 <p className="text-base font-extrabold text-indigo-700 font-heading mt-0.5">
                   ₹{(gstData?.summary?.total_sgst_inr || 0).toLocaleString("en-IN")}
                 </p>
               </div>
 
-              <div className="p-3 bg-indigo-100/70 rounded-xl">
+              <div data-testid="gst-total-output" className="p-3 bg-indigo-100/70 rounded-xl">
                 <span className="text-[10px] font-bold text-indigo-800 uppercase">Total GST Output</span>
                 <p className="text-base font-extrabold text-indigo-900 font-heading mt-0.5">
                   ₹{(gstData?.summary?.total_gst_inr || 0).toLocaleString("en-IN")}
@@ -720,7 +723,7 @@ export function FinancialReportsPage() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table data-testid="gst-table" className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="py-3 px-4">Invoice #</th>
@@ -810,7 +813,7 @@ export function FinancialReportsPage() {
       {activeReportTab === "AD_REVENUE" && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
+            <div data-testid="ad-rev-total" className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 Total Ad Earnings
               </span>
@@ -818,7 +821,7 @@ export function FinancialReportsPage() {
                 ₹{Number(adRevenueData?.summary?.total_earning_inr || 0).toLocaleString("en-IN")}
               </p>
             </div>
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
+            <div data-testid="ad-rev-received" className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 Received Amount
               </span>
@@ -826,7 +829,7 @@ export function FinancialReportsPage() {
                 ₹{Number(adRevenueData?.summary?.received_earning_inr || 0).toLocaleString("en-IN")}
               </p>
             </div>
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
+            <div data-testid="ad-rev-pending" className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 Pending / Partial
               </span>
@@ -834,7 +837,7 @@ export function FinancialReportsPage() {
                 ₹{Number(adRevenueData?.summary?.pending_earning_inr || 0).toLocaleString("en-IN")}
               </p>
             </div>
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
+            <div data-testid="ad-rev-count" className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-card">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 Campaigns in Period
               </span>
@@ -846,7 +849,7 @@ export function FinancialReportsPage() {
 
           <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table data-testid="ad-rev-table" className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#F7F9FB] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                     <th className="py-3 px-4">Sponsor / Advertiser</th>

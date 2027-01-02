@@ -1,0 +1,111 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+# M-09: Security Guard Terminal — Navigation, i18n, Hardware Back & Logout
+# Covers:
+#   1. Top bar identity & default English (EN) labels
+#   2. Language switching (EN -> HI -> GU -> EN) & persistence across relaunch
+#   3. Tab switching across Walk-in, Passcode, Inside, and Staff
+#   4. Hardware back button: closes Flat Modal, closes Scanner Modal, returns non-Walk-in tab to Walk-in
+#   5. Guard logout returns to Mobile Login / Portal Selection
+
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- runFlow: ../subflows/login_guard.yaml
+
+# 1. Verify top bar & default EN labels
+- assertVisible: "SmartNivas"
+- assertVisible: "GATE SECURITY"
+- assertVisible:
+    id: "guard-tab-walkin"
+- assertVisible:
+    id: "guard-tab-passcode"
+- assertVisible:
+    id: "guard-tab-active"
+- assertVisible:
+    id: "guard-tab-staff"
+- assertVisible: "Destination Flat & Resident"
+
+# 2. Language switching: EN -> HI -> GU -> EN
+- tapOn:
+    id: "guard-lang-hi"
+- assertVisible: "गेट सुरक्षा"
+- tapOn:
+    id: "guard-lang-gu"
+- assertVisible: "ગેટ સુરક્ષા"
+
+# Verify language preference persists across app relaunch
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "ગેટ સુરક્ષા"
+    timeout: 15000
+
+# Switch back to EN
+- tapOn:
+    id: "guard-lang-en"
+- assertVisible: "GATE SECURITY"
+
+# 3. Tab switching across all 4 tabs
+- tapOn:
+    id: "guard-tab-passcode"
+- assertVisible:
+    id: "guard-passcode-launch-scanner-btn"
+- assertVisible:
+    id: "guard-passcode-pin-input"
+- assertVisible:
+    id: "guard-passcode-verify-btn"
+
+- tapOn:
+    id: "guard-tab-active"
+- assertVisible: "Active Visitors & Staff Inside"
+- assertVisible:
+    id: "guard-active-refresh-btn"
+
+- tapOn:
+    id: "guard-tab-staff"
+- assertVisible: "Daily Staff & Helpers"
+- assertVisible:
+    id: "guard-staff-code-input"
+- assertVisible:
+    id: "guard-staff-search-input"
+
+# 4. Hardware Back Button behavior
+# 4a. Non-Walk-in tab -> Back returns to Walk-in tab
+- back
+- extendedWaitUntil:
+    visible: "Destination Flat & Resident"
+    timeout: 5000
+
+# 4b. Flat Picker Modal -> Back closes modal
+- tapOn:
+    id: "guard-walkin-select-flat-btn"
+- extendedWaitUntil:
+    visible: "Select Destination Flat"
+    timeout: 5000
+- back
+- assertNotVisible: "Select Destination Flat"
+
+# 4c. QR Scanner Modal -> Back closes modal
+- tapOn:
+    id: "guard-tab-passcode"
+- tapOn:
+    id: "guard-passcode-launch-scanner-btn"
+- tapOn:
+    text: "Allow|While using the app|Only this time"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scan Visitor WhatsApp QR"
+    timeout: 5000
+- back
+- assertNotVisible: "Scan Visitor WhatsApp QR"
+
+# 5. Logout returns to login screen
+- tapOn:
+    id: "guard-logout-btn"
+- extendedWaitUntil:
+    visible: "Enter 4-digit passcode from Admin|Security Guard Portal"
+    timeout: 10000

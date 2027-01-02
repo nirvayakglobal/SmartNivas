@@ -1046,7 +1046,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+    <SafeAreaView testID="resident-member-home-screen" style={styles.safeArea} edges={["top", "left", "right"]}>
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
 
       {/* Header (Aligned with Society Web Admin Top Bar) */}
@@ -1071,18 +1071,18 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             </View>
           )}
           <View style={{ flex: 1 }}>
-            <Text style={styles.headerSub}>
+            <Text testID="member-header-subtitle" style={styles.headerSub}>
               SMARTNIVAS ·{" "}
               {accessProfile.is_committee_member
                 ? `${(accessProfile.portfolio_title || "COMMITTEE").toUpperCase()} · ${(accessProfile.role_name || "MEMBER").toUpperCase()}`
                 : "RESIDENT PORTAL"}
             </Text>
-            <Text style={styles.headerName} numberOfLines={1}>
+            <Text testID="member-header-title" style={styles.headerName} numberOfLines={1}>
               {TAB_TITLES[activeTab] || "Resident Portal"}
             </Text>
           </View>
           {activeFlatDisplayLabel ? (
-            <View style={styles.headerFlatPill}>
+            <View testID="member-header-flat-pill" style={styles.headerFlatPill}>
               <Text style={styles.headerFlatPillText}>
                 {activeFlatDisplayLabel}
               </Text>
@@ -1096,7 +1096,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
       {/* PENDING GATE NOTIFICATION POPUP CARD WITH VISITOR PHOTO */}
       {pendingVisitors.length > 0 && (
-        <View style={styles.alertBannerContainer}>
+        <View testID="member-pending-visitors-banner" style={styles.alertBannerContainer}>
           <View style={styles.alertTitleRow}>
             <Ionicons name="notifications" size={18} color="#78350f" />
             <Text style={styles.alertTitleText}>
@@ -1104,7 +1104,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             </Text>
           </View>
           {pendingVisitors.map((v) => (
-            <View key={v.visit_log_id} style={styles.visitorAlertCard}>
+            <View key={v.visit_log_id} testID={`member-pending-visitor-card-${v.visit_log_id}`} style={styles.visitorAlertCard}>
               <View style={styles.visitorInfoRow}>
                 {v.visitor_photo_url ? (
                   <Image
@@ -1262,10 +1262,10 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         )}
 
         {activeTab === "preapprove" && (
-          <View style={styles.preApproveForm}>
+          <View testID="member-preapprove-screen" style={styles.preApproveForm}>
             <Text style={styles.formTitle}>Generate Guest Passcode & QR</Text>
             {createdPass ? (
-              <View style={styles.passcodeBadgeCard}>
+              <View testID="member-preapprove-pass-card" style={styles.passcodeBadgeCard}>
                 <View
                   ref={qrPassCardRef}
                   collapsable={false}
@@ -1287,7 +1287,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                       onLoad={() => setQrImageLoaded(true)}
                     />
                   </View>
-                  <Text style={styles.passcodeBigNumber}>{createdPass.passcode}</Text>
+                  <Text testID="member-preapprove-passcode" style={styles.passcodeBigNumber}>{createdPass.passcode}</Text>
                   <Text style={styles.passcodeExpiry}>Valid for next 12 hours · Show at Gate</Text>
                 </View>
                 <TouchableOpacity
@@ -1302,6 +1302,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  testID="member-preapprove-new-pass-btn"
                   style={styles.newPassBtn}
                   onPress={() => {
                     setQrImageLoaded(false);
@@ -1330,10 +1331,10 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         )}
 
         {activeTab === "history" && (
-          <View style={styles.historyListContainer}>
+          <View testID="member-history-screen" style={styles.historyListContainer}>
             <Text style={styles.formTitle}>Full Visit & Passcode History</Text>
             {(history.visits || []).map((item) => (
-              <View key={item.visit_log_id} style={styles.historyFullCard}>
+              <View key={item.visit_log_id} testID={`member-history-item-${item.visit_log_id}`} style={styles.historyFullCard}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.historyName}>{item.visitor_full_name}</Text>
                   <Text style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
@@ -1357,8 +1358,8 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
         )}
 
         {activeTab === "committee" && hasCommitteeMobileAccess && (
-          <View style={{ gap: 14 }}>
-            <View style={styles.committeeBanner}>
+          <View testID="member-committee-screen" style={{ gap: 14 }}>
+            <View testID="member-committee-banner" style={styles.committeeBanner}>
               <Ionicons name="shield-checkmark" size={20} color="#2563EB" />
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <Text style={styles.committeeBannerTitle}>
@@ -1373,7 +1374,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
             </View>
             {committeeLoading && <ActivityIndicator size="small" color="#2563EB" />}
             {canAccessMobileFeature("society_overview") && committeeOverview && (
-              <View style={styles.noticesCard}>
+              <View testID="member-committee-overview-card" style={styles.noticesCard}>
                 <Text style={styles.formTitle}>Society Overview</Text>
                 <View style={styles.committeeStatsGrid}>
                   <View style={styles.committeeStatBox}>
@@ -1440,6 +1441,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
       {/* Bottom Tabs */}
       <View
+        testID="member-bottom-nav"
         style={[
           styles.bottomNav,
           { paddingBottom: Math.max(safeAreaInsets.bottom, 8) },
@@ -1532,6 +1534,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
           }}
         >
           <View
+            testID="member-password-modal"
             style={{
               backgroundColor: "#ffffff",
               borderRadius: 16,
@@ -1548,10 +1551,10 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
                 marginBottom: 8,
               }}
             >
-              <Text style={{ fontSize: 17, fontWeight: "700", color: COLORS.inkPrimary }}>
+              <Text testID="member-password-modal-title" style={{ fontSize: 17, fontWeight: "700", color: COLORS.inkPrimary }}>
                 {isPasswordAlreadySet ? "Change Password" : "Create Your Password"}
               </Text>
-              <TouchableOpacity onPress={() => setPasswordModalOpen(false)}>
+              <TouchableOpacity testID="member-password-modal-close-btn" onPress={() => setPasswordModalOpen(false)}>
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
@@ -1600,6 +1603,7 @@ export default function ResidentMemberHomeScreen({ onLogout, currentUser }) {
 
             <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
               <TouchableOpacity
+                testID="member-password-cancel-btn"
                 style={{
                   flex: 1,
                   paddingVertical: 12,

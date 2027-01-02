@@ -432,7 +432,7 @@ export function DailyStaffAndHelperManagementPage() {
   const blacklistedCount = roster.filter((s) => s.status === "Blacklisted").length;
 
   return (
-    <div className="space-y-4 relative pb-10">
+    <div data-testid="daily-staff-page" className="space-y-4 relative pb-10">
       {/* Illustrated Page Banner */}
       <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
@@ -474,12 +474,13 @@ export function DailyStaffAndHelperManagementPage() {
 
       {/* Global Alerts / Feedback */}
       {successMessage && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
+        <div data-testid="staff-success-alert" className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
             <span>{successMessage}</span>
           </div>
           <button
+            data-testid="staff-success-alert-close"
             type="button"
             onClick={() => setSuccessMessage("")}
             className="text-emerald-600 hover:text-emerald-900 cursor-pointer"
@@ -490,12 +491,13 @@ export function DailyStaffAndHelperManagementPage() {
       )}
 
       {errorMessage && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
+        <div data-testid="staff-error-alert" className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
             <span>{errorMessage}</span>
           </div>
           <button
+            data-testid="staff-error-alert-close"
             type="button"
             onClick={() => setErrorMessage("")}
             className="text-rose-600 hover:text-rose-900 cursor-pointer"
@@ -508,6 +510,7 @@ export function DailyStaffAndHelperManagementPage() {
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
+          data-testid="staff-kpi-registered"
           type="button"
           onClick={() => {
             setActiveTab("ROSTER");
@@ -534,6 +537,7 @@ export function DailyStaffAndHelperManagementPage() {
         </button>
 
         <button
+          data-testid="staff-kpi-inside"
           type="button"
           onClick={() => setActiveTab("REPORTS")}
           className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -556,6 +560,7 @@ export function DailyStaffAndHelperManagementPage() {
         </button>
 
         <button
+          data-testid="staff-kpi-pending-kyc"
           type="button"
           onClick={() => {
             setActiveTab("ROSTER");
@@ -581,6 +586,7 @@ export function DailyStaffAndHelperManagementPage() {
         </button>
 
         <button
+          data-testid="staff-kpi-blacklisted"
           type="button"
           onClick={() => {
             setActiveTab("ROSTER");
@@ -685,6 +691,7 @@ export function DailyStaffAndHelperManagementPage() {
               </select>
 
               <button
+                data-testid="staff-refresh-btn"
                 type="button"
                 onClick={fetchRoster}
                 title="Refresh roster"
@@ -710,12 +717,12 @@ export function DailyStaffAndHelperManagementPage() {
 
           {/* Roster Photo-Cards Grid */}
           {isLoading ? (
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] text-sm shadow-card">
+            <div data-testid="staff-roster-loading" className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] text-sm shadow-card">
               <RefreshCw className="w-7 h-7 animate-spin mx-auto text-blue-600 mb-2" />
               Loading staff roster...
             </div>
           ) : roster.length === 0 ? (
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] text-sm space-y-2 shadow-card">
+            <div data-testid="staff-roster-empty" className="bg-white border border-[#E2E8F0] rounded-2xl p-16 text-center text-[#94A3B8] text-sm space-y-2 shadow-card">
               <Users className="w-10 h-10 text-slate-300 mx-auto" />
               <p className="font-semibold text-[#0F172A]">No staff members found</p>
               <p className="text-xs text-[#64748B]">
@@ -725,7 +732,7 @@ export function DailyStaffAndHelperManagementPage() {
           ) : (
             <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+                <table data-testid="staff-roster-table" className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
                       <th className="py-2.5 pl-3 pr-2 w-8">#</th>
@@ -745,6 +752,7 @@ export function DailyStaffAndHelperManagementPage() {
                       return (
                         <tr
                           key={staff.staff_id}
+                          data-testid={`staff-roster-row-${staff.staff_id}`}
                           className={`transition-colors ${
                             isBlacklisted
                               ? "bg-rose-50/30 hover:bg-rose-50/50"
@@ -886,6 +894,7 @@ export function DailyStaffAndHelperManagementPage() {
                             <div className="inline-flex items-center justify-end gap-1">
                               {isInside ? (
                                 <button
+                                  data-testid={`staff-checkout-btn-${staff.staff_id}`}
                                   type="button"
                                   onClick={() => handleManualCheckOut(staff.staff_id)}
                                   className="px-2 py-1 text-[11px] font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-200 rounded-lg transition cursor-pointer"
@@ -904,6 +913,7 @@ export function DailyStaffAndHelperManagementPage() {
                                 </button>
                               ) : !isBlacklisted && staff.status === "Active" ? (
                                 <button
+                                  data-testid={`staff-checkin-btn-${staff.staff_id}`}
                                   type="button"
                                   onClick={() => handleManualCheckIn(staff.staff_id)}
                                   className="px-2 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-200 rounded-lg transition cursor-pointer"
@@ -925,6 +935,7 @@ export function DailyStaffAndHelperManagementPage() {
 
                               {isBlacklisted ? (
                                 <button
+                                  data-testid={`staff-unblacklist-btn-${staff.staff_id}`}
                                   type="button"
                                   onClick={() => handleUnblacklist(staff)}
                                   className="px-2 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition cursor-pointer"
@@ -978,6 +989,7 @@ export function DailyStaffAndHelperManagementPage() {
               </div>
 
               <button
+                data-testid="staff-download-attendance-csv-btn"
                 type="button"
                 onClick={() => handleDownloadCsv("ATTENDANCE")}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition cursor-pointer shrink-0"
@@ -992,6 +1004,7 @@ export function DailyStaffAndHelperManagementPage() {
               <div>
                 <label className="block text-[11px] font-semibold text-[#64748B] mb-1">From Date</label>
                 <input
+                  data-testid="staff-report-start-date"
                   type="date"
                   value={reportStartDate}
                   onChange={(e) => setReportStartDate(e.target.value)}
@@ -1002,6 +1015,7 @@ export function DailyStaffAndHelperManagementPage() {
               <div>
                 <label className="block text-[11px] font-semibold text-[#64748B] mb-1">To Date</label>
                 <input
+                  data-testid="staff-report-end-date"
                   type="date"
                   value={reportEndDate}
                   onChange={(e) => setReportEndDate(e.target.value)}
@@ -1012,6 +1026,7 @@ export function DailyStaffAndHelperManagementPage() {
               <div>
                 <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Category</label>
                 <select
+                  data-testid="staff-report-category-filter"
                   value={reportCategory}
                   onChange={(e) => setReportCategory(e.target.value)}
                   className="px-3 py-1.5 border border-[#E2E8F0] rounded-xl text-xs bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-blue-600 cursor-pointer"
@@ -1026,7 +1041,7 @@ export function DailyStaffAndHelperManagementPage() {
 
             {/* Table */}
             <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl">
-              <table className="min-w-full divide-y divide-[#E2E8F0] text-xs">
+              <table data-testid="staff-attendance-table" className="min-w-full divide-y divide-[#E2E8F0] text-xs">
                 <thead className="bg-[#F8FAFC]">
                   <tr>
                     <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Staff Member</th>
@@ -1040,14 +1055,14 @@ export function DailyStaffAndHelperManagementPage() {
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0] bg-white">
                   {attendanceReport.length === 0 ? (
-                    <tr>
+                    <tr data-testid="staff-attendance-empty">
                       <td colSpan="7" className="text-center py-8 text-[#94A3B8]">
                         No attendance records found for selected period.
                       </td>
                     </tr>
                   ) : (
                     attendanceReport.map((row) => (
-                      <tr key={row.log_id} className="hover:bg-[#F8FAFC] transition-colors">
+                      <tr key={row.log_id} data-testid={`staff-attendance-row-${row.log_id}`} className="hover:bg-[#F8FAFC] transition-colors">
                         <td className="px-4 py-2.5 font-semibold text-[#0F172A]">
                           {row.staff_name}
                           <span className="block text-[11px] text-[#64748B] font-mono font-normal">
@@ -1108,6 +1123,7 @@ export function DailyStaffAndHelperManagementPage() {
               </div>
 
               <button
+                data-testid="staff-download-blacklist-csv-btn"
                 type="button"
                 onClick={() => handleDownloadCsv("BLACKLIST")}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer shrink-0"
@@ -1118,7 +1134,7 @@ export function DailyStaffAndHelperManagementPage() {
             </div>
 
             <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl">
-              <table className="min-w-full divide-y divide-[#E2E8F0] text-xs">
+              <table data-testid="staff-blacklist-audit-table" className="min-w-full divide-y divide-[#E2E8F0] text-xs">
                 <thead className="bg-rose-50/50">
                   <tr>
                     <th className="px-4 py-3 text-left font-bold text-[#64748B] uppercase tracking-wider text-[11px]">Timestamp</th>
@@ -1131,14 +1147,14 @@ export function DailyStaffAndHelperManagementPage() {
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0] bg-white">
                   {blacklistReport.length === 0 ? (
-                    <tr>
+                    <tr data-testid="staff-blacklist-audit-empty">
                       <td colSpan="6" className="text-center py-8 text-[#94A3B8]">
                         No blacklist audit events recorded.
                       </td>
                     </tr>
                   ) : (
                     blacklistReport.map((audit) => (
-                      <tr key={audit.audit_id} className="hover:bg-[#F8FAFC] transition-colors">
+                      <tr key={audit.audit_id} data-testid={`staff-blacklist-audit-row-${audit.audit_id}`} className="hover:bg-[#F8FAFC] transition-colors">
                         <td className="px-4 py-2.5 text-[#64748B] font-mono">
                           {new Date(audit.action_timestamp).toLocaleString([], {
                             dateStyle: "short",
@@ -1183,7 +1199,7 @@ export function DailyStaffAndHelperManagementPage() {
       {/* MODAL 1: HIGH VISIBILITY BLACKLIST CONFIRMATION */}
       {/* ==================================================== */}
       {selectedStaffForBlacklist && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div data-testid="staff-blacklist-modal" className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-modal border-2 border-rose-500">
             {/* Red Alert Header */}
             <div className="bg-rose-600 text-white p-5 flex items-start gap-4">
@@ -1261,7 +1277,7 @@ export function DailyStaffAndHelperManagementPage() {
       {/* MODAL 2: REGISTER NEW STAFF */}
       {/* ==================================================== */}
       {isAddStaffModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div data-testid="staff-register-modal" className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-modal border border-[#E2E8F0] max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
               <h3 className="text-base font-bold text-[#0F172A] font-heading flex items-center gap-2">
@@ -1271,6 +1287,7 @@ export function DailyStaffAndHelperManagementPage() {
                 <span>Register New Daily Staff &amp; Helper</span>
               </h3>
               <button
+                data-testid="staff-register-close-btn"
                 type="button"
                 onClick={() => setIsAddStaffModalOpen(false)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -1340,6 +1357,7 @@ export function DailyStaffAndHelperManagementPage() {
                     Gender
                   </label>
                   <select
+                    data-testid="staff-register-gender-select"
                     value={newStaffForm.gender}
                     onChange={(e) =>
                       setNewStaffForm({ ...newStaffForm, gender: e.target.value })
@@ -1394,6 +1412,7 @@ export function DailyStaffAndHelperManagementPage() {
                   </div>
                   {newStaffForm.photo_url && (
                     <button
+                      data-testid="staff-register-photo-remove-btn"
                       type="button"
                       onClick={() => {
                         setNewStaffForm((prev) => ({ ...prev, photo_url: "" }));
@@ -1413,6 +1432,7 @@ export function DailyStaffAndHelperManagementPage() {
                   Assigned Flats (Comma Separated)
                 </label>
                 <input
+                  data-testid="staff-register-flats-input"
                   type="text"
                   value={newStaffForm.assigned_flats_raw}
                   onChange={(e) =>
@@ -1435,6 +1455,7 @@ export function DailyStaffAndHelperManagementPage() {
                       Identification Type *
                     </label>
                     <select
+                      data-testid="staff-register-id-type-select"
                       value={newStaffForm.id_proof_type}
                       onChange={(e) =>
                         setNewStaffForm({ ...newStaffForm, id_proof_type: e.target.value })
@@ -1454,6 +1475,7 @@ export function DailyStaffAndHelperManagementPage() {
                       ID Document Number
                     </label>
                     <input
+                      data-testid="staff-register-id-number-input"
                       type="text"
                       value={newStaffForm.id_proof_number}
                       onChange={(e) =>
@@ -1479,6 +1501,7 @@ export function DailyStaffAndHelperManagementPage() {
                   <div className="bg-white border border-[#E2E8F0] rounded-xl p-2.5 space-y-2">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <select
+                        data-testid="staff-register-doc-type-select"
                         value={selectedUploadDocType}
                         onChange={(e) => setSelectedUploadDocType(e.target.value)}
                         className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-lg text-xs bg-[#F8FAFC] focus:outline-none focus:border-blue-600"
@@ -1533,6 +1556,7 @@ export function DailyStaffAndHelperManagementPage() {
                               <span className="text-emerald-800 truncate">{docItem.file_name}</span>
                             </div>
                             <button
+                              data-testid={`staff-register-doc-remove-btn-${idx}`}
                               type="button"
                               onClick={() =>
                                 setNewStaffDocuments((prev) => prev.filter((_, i) => i !== idx))
@@ -1551,6 +1575,7 @@ export function DailyStaffAndHelperManagementPage() {
 
                 <div className="flex items-center gap-2 pt-1">
                   <input
+                    data-testid="staff-register-id-verified-checkbox"
                     type="checkbox"
                     id="id_verified_chk"
                     checked={newStaffForm.is_id_proof_verified}
@@ -1594,7 +1619,7 @@ export function DailyStaffAndHelperManagementPage() {
       {/* MODAL 3: VERIFICATION DOCUMENTS & CHECKLIST (Same as Wings, Flats & Residents) */}
       {/* ==================================================== */}
       {viewingStaffDocs && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div data-testid="staff-docs-modal" className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-xl p-6 space-y-4 max-h-[85vh] flex flex-col shadow-modal">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div>
@@ -1608,6 +1633,7 @@ export function DailyStaffAndHelperManagementPage() {
                 </p>
               </div>
               <button
+                data-testid="staff-docs-close-btn"
                 type="button"
                 onClick={() => setViewingStaffDocs(null)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -1671,7 +1697,7 @@ export function DailyStaffAndHelperManagementPage() {
 
                 if (staffDocsList.length === 0) {
                   return (
-                    <div className="py-12 text-center text-slate-400 italic text-xs space-y-2">
+                    <div data-testid="staff-docs-empty" className="py-12 text-center text-slate-400 italic text-xs space-y-2">
                       <FileText className="w-8 h-8 text-slate-300 mx-auto" />
                       <p>No verification documents uploaded for this staff member yet.</p>
                     </div>
@@ -1681,6 +1707,7 @@ export function DailyStaffAndHelperManagementPage() {
                 return staffDocsList.map((docRecord) => (
                   <div
                     key={docRecord.document_id}
+                    data-testid={`staff-docs-item-${docRecord.document_id}`}
                     className="p-3 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-xl flex items-center justify-between gap-3 transition-colors"
                   >
                     <div className="min-w-0 flex items-center gap-2.5">
@@ -1700,6 +1727,7 @@ export function DailyStaffAndHelperManagementPage() {
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
+                        data-testid={`staff-docs-preview-btn-${docRecord.document_id}`}
                         type="button"
                         onClick={() => setPreviewingDocument(docRecord)}
                         className="px-2.5 py-1.5 bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-1"
@@ -1732,6 +1760,7 @@ export function DailyStaffAndHelperManagementPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {!viewingStaffDocs.is_id_proof_verified && (
                   <button
+                    data-testid="staff-docs-verify-id-btn"
                     type="button"
                     onClick={async () => {
                       const res = await fetch(`/api/admin/staff/${viewingStaffDocs.staff_id}`, {
@@ -1753,6 +1782,7 @@ export function DailyStaffAndHelperManagementPage() {
 
                 {viewingStaffDocs.police_verification_status !== "Verified" && (
                   <button
+                    data-testid="staff-docs-verify-police-btn"
                     type="button"
                     onClick={async () => {
                       const res = await fetch(`/api/admin/staff/${viewingStaffDocs.staff_id}`, {
@@ -1776,6 +1806,7 @@ export function DailyStaffAndHelperManagementPage() {
 
                 {viewingStaffDocs.status !== "Active" && viewingStaffDocs.status !== "Blacklisted" && (
                   <button
+                    data-testid="staff-docs-activate-btn"
                     type="button"
                     onClick={async () => {
                       try {
@@ -1803,6 +1834,7 @@ export function DailyStaffAndHelperManagementPage() {
                 )}
 
                 <button
+                  data-testid="staff-docs-footer-close-btn"
                   type="button"
                   onClick={() => setViewingStaffDocs(null)}
                   className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-lg text-xs shadow-2xs transition-all cursor-pointer"
@@ -1819,7 +1851,7 @@ export function DailyStaffAndHelperManagementPage() {
       {/* MODAL 5: DOCUMENT PREVIEW MODAL (Same as Wings, Flats & Residents) */}
       {/* ==================================================== */}
       {previewingDocument && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div data-testid="staff-doc-preview-modal" className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-2xl p-6 space-y-4 max-h-[90vh] flex flex-col shadow-modal">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div className="flex items-center gap-2.5">
@@ -1836,6 +1868,7 @@ export function DailyStaffAndHelperManagementPage() {
                 </div>
               </div>
               <button
+                data-testid="staff-doc-preview-close-btn"
                 type="button"
                 onClick={() => setPreviewingDocument(null)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -1916,6 +1949,7 @@ export function DailyStaffAndHelperManagementPage() {
               <div className="flex items-center gap-2">
                 {previewingDocument.file_path_or_url && (
                   <a
+                    data-testid="staff-doc-preview-download-link"
                     href={previewingDocument.file_path_or_url}
                     download={previewingDocument.file_name}
                     className="inline-flex items-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-all cursor-pointer"
@@ -1925,6 +1959,7 @@ export function DailyStaffAndHelperManagementPage() {
                   </a>
                 )}
                 <button
+                  data-testid="staff-doc-preview-footer-close-btn"
                   type="button"
                   onClick={() => setPreviewingDocument(null)}
                   className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-lg text-xs shadow-2xs transition-all cursor-pointer"

@@ -1,0 +1,59 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_FAMILY_MEMBER_PHONE: ${E2E_FAMILY_MEMBER_PHONE}
+  E2E_FAMILY_MEMBER_PASSWORD: ${E2E_FAMILY_MEMBER_PASSWORD}
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+# M-17: Amenity Booking — Empty State, Secondary Resident Access & Guard RBAC
+# Covers:
+#   1. Primary resident sees Amenity Booking section & empty or populated reservations state
+#   2. Secondary family member (RESIDENT role) can access Amenity Booking
+#   3. Security Guard role (RBAC) cannot access Resident Portal or Amenity Booking
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-amenities"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-amenities"
+
+- extendedWaitUntil:
+    visible:
+      id: "amenity-booking-section"
+    timeout: 10000
+- assertVisible: "My Amenity Reservations"
+
+# Logout & verify Secondary Family Member (RESIDENT role) has access
+- runFlow: ../subflows/logout.yaml
+
+- runFlow:
+    file: ../subflows/login_member.yaml
+    env:
+      E2E_RESIDENT_PHONE: ${E2E_FAMILY_MEMBER_PHONE}
+      E2E_RESIDENT_PASSWORD: ${E2E_FAMILY_MEMBER_PASSWORD}
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-amenities"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-amenities"
+- extendedWaitUntil:
+    visible:
+      id: "amenity-booking-section"
+    timeout: 10000
+- assertVisible: "Amenity Booking"
+
+# Logout & verify Security Guard cannot access Resident Amenity Booking (RBAC)
+- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/login_guard.yaml
+
+- assertNotVisible:
+    id: "member-quick-action-amenities"
+- assertNotVisible:
+    id: "amenity-booking-section"

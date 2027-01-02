@@ -1,0 +1,174 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-16: Family Members — Add Member Modal Field Validations & Controls
+# Covers:
+#   1. Open & close Add Family Member modal
+#   2. Full Name validations: empty, whitespace-only ("   "), 1-char ("A") -> "Invalid Name"
+#   3. Mobile Number validations: empty, 9-digit ("987654321") -> "Invalid Mobile Number"
+#   4. Email validations: invalid format ("invalid-email"), space in email -> "Invalid Email Address"
+#   5. All 8 Relationship chips selection (Spouse, Son, Daughter, Father, Mother, Brother, Sister, Other)
+#   6. Has Mobile Number switch hides/shows Mobile input & disables/enables Gate Alerts switch
+#   7. Stays Regularly & Security Gate Alerts switches
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-family"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-family"
+
+- extendedWaitUntil:
+    visible:
+      id: "family-add-member-btn"
+    timeout: 10000
+
+# 1. Open & close modal
+- tapOn:
+    id: "family-add-member-btn"
+- extendedWaitUntil:
+    visible: "Add Family Member"
+    timeout: 5000
+- tapOn:
+    id: "family-modal-close-btn"
+- assertNotVisible: "Add Family Member"
+
+# Reopen modal for validation cases
+- tapOn:
+    id: "family-add-member-btn"
+- extendedWaitUntil:
+    visible:
+      id: "family-modal-save-btn"
+    timeout: 5000
+
+# Case 1: Empty Full Name -> Invalid Name alert
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: "Invalid Name"
+    timeout: 5000
+- assertVisible: "Please enter the member's full name."
+- tapOn: "OK"
+
+# Case 2: Whitespace-only Full Name ("   ") -> Invalid Name alert
+- tapOn:
+    id: "family-modal-fullname-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: "Invalid Name"
+    timeout: 5000
+- tapOn: "OK"
+
+# Case 3: 1-character Full Name ("A") -> Invalid Name alert
+- tapOn:
+    id: "family-modal-fullname-input"
+- eraseText: 5
+- inputText: "A"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: "Invalid Name"
+    timeout: 5000
+- tapOn: "OK"
+
+# Case 4: Valid Full Name + Empty Mobile Number (Has Mobile ON) -> Invalid Mobile Number
+- tapOn:
+    id: "family-modal-fullname-input"
+- eraseText: 3
+- inputText: "Aarav Patel"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: "Invalid Mobile Number"
+    timeout: 5000
+- assertVisible: "Please enter a valid 10-digit mobile number or turn off 'Has mobile number'."
+- tapOn: "OK"
+
+# Case 5: Valid Full Name + 9-digit Mobile Number -> Invalid Mobile Number
+- tapOn:
+    id: "family-modal-phone-input"
+- inputText: "987654321"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: "Invalid Mobile Number"
+    timeout: 5000
+- tapOn: "OK"
+
+# Case 6: Valid Full Name + Valid 10-digit Mobile + Invalid Email -> Invalid Email Address
+- tapOn:
+    id: "family-modal-phone-input"
+- eraseText: 10
+- inputText: "9876543210"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-email-input"
+- inputText: "invalid-email"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: "Invalid Email Address"
+    timeout: 5000
+- assertVisible: "Please enter a valid email address or leave it blank."
+- tapOn: "OK"
+
+# Case 7: Email containing spaces -> Invalid Email Address
+- tapOn:
+    id: "family-modal-email-input"
+- eraseText: 20
+- inputText: "bad email@test.com"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: "Invalid Email Address"
+    timeout: 5000
+- tapOn: "OK"
+
+# Case 8: Select all 8 Relationship chips
+- tapOn:
+    id: "family-modal-relation-spouse"
+- tapOn:
+    id: "family-modal-relation-daughter"
+- tapOn:
+    id: "family-modal-relation-father"
+- tapOn:
+    id: "family-modal-relation-mother"
+- tapOn:
+    id: "family-modal-relation-brother"
+- tapOn:
+    id: "family-modal-relation-sister"
+- tapOn:
+    id: "family-modal-relation-other"
+- tapOn:
+    id: "family-modal-relation-son"
+
+# Case 9: Toggle Has Mobile Number OFF -> hides phone input, then ON -> shows phone input
+- tapOn:
+    id: "family-modal-has-mobile-switch"
+- assertNotVisible:
+    id: "family-modal-phone-input"
+- assertVisible: "Requires a mobile number to receive alerts"
+- tapOn:
+    id: "family-modal-has-mobile-switch"
+- assertVisible:
+    id: "family-modal-phone-input"
+
+# Case 10: Toggle Stays Regularly & Security Gate Alerts switches
+- tapOn:
+    id: "family-modal-stays-regularly-switch"
+- tapOn:
+    id: "family-modal-alerts-switch"
+- tapOn:
+    id: "family-modal-close-btn"

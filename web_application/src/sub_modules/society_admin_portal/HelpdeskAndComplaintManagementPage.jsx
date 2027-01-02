@@ -381,7 +381,7 @@ export function HelpdeskAndComplaintManagementPage() {
   };
 
   return (
-    <div className="space-y-4 pb-10 font-sans">
+    <div data-testid="helpdesk-management-page" className="space-y-4 pb-10 font-sans">
       {/* Illustrated Page Banner */}
       <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
@@ -426,7 +426,7 @@ export function HelpdeskAndComplaintManagementPage() {
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
-          data-testid="helpdesk-log-complaint-btn"
+          data-testid="helpdesk-kpi-open"
           type="button"
           onClick={() => {
             setActiveTab("KANBAN");
@@ -452,7 +452,7 @@ export function HelpdeskAndComplaintManagementPage() {
         </button>
 
         <button
-          data-testid="helpdesk-log-complaint-btn"
+          data-testid="helpdesk-kpi-assigned"
           type="button"
           onClick={() => {
             setActiveTab("KANBAN");
@@ -478,7 +478,7 @@ export function HelpdeskAndComplaintManagementPage() {
         </button>
 
         <button
-          data-testid="helpdesk-log-complaint-btn"
+          data-testid="helpdesk-kpi-in-progress"
           type="button"
           onClick={() => {
             setActiveTab("KANBAN");
@@ -504,7 +504,7 @@ export function HelpdeskAndComplaintManagementPage() {
         </button>
 
         <button
-          data-testid="helpdesk-log-complaint-btn"
+          data-testid="helpdesk-kpi-resolved"
           type="button"
           onClick={() => {
             setActiveTab("KANBAN");
@@ -668,6 +668,7 @@ export function HelpdeskAndComplaintManagementPage() {
               </select>
 
               <select
+                data-testid="helpdesk-wing-filter-select"
                 value={selectedWingFilter}
                 onChange={(e) => setSelectedWingFilter(e.target.value)}
                 aria-label="Filter by wing"
@@ -682,14 +683,14 @@ export function HelpdeskAndComplaintManagementPage() {
           </div>
 
           {errorMessage && (
-            <div className="mx-5 mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+            <div data-testid="helpdesk-error-banner" className="mx-5 mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
               {errorMessage}
             </div>
           )}
 
           {/* Complaints Table */}
           <div className="overflow-x-auto pb-28">
-            <table className="w-full text-left text-xs">
+            <table data-testid="helpdesk-tickets-table" className="w-full text-left text-xs">
               <thead className="bg-[#F8FAFC] text-[#64748B] border-b border-[#E2E8F0] text-[11px] uppercase font-semibold tracking-wider">
                 <tr>
                   <th className="px-5 py-3">Ticket #</th>
@@ -704,13 +705,13 @@ export function HelpdeskAndComplaintManagementPage() {
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] text-[#334155]">
                 {isLoading ? (
-                  <tr>
+                  <tr data-testid="helpdesk-loading-state">
                     <td colSpan="8" className="text-center py-12 text-[#94A3B8]">
                       Loading complaints...
                     </td>
                   </tr>
                 ) : filteredTickets.length === 0 ? (
-                  <tr>
+                  <tr data-testid="helpdesk-empty-state">
                     <td colSpan="8" className="text-center py-12 text-[#94A3B8] italic">
                       No complaints match the current filter.
                     </td>
@@ -719,6 +720,7 @@ export function HelpdeskAndComplaintManagementPage() {
                   filteredTickets.map((ticket) => (
                     <tr
                       key={ticket.ticket_id}
+                      data-testid={`helpdesk-ticket-row-${ticket.ticket_id}`}
                       onClick={() => openTicketDetail(ticket.ticket_id)}
                       className="hover:bg-[#F8FAFC] transition-colors cursor-pointer"
                     >
@@ -859,13 +861,15 @@ export function HelpdeskAndComplaintManagementPage() {
 
       {/* CREATE TICKET MODAL */}
       {isCreateTicketModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div data-testid="helpdesk-create-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h2 className="text-base font-bold text-slate-900">
                 Log New Resident Complaint
               </h2>
               <button
+                data-testid="helpdesk-create-header-cancel-btn"
+                type="button"
                 onClick={() => setIsCreateTicketModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-xs"
               >

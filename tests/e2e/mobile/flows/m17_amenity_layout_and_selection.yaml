@@ -1,0 +1,108 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-17: Amenity Booking — Layout, Catalog Carousel, Quota Banner & Date Ribbon
+# Covers:
+#   1. Navigation from Home Dashboard quick action ("member-quick-action-amenities")
+#   2. Header "Amenity Booking", Quota banner, 7-day date ribbon, Time Slots grid, My Reservations
+#   3. All 5 amenities in carousel (Clubhouse, Tennis Court, Banquet Hall, Swimming Pool, Guest Rooms)
+#   4. Switching amenity updates quota banner and clears any selected slot
+#   5. Switching date pill in 7-day ribbon clears any selected slot
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Navigate to Amenity Booking via Home quick action
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-amenities"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-amenities"
+
+- extendedWaitUntil:
+    visible:
+      id: "amenity-booking-section"
+    timeout: 10000
+- assertVisible: "Amenity Booking"
+- assertVisible:
+    id: "amenity-quota-banner"
+- assertVisible:
+    id: "amenity-quota-count"
+- assertVisible: "SELECT DATE (7-DAY WINDOW)"
+- assertVisible: "AVAILABLE TIME SLOTS"
+- assertVisible: "My Amenity Reservations"
+
+# 2. Verify all 5 Amenity Cards & Quota updates
+- assertVisible:
+    id: "amenity-card-clubhouse"
+- assertVisible: "Clubhouse"
+- assertVisible: "25 Guests"
+- assertVisible: "₹500 / slot"
+- assertVisible: "Clubhouse Weekly Quota"
+- assertVisible: ".*of 2 weekly slots used"
+
+- tapOn:
+    id: "amenity-card-tennis_court"
+- assertVisible: "Tennis Court"
+- assertVisible: "4 Players"
+- assertVisible: "₹200 / slot"
+- assertVisible: "Tennis Court Weekly Quota"
+
+- tapOn:
+    id: "amenity-card-banquet_hall"
+- assertVisible: "Banquet Hall"
+- assertVisible: "120 Guests"
+- assertVisible: "₹3500 / slot"
+- assertVisible: "Banquet Hall Weekly Quota"
+- assertVisible: ".*of 1 weekly slots used"
+
+- scrollUntilVisible:
+    element:
+      id: "amenity-card-swimming_pool"
+    direction: RIGHT
+- tapOn:
+    id: "amenity-card-swimming_pool"
+- assertVisible: "Swimming Pool"
+- assertVisible: "15 Swimmers"
+- assertVisible: "Free for Residents"
+- assertVisible: "Swimming Pool Weekly Quota"
+- assertVisible: ".*of 4 weekly slots used"
+
+- scrollUntilVisible:
+    element:
+      id: "amenity-card-guest_room"
+    direction: RIGHT
+- tapOn:
+    id: "amenity-card-guest_room"
+- assertVisible: "Guest Rooms"
+- assertVisible: "2 Adults"
+- assertVisible: "₹1200 / slot"
+- assertVisible: "Guest Rooms Weekly Quota"
+
+# 3. Selecting a slot, then switching amenity clears selected slot
+- tapOn:
+    id: "amenity-slot-06-00-am-07-00-am"
+- assertVisible:
+    id: "amenity-review-booking-btn"
+- scrollUntilVisible:
+    element:
+      id: "amenity-card-clubhouse"
+    direction: LEFT
+- tapOn:
+    id: "amenity-card-clubhouse"
+- assertNotVisible:
+    id: "amenity-review-booking-btn"
+
+# 4. Selecting a slot, then switching date pill clears selected slot
+- tapOn:
+    id: "amenity-slot-06-00-am-07-00-am"
+- assertVisible:
+    id: "amenity-review-booking-btn"
+- assertVisible: "Today"
+- tapOn:
+    id: "amenity-date-pill-.*"
+    index: 1
+- assertNotVisible:
+    id: "amenity-review-booking-btn"

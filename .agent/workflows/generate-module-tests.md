@@ -8,7 +8,18 @@ description: Claim the next [PENDING] module in TEST_COVERAGE_MATRIX.md and gene
 1. Open `TEST_COVERAGE_MATRIX.md` at the repo root.
 2. Find the **first row** with status `[PENDING]`.
 3. **Immediately** change ONLY that row's status from `[PENDING]` to `[IN_PROGRESS]` and save the file.
-4. Announce: `Claimed [ID] - [Module Name]` so the user knows it is safe to start the next parallel chat.
+4. **Rename the current chat title** to `[ID] - [Module Name]` using `ConversationService/UpdateConversation` (from the `conversations` skill) so parallel chats are immediately identifiable in the sidebar:
+   ```powershell
+   $body = @{ conversationId = $env:ANTIGRAVITY_CONVERSATION_ID; annotations = @{ title = "[ID] - [Module Name]" } } | ConvertTo-Json -Depth 3
+   Invoke-RestMethod -Method Post -Uri "http://$($env:ANTIGRAVITY_LS_ADDRESS)/product.v1.ConversationService/UpdateConversation" -Headers @{ "Content-Type" = "application/json"; "Connect-Protocol-Version" = "1"; "x-antigravity-csrf-token" = $env:ANTIGRAVITY_CSRF_TOKEN } -Body $body
+   ```
+   *(If the sandbox blocks the HTTP call, rerun just that command outside the sandbox; if it still fails, continue without blocking test generation.)*
+5. **Update live focus** (`update_focus`) to `Generating tests for [ID] - [Module Name]`.
+6. **Output a prominent claim message** in your visible response immediately (at the very beginning of the run) so the user knows which module is claimed and that it is safe to start the next parallel chat:
+   > **Claimed `[ID]` — `[Module Name]`**
+   > - **Matrix Status:** `[IN_PROGRESS]` in `TEST_COVERAGE_MATRIX.md`
+   > - **Chat Title:** `[ID] - [Module Name]`
+   > - **Parallel Safety:** Safe to start the next parallel chat now.
 
 ## Strict Rules (Non-Negotiable)
 1. **Parallel File Safety:** DO NOT modify shared fixtures (`tests/fixtures/`), global config files, or other modules' files while running in parallel. Only edit this module's own source files (for selectors) and this module's own spec/flow files.

@@ -1,0 +1,132 @@
+appId: com.smartnivas.app
+env:
+  E2E_REG_PHONE: ${E2E_REG_PHONE}
+  E2E_REG_EMAIL: ${E2E_REG_EMAIL}
+  E2E_STATIC_OTP: ${E2E_STATIC_OTP}
+  E2E_SOCIETY_ID: ${E2E_SOCIETY_ID}
+  E2E_SOCIETY_NAME: ${E2E_SOCIETY_NAME}
+---
+# M-06: Member Society Selection — Screen Elements, Navigation & Card Selection
+# Covers:
+#   1. All UI elements & testIDs render on MemberSocietySelectionScreen
+#   2. Loading state resolves to societies list
+#   3. Back button navigates back to MemberPhoneOtpScreen
+#   4. Hardware back button navigates back to MemberPhoneOtpScreen
+#   5. Tapping an eligible society card navigates to MemberRegistrationDetailsScreen
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- extendedWaitUntil:
+    visible: "New Member? Register & Verify Email"
+    timeout: 10000
+- tapOn: "New Member? Register & Verify Email"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_REG_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_REG_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- copyTextFrom:
+    id: "member-otp-info-text"
+- evalScript: ${output.otp = maestro.copiedText.match(/Test OTP:\s*(\d{6})/)?.[1] || E2E_STATIC_OTP || "123456"}
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${output.otp}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+# Verify MemberSocietySelectionScreen elements
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 15000
+- assertVisible:
+    id: "society-selection-back-btn"
+- assertVisible:
+    id: "society-selection-step-pill"
+    text: "Step 2 of 3 • Select Society"
+- assertVisible:
+    id: "society-selection-title"
+    text: "Choose Your Society"
+- assertVisible:
+    id: "society-selection-subtitle"
+    text: "Select the residential society you belong to."
+- assertVisible:
+    id: "society-selection-search-input"
+
+# Wait for societies list to finish loading
+- extendedWaitUntil:
+    visible:
+      id: "society-selection-list"
+    timeout: 15000
+- assertNotVisible:
+    id: "society-selection-loading"
+- assertNotVisible:
+    id: "society-selection-error"
+
+# Back button returns to MemberPhoneOtpScreen
+- tapOn:
+    id: "society-selection-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+- assertNotVisible:
+    id: "member-society-selection-screen"
+
+# Re-enter MemberSocietySelectionScreen and test hardware back button
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+# Re-enter and select an eligible society card -> navigates to MemberRegistrationDetailsScreen
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "society-selection-list"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "society-card-${E2E_SOCIETY_ID}"
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: "society-name-${E2E_SOCIETY_ID}"
+- assertVisible:
+    id: "society-meta-${E2E_SOCIETY_ID}"
+- tapOn:
+    id: "society-card-${E2E_SOCIETY_ID}"
+
+- extendedWaitUntil:
+    visible: ".*Step 3 of 3.*"
+    timeout: 15000
+- assertVisible: ".*${E2E_SOCIETY_NAME}.*"

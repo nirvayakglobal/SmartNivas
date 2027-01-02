@@ -210,7 +210,9 @@ export default function HelpdeskComplaintsSection({
             value={description}
             onChangeText={(txt) => setDescription(txt.slice(0, 500))}
           />
-          <Text style={styles.charCounter}>{description.length}/500</Text>
+          <Text testID="helpdesk-char-counter" style={styles.charCounter}>
+            {description.length}/500
+          </Text>
         </View>
 
         {/* Priority Dropdown */}
@@ -266,7 +268,11 @@ export default function HelpdeskComplaintsSection({
           const draft = feedbackDrafts[tid] || { rating: 5, text: "" };
 
           return (
-            <View key={String(tid)} style={[styles.card, SHADOWS.card]}>
+            <View
+              key={String(tid)}
+              testID={`helpdesk-ticket-card-${tid}`}
+              style={[styles.card, SHADOWS.card]}
+            >
               {/* Header */}
               <View style={styles.ticketHeader}>
                 <Text style={styles.ticketIdText}>
@@ -308,6 +314,7 @@ export default function HelpdeskComplaintsSection({
 
               {/* Footer: Expandable TimelineTracker */}
               <TouchableOpacity
+                testID={`helpdesk-ticket-timeline-toggle-${tid}`}
                 style={styles.timelineToggle}
                 onPress={() => setExpandedTicketId(isExpanded ? null : tid)}
               >
@@ -322,7 +329,10 @@ export default function HelpdeskComplaintsSection({
               </TouchableOpacity>
 
               {isExpanded && (
-                <View style={styles.timelineBox}>
+                <View
+                  testID={`helpdesk-ticket-timeline-box-${tid}`}
+                  style={styles.timelineBox}
+                >
                   <TimelineTracker steps={buildTicketTimeline(t)} />
                 </View>
               )}
@@ -337,6 +347,7 @@ export default function HelpdeskComplaintsSection({
                     {[1, 2, 3, 4, 5].map((star) => (
                       <TouchableOpacity
                         key={star}
+                        testID={`helpdesk-feedback-star-${tid}-${star}`}
                         onPress={() =>
                           setFeedbackDrafts((prev) => ({
                             ...prev,
@@ -353,6 +364,7 @@ export default function HelpdeskComplaintsSection({
                     ))}
                   </View>
                   <TextInput
+                    testID={`helpdesk-feedback-input-${tid}`}
                     style={[styles.input, { marginBottom: 8 }]}
                     placeholder="Optional feedback..."
                     placeholderTextColor={COLORS.inkPlaceholder}
@@ -397,7 +409,10 @@ export default function HelpdeskComplaintsSection({
           <View style={styles.dropdownSheet}>
             <View style={styles.dropdownSheetHeader}>
               <Text style={styles.dropdownSheetTitle}>Select Category</Text>
-              <TouchableOpacity onPress={() => setCategoryDropdownOpen(false)}>
+              <TouchableOpacity
+                testID="helpdesk-category-modal-close-btn"
+                onPress={() => setCategoryDropdownOpen(false)}
+              >
                 <Ionicons name="close" size={20} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
@@ -408,6 +423,7 @@ export default function HelpdeskComplaintsSection({
                 return (
                   <TouchableOpacity
                     key={String(cid)}
+                    testID={`helpdesk-category-option-${cid}`}
                     style={[
                       styles.dropdownOption,
                       selected && styles.dropdownOptionActive,
@@ -462,7 +478,10 @@ export default function HelpdeskComplaintsSection({
           <View style={styles.dropdownSheet}>
             <View style={styles.dropdownSheetHeader}>
               <Text style={styles.dropdownSheetTitle}>Select Priority</Text>
-              <TouchableOpacity onPress={() => setPriorityDropdownOpen(false)}>
+              <TouchableOpacity
+                testID="helpdesk-priority-modal-close-btn"
+                onPress={() => setPriorityDropdownOpen(false)}
+              >
                 <Ionicons name="close" size={20} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
@@ -471,6 +490,7 @@ export default function HelpdeskComplaintsSection({
               return (
                 <TouchableOpacity
                   key={opt.key}
+                  testID={`helpdesk-priority-option-${opt.key.toLowerCase()}`}
                   style={[
                     styles.dropdownOption,
                     selected && styles.dropdownOptionActive,

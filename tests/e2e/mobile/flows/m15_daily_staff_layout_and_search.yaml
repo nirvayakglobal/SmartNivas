@@ -1,0 +1,72 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_EXISTING_STAFF_QUERY: ${E2E_EXISTING_STAFF_QUERY}
+---
+# M-15: Daily Staff & Helpers — Layout, Search, Link & Unlink
+# Covers:
+#   1. Navigation to Staff tab via bottom navigation bar
+#   2. Section header "Daily Staff & Helpers", "Register Staff" button, and "My Flat Staff" list/empty state
+#   3. Search existing society staff by Name / Flat / Mobile / Code + no-match state + clear button
+#   4. Grant Access (+ Grant Access -> Approved ✓) & Remove (unlink from flat)
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Navigate to Staff tab
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-staff"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-staff"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-staff-section"
+    timeout: 10000
+- assertVisible: "Daily Staff & Helpers"
+- assertVisible:
+    id: "member-staff-register-open-btn"
+- assertVisible: ".*My Flat Staff.*"
+
+# 2. Verify either linked staff cards or empty state widget
+- assertVisible: ".*No Daily Staff Linked.*|.*Gate Code:.*|.*Pending Admin Approval.*"
+
+# 3. Search with non-matching query -> verify no-match message & clear button
+- tapOn:
+    id: "member-staff-search-input"
+- inputText: "ZZZ_NO_MATCH_99999"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ".*No existing staff matched.*"
+    timeout: 5000
+- tapOn:
+    id: "member-staff-search-clear-btn"
+- assertNotVisible: ".*No existing staff matched.*"
+
+# 4. Search existing staff, grant access (+ Grant Access), verify toast & unlink (Remove)
+- tapOn:
+    id: "member-staff-search-input"
+- inputText: "${E2E_EXISTING_STAFF_QUERY}"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "member-staff-search-link-btn-.*"
+    timeout: 5000
+- tapOn:
+    id: "member-staff-search-link-btn-.*"
+- extendedWaitUntil:
+    visible: ".*Daily staff linked to your flat.*|.*Approved.*"
+    timeout: 10000
+- tapOn:
+    id: "member-staff-search-clear-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-staff-card-.*"
+    timeout: 10000
+- tapOn:
+    id: "member-staff-remove-btn-.*"
+- extendedWaitUntil:
+    visible: ".*No Daily Staff Linked.*|.*My Flat Staff.*"
+    timeout: 10000

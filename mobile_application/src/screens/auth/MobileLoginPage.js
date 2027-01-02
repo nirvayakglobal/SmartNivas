@@ -441,6 +441,7 @@ export default function MobileLoginPage({
                     </Text>
                     {onChangeGuardSociety ? (
                       <TouchableOpacity
+                        testID="guard-change-society-btn"
                         onPress={async () => {
                           await onChangeGuardSociety();
                           navigation.navigate("GuardSocietyCode");
@@ -455,16 +456,16 @@ export default function MobileLoginPage({
             </View>
 
             {errorMessage ? (
-              <View style={styles.errorBanner}>
+              <View testID="mobile-login-error-banner" style={styles.errorBanner}>
                 <Ionicons name="alert-circle" size={18} color="#b91c1c" />
-                <Text style={styles.errorText}>{errorMessage}</Text>
+                <Text testID="mobile-login-error-text" style={styles.errorText}>{errorMessage}</Text>
               </View>
             ) : null}
 
             {infoMessage ? (
-              <View style={styles.infoBanner}>
+              <View testID="mobile-login-info-banner" style={styles.infoBanner}>
                 <Ionicons name="checkmark-circle" size={18} color="#059669" />
-                <Text style={styles.infoText}>
+                <Text testID="mobile-login-info-text" style={styles.infoText}>
                   {infoMessage}
                   {debugOtpHint ? ` (Test OTP: ${debugOtpHint})` : ""}
                 </Text>
@@ -540,6 +541,7 @@ export default function MobileLoginPage({
                 {availableSocieties.map((societyItem) => (
                   <TouchableOpacity
                     key={String(societyItem.society_id)}
+                    testID={`society-option-${societyItem.society_id}`}
                     style={styles.societyOptionCard}
                     onPress={() => handleSelectLoginSociety(societyItem)}
                     disabled={loading}
@@ -568,6 +570,7 @@ export default function MobileLoginPage({
                 ))}
 
                 <TouchableOpacity
+                  testID="society-picker-back-btn"
                   style={styles.societyPickerBackButton}
                   onPress={() => setAvailableSocieties([])}
                   disabled={loading}
@@ -607,6 +610,7 @@ export default function MobileLoginPage({
                     />
                     {resetOtpSent ? (
                       <TouchableOpacity
+                        testID="reset-edit-phone-btn"
                         onPress={() => {
                           setResetOtpSent(false);
                           setResetOtpCode("");
@@ -632,6 +636,7 @@ export default function MobileLoginPage({
                           style={styles.inputIcon}
                         />
                         <TextInput
+                          testID="reset-otp-input"
                           style={styles.textInput}
                           placeholder="Enter 6-digit OTP"
                           placeholderTextColor="#94a3b8"
@@ -653,6 +658,7 @@ export default function MobileLoginPage({
                           style={styles.inputIcon}
                         />
                         <TextInput
+                          testID="reset-new-password-input"
                           style={styles.textInput}
                           placeholder="Minimum 6 characters"
                           placeholderTextColor="#94a3b8"
@@ -661,6 +667,8 @@ export default function MobileLoginPage({
                           onChangeText={setResetNewPassword}
                         />
                         <TouchableOpacity
+                          testID="reset-password-toggle-btn"
+                          accessibilityLabel={showResetPassword ? "Hide new password" : "Show new password"}
                           onPress={() => setShowResetPassword(!showResetPassword)}
                           style={{ padding: 6 }}
                           activeOpacity={0.7}
@@ -684,6 +692,7 @@ export default function MobileLoginPage({
                           style={styles.inputIcon}
                         />
                         <TextInput
+                          testID="reset-confirm-password-input"
                           style={styles.textInput}
                           placeholder="Re-enter new password"
                           placeholderTextColor="#94a3b8"
@@ -697,6 +706,7 @@ export default function MobileLoginPage({
                 ) : null}
 
                 <TouchableOpacity
+                  testID="reset-password-submit-btn"
                   style={styles.signInButton}
                   onPress={
                     resetOtpSent
@@ -720,6 +730,7 @@ export default function MobileLoginPage({
 
                 {resetOtpSent ? (
                   <TouchableOpacity
+                    testID="reset-resend-otp-btn"
                     style={styles.resendOtpButton}
                     onPress={handleSendPasswordResetOtp}
                     disabled={loading}
@@ -729,6 +740,7 @@ export default function MobileLoginPage({
                 ) : null}
 
                 <TouchableOpacity
+                  testID="reset-back-to-signin-btn"
                   style={styles.societyPickerBackButton}
                   onPress={() => {
                     setIsPasswordResetMode(false);
@@ -775,6 +787,7 @@ export default function MobileLoginPage({
                       {selectedSocietyContext.society_legal_name}
                     </Text>
                     <TouchableOpacity
+                      testID="selected-society-change-btn"
                       onPress={() => setSelectedSocietyContext(null)}
                     >
                       <Text style={styles.linkText}>Change</Text>

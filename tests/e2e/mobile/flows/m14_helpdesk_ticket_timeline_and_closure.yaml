@@ -1,0 +1,69 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-14 (3/4): Ticket Card Details, Expandable Timeline & Resolved Ticket Feedback Closure
+# Covers:
+#   1. Ticket card header (#TKT-...), priority & status badges, title, description snippet, category/date meta
+#   2. Expandable TimelineTracker toggle ("View Ticket Timeline" <-> "Hide Ticket Timeline")
+#   3. Timeline steps ("Ticket Raised", and when applicable "Assigned to Technician", "Issue Resolved", "Closed")
+#   4. Conditional RESOLVED feedback bar: 5 star rating buttons, optional feedback input,
+#      "Submit Feedback & Close Ticket" -> PUT /api/admin/helpdesk/tickets/{id}/status (CLOSED)
+#      + POST /api/admin/helpdesk/tickets/{id}/notes -> toast "Thank you! Ticket marked as CLOSED."
+
+- runFlow: ../subflows/login_member.yaml
+
+- runFlow:
+    file: ../subflows/navigate_member_tab.yaml
+    env:
+      TARGET_TAB: "Helpdesk"
+      TARGET_HEADER: "Raise a Complaint / Ticket"
+
+# Ensure at least one ticket exists in My Tickets
+- scrollUntilVisible:
+    element:
+      id: "helpdesk-ticket-card-.*"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: ".*#TKT-.*"
+
+# Expand Ticket Timeline
+- tapOn:
+    id: "helpdesk-ticket-timeline-toggle-.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Hide Ticket Timeline"
+    timeout: 5000
+- assertVisible:
+    id: "helpdesk-ticket-timeline-box-.*"
+- assertVisible: "Ticket Raised"
+
+# Collapse Ticket Timeline
+- tapOn:
+    id: "helpdesk-ticket-timeline-toggle-.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "View Ticket Timeline"
+    timeout: 5000
+
+# Conditional RESOLVED Ticket Feedback & Closure Flow (if a RESOLVED ticket is present)
+- runFlow:
+    when:
+      visible: "Rate Resolution to Close Ticket"
+    commands:
+      - assertVisible:
+          id: "helpdesk-feedback-star-.*-4"
+      - tapOn:
+          id: "helpdesk-feedback-star-.*-4"
+      - tapOn:
+          id: "helpdesk-feedback-input-.*"
+      - inputText: "Technician resolved the issue promptly."
+      - hideKeyboard
+      - tapOn:
+          id: "helpdesk-close-ticket-btn-.*"
+      - extendedWaitUntil:
+          visible: "Thank you! Ticket marked as CLOSED."
+          timeout: 15000
+      - assertNotVisible: "Rate Resolution to Close Ticket"
+      - assertVisible: "CLOSED"

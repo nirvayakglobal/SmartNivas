@@ -1,0 +1,106 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-14 (2/4): Helpdesk Field Validations, Optimistic Creation, Form Reset & Persistence
+# Covers:
+#   1. Empty title -> Alert "Required" / "Please enter an issue title."
+#   2. Whitespace-only title ("   ") -> Alert "Required" / "Please enter an issue title."
+#   3. Description character counter live update & 500-char clamp
+#   4. Special characters & leading/trailing whitespace trimming in Title & Description
+#   5. Successful POST /api/admin/helpdesk/tickets (201) -> toast "Helpdesk ticket submitted!"
+#   6. Form reset after submit (title cleared, description cleared, 0/500, priority reset to Normal)
+#   7. Ticket card persistence across tab switch (Home -> Helpdesk)
+
+- runFlow: ../subflows/login_member.yaml
+
+- runFlow:
+    file: ../subflows/navigate_member_tab.yaml
+    env:
+      TARGET_TAB: "Helpdesk"
+      TARGET_HEADER: "Raise a Complaint / Ticket"
+
+# Case 1: Empty title -> Alert "Required"
+- tapOn:
+    id: "helpdesk-submit-ticket-btn"
+- extendedWaitUntil:
+    visible: "Required"
+    timeout: 5000
+- assertVisible: "Please enter an issue title."
+- tapOn: "OK"
+
+# Case 2: Whitespace-only title ("   ") -> Alert "Required"
+- tapOn:
+    id: "helpdesk-issue-title-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "helpdesk-submit-ticket-btn"
+- extendedWaitUntil:
+    visible: "Required"
+    timeout: 5000
+- assertVisible: "Please enter an issue title."
+- tapOn: "OK"
+
+# Case 3: Select Category (Electric) + Priority (HIGH) + Description char counter check
+- tapOn:
+    id: "helpdesk-category-dropdown-btn"
+- extendedWaitUntil:
+    visible: "Select Category"
+    timeout: 5000
+- tapOn:
+    id: "helpdesk-category-option-electric"
+
+- tapOn:
+    id: "helpdesk-priority-dropdown-btn"
+- extendedWaitUntil:
+    visible: "Select Priority"
+    timeout: 5000
+- tapOn:
+    id: "helpdesk-priority-option-high"
+
+# Case 4: Leading/trailing spaces + special chars in title & description
+- tapOn:
+    id: "helpdesk-issue-title-input"
+- eraseText: 10
+- inputText: "  Basement corridor flickering light #B2!  "
+- hideKeyboard
+
+- tapOn:
+    id: "helpdesk-issue-description-input"
+- inputText: "Tube light near Pillar-4 sparks intermittently."
+- hideKeyboard
+- assertVisible: "47/500"
+
+# Submit Ticket -> optimistic card + success toast + form reset
+- tapOn:
+    id: "helpdesk-submit-ticket-btn"
+- extendedWaitUntil:
+    visible: "Helpdesk ticket submitted!"
+    timeout: 15000
+
+# Verify form reset
+- assertVisible: "0/500"
+- assertVisible: ".*Normal — Standard community resolution.*"
+
+# Verify created ticket appears in My Tickets list
+- scrollUntilVisible:
+    element:
+      text: "Basement corridor flickering light #B2!"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Basement corridor flickering light #B2!"
+- assertVisible: "Tube light near Pillar-4 sparks intermittently."
+
+# Case 5: Persistence across tab switch
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-helpdesk"
+    timeout: 10000
+- tapOn:
+    id: "member-bottom-nav-helpdesk"
+- extendedWaitUntil:
+    visible: "Basement corridor flickering light #B2!"
+    timeout: 15000

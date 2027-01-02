@@ -1,0 +1,117 @@
+appId: com.smartnivas.app
+env:
+  E2E_NEW_MEMBER_PHONE: ${E2E_NEW_MEMBER_PHONE}
+  E2E_NEW_MEMBER_EMAIL: ${E2E_NEW_MEMBER_EMAIL}
+  E2E_DEBUG_OTP: ${E2E_DEBUG_OTP}
+  E2E_SOCIETY_NAME: ${E2E_SOCIETY_NAME}
+---
+# M-07: Member Registration Details — Screen Elements & Navigation Controls
+# Covers:
+#   1. All UI elements & testIDs render on MemberRegistrationDetailsScreen
+#   2. Society topology (wings & flats) loads and auto-selects first wing & flat
+#   3. Back button navigates back to MemberSocietySelectionScreen
+#   4. Hardware back button navigates back to MemberSocietySelectionScreen
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "New Member? Register & Verify Email"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_NEW_MEMBER_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_NEW_MEMBER_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${E2E_DEBUG_OTP}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: ".*${E2E_SOCIETY_NAME}.*"
+    timeout: 10000
+- tapOn: ".*${E2E_SOCIETY_NAME}.*"
+
+# Verify all screen elements are visible on MemberRegistrationDetailsScreen
+- extendedWaitUntil:
+    visible:
+      id: "reg-details-screen"
+    timeout: 10000
+- assertVisible:
+    id: "reg-details-back-btn"
+- assertVisible:
+    id: "reg-details-step-pill"
+    text: "Step 3 of 3 • Member Details & KYC"
+- assertVisible:
+    id: "reg-details-society-title"
+- assertVisible:
+    id: "reg-details-verified-phone"
+    text: ".*${E2E_NEW_MEMBER_PHONE}.*"
+- assertNotVisible:
+    id: "reg-details-error-banner"
+- assertVisible:
+    id: "reg-details-fullname-input"
+- assertVisible:
+    id: "reg-details-type-owner-btn"
+- assertVisible:
+    id: "reg-details-type-tenant-btn"
+- assertVisible:
+    id: "reg-details-password-input"
+- assertVisible:
+    id: "reg-details-password-toggle-btn"
+- assertVisible:
+    id: "reg-details-kyc-section-title"
+    text: "Required KYC Documents (Owner)"
+- assertVisible:
+    id: "reg-details-submit-btn"
+
+# Wait for topology loading to complete
+- extendedWaitUntil:
+    notVisible:
+      id: "reg-details-topology-loading"
+    timeout: 10000
+
+# Tap header back button -> returns to MemberSocietySelectionScreen
+- tapOn:
+    id: "reg-details-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 10000
+- assertNotVisible:
+    id: "reg-details-screen"
+
+# Re-enter MemberRegistrationDetailsScreen and verify hardware back button
+- tapOn: ".*${E2E_SOCIETY_NAME}.*"
+- extendedWaitUntil:
+    visible:
+      id: "reg-details-screen"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 10000

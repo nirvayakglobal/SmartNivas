@@ -1,0 +1,98 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-11: Pre-Approve Guest — Field Validations, Pass Generation, Reset & History Persistence
+# Covers:
+#   1. Empty visitor name -> "Input Required" alert
+#   2. Whitespace-only visitor name ("   ") -> trimmed empty -> "Input Required" alert
+#   3. Leading/trailing spaces ("  Anand Sharma  ") -> trimmed & generates QR pass
+#   4. Generated pass card elements (brand tag, visitor name, 12-hour validity, WhatsApp share, Create Another Pass)
+#   5. Special characters in visitor name ("Dr. A. K. Mehta (Guest #2)") -> generates pass
+#   6. Persistence: generated visitor appears in Visitor Logs / Full Visit & Passcode History
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-preapprove-quick-card"
+    timeout: 15000
+- tapOn:
+    id: "member-preapprove-quick-card"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-preapprove-guest-name-input"
+    timeout: 10000
+- assertVisible: "Generate Guest Passcode & QR"
+
+# Case 1: Empty visitor name submission -> Input Required alert
+- tapOn:
+    id: "member-preapprove-generate-btn"
+- extendedWaitUntil:
+    visible: "Input Required"
+    timeout: 5000
+- assertVisible: "Please enter the expected visitor's name."
+- tapOn: "OK"
+
+# Case 2: Whitespace-only visitor name -> Input Required alert
+- tapOn:
+    id: "member-preapprove-guest-name-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "member-preapprove-generate-btn"
+- extendedWaitUntil:
+    visible: "Input Required"
+    timeout: 5000
+- assertVisible: "Please enter the expected visitor's name."
+- tapOn: "OK"
+
+# Case 3: Leading/trailing spaces -> trimmed & POST /api/member/pre-approve-guest succeeds
+- tapOn:
+    id: "member-preapprove-guest-name-input"
+- eraseText: 10
+- inputText: "  Anand Sharma  "
+- hideKeyboard
+- tapOn:
+    id: "member-preapprove-generate-btn"
+
+- extendedWaitUntil:
+    visible: "SMART NIVAS · GATE PASS"
+    timeout: 15000
+- assertVisible: "Guest Pass for Anand Sharma"
+- assertVisible: "Valid for next 12 hours · Show at Gate"
+- assertVisible:
+    id: "member-preapprove-whatsapp-btn"
+- assertVisible:
+    id: "member-preapprove-new-pass-btn"
+
+# Case 4: Reset form via "+ Create Another Pass"
+- tapOn:
+    id: "member-preapprove-new-pass-btn"
+- assertNotVisible: "SMART NIVAS · GATE PASS"
+
+# Case 5: Special characters in visitor name
+- tapOn:
+    id: "member-preapprove-guest-name-input"
+- inputText: "Dr. A. K. Mehta (Guest #2)"
+- hideKeyboard
+- tapOn:
+    id: "member-preapprove-generate-btn"
+- extendedWaitUntil:
+    visible: "Guest Pass for Dr. A. K. Mehta (Guest #2)"
+    timeout: 15000
+
+# Case 6: Verify persistence in Full Visit & Passcode History
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible:
+      id: "member-visitor-logs-quick-card"
+    timeout: 10000
+- tapOn:
+    id: "member-visitor-logs-quick-card"
+- extendedWaitUntil:
+    visible: "Full Visit & Passcode History"
+    timeout: 10000
+- assertVisible: ".*Anand Sharma.*"

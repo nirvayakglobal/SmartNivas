@@ -1,0 +1,206 @@
+appId: com.smartnivas.app
+env:
+  E2E_MEMBER_REG_PHONE: ${E2E_MEMBER_REG_PHONE:-9876543210}
+  E2E_MEMBER_REG_EMAIL: ${E2E_MEMBER_REG_EMAIL:-e2e.member.reg@smartnivas.test}
+---
+# M-04: Member Phone & OTP Login — Field Validations & Input Normalization
+# Covers:
+#   1. Empty phone & email -> client-side required phone error
+#   2. Whitespace-only phone -> trimmed empty check -> required phone error
+#   3. Short phone (< 10 digits, min - 1 = 9 digits) -> required phone error
+#   4. Valid 10-digit phone + empty email -> required email error
+#   5. Valid 10-digit phone + whitespace-only email -> required email error
+#   6. Valid 10-digit phone + invalid email formats (missing @, missing domain, missing TLD)
+#   7. Leading/trailing spaces on phone & uppercase/spaced email -> trimmed & normalized, Send OTP succeeds
+#   8. Empty OTP submission -> client-side 6-digit OTP required error
+#   9. Short OTP (< 6 digits, min - 1 = 5 digits) -> client-side 6-digit OTP required error
+#  10. Over-length OTP (7 digits) -> maxLength=6 caps input at 6 digits & triggers 400 OTP_VERIFICATION_FAILED
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "member-register-link-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-register-link-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+# Case 1: Empty phone & email submission
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 5000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: "Please enter a valid 10-digit mobile number."
+
+# Case 2: Whitespace-only phone
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 5000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: "Please enter a valid 10-digit mobile number."
+
+# Case 3: Short phone (9 digits = min - 1)
+- tapOn:
+    id: "member-reg-phone-input"
+- eraseText: 10
+- inputText: "987654321"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 5000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: "Please enter a valid 10-digit mobile number."
+
+# Case 4: Valid 10-digit phone + empty email
+- tapOn:
+    id: "member-reg-phone-input"
+- eraseText: 15
+- inputText: "${E2E_MEMBER_REG_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 5000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: "Please enter a valid email address."
+
+# Case 5: Valid 10-digit phone + whitespace-only email
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 5000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: "Please enter a valid email address."
+
+# Case 6a: Invalid email format (missing @ and domain)
+- tapOn:
+    id: "member-reg-email-input"
+- eraseText: 10
+- inputText: "invalid-email"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 5000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: "Please enter a valid email address."
+
+# Case 6b: Invalid email format (missing TLD)
+- tapOn:
+    id: "member-reg-email-input"
+- eraseText: 20
+- inputText: "user@domain"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 5000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: "Please enter a valid email address."
+
+# Case 7: Leading/trailing spaces on phone & uppercase/spaced email -> trimmed & Send OTP succeeds
+- tapOn:
+    id: "member-reg-phone-input"
+- eraseText: 20
+- inputText: "  ${E2E_MEMBER_REG_PHONE}  "
+- hideKeyboard
+- tapOn:
+    id: "member-reg-email-input"
+- eraseText: 30
+- inputText: "  ${E2E_MEMBER_REG_EMAIL}  "
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 15000
+- assertVisible:
+    id: "member-otp-info-banner"
+- assertNotVisible:
+    id: "member-otp-error-banner"
+
+# Case 8: Empty OTP submission -> client-side 6-digit OTP required error
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 5000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: "Please enter the 6-digit OTP."
+
+# Case 9: Short OTP (5 digits = min - 1)
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "12345"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 5000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: "Please enter the 6-digit OTP."
+
+# Case 10: Over-length OTP (7 digits) -> capped at maxLength=6 & triggers 400 OTP_VERIFICATION_FAILED
+- tapOn:
+    id: "member-reg-otp-input"
+- eraseText: 10
+- inputText: "0000009"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 10000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: ".*Incorrect OTP.*|.*Invalid.*|.*expired.*"

@@ -18,6 +18,7 @@ export function QuickAssignDropdown({
   return (
     <div className="relative inline-block text-left" onClick={(e) => e.stopPropagation()}>
       <button
+        data-testid={`quick-assign-trigger-${ticket.ticket_id}`}
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="inline-flex items-center gap-1.5 px-2.5 py-1 text-2xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-md shadow-2xs transition focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -32,10 +33,11 @@ export function QuickAssignDropdown({
       {isOpen && (
         <>
           <div
+            data-testid={`quick-assign-backdrop-${ticket.ticket_id}`}
             className="fixed inset-0 z-40"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 bottom-full mb-1.5 w-60 rounded-lg bg-white shadow-xl border border-slate-200 py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100 max-h-64 overflow-y-auto">
+          <div data-testid={`quick-assign-menu-${ticket.ticket_id}`} className="absolute right-0 bottom-full mb-1.5 w-60 rounded-lg bg-white shadow-xl border border-slate-200 py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100 max-h-64 overflow-y-auto">
             {/* Staff Header */}
             <div className="px-3 py-1 font-bold text-2xs uppercase tracking-wider text-slate-400 bg-slate-50">
               Internal Society Staff
@@ -43,6 +45,8 @@ export function QuickAssignDropdown({
             {(assignees?.staff || []).map((staff) => (
               <button
                 key={staff.id}
+                data-testid={`quick-assign-option-${ticket.ticket_id}-${staff.id}`}
+                type="button"
                 onClick={() => handleSelect("STAFF", staff.id, staff.name)}
                 className="w-full text-left px-3 py-1.5 hover:bg-blue-50 flex items-center justify-between group transition"
               >
@@ -66,6 +70,8 @@ export function QuickAssignDropdown({
               (assignees?.vendors || []).map((vendor) => (
                 <button
                   key={vendor.id}
+                  data-testid={`quick-assign-option-${ticket.ticket_id}-${vendor.id}`}
+                  type="button"
                   onClick={() => handleSelect("VENDOR", vendor.id, vendor.name)}
                   className="w-full text-left px-3 py-1.5 hover:bg-blue-50 flex items-center justify-between group transition"
                 >

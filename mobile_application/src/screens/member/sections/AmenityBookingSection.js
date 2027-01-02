@@ -89,7 +89,7 @@ export default function AmenityBookingSection({
   };
 
   return (
-    <View>
+    <View testID="amenity-booking-section">
       <Text style={styles.sectionTitle}>Amenity Booking</Text>
 
       {/* 1. Amenity Selector Carousel */}
@@ -138,12 +138,12 @@ export default function AmenityBookingSection({
       </ScrollView>
 
       {/* 2. Quota Progress Bar */}
-      <View style={[styles.quotaBanner, SHADOWS.card]}>
+      <View testID="amenity-quota-banner" style={[styles.quotaBanner, SHADOWS.card]}>
         <View style={styles.quotaTopRow}>
           <Text style={styles.quotaTitle}>
             {selectedAmenity.name} Weekly Quota
           </Text>
-          <Text style={styles.quotaCount}>
+          <Text testID="amenity-quota-count" style={styles.quotaCount}>
             {weeklyUsedCount} of {selectedAmenity.weeklyQuota} weekly slots used
           </Text>
         </View>
@@ -248,12 +248,12 @@ export default function AmenityBookingSection({
       {/* My Bookings List */}
       <Text style={[styles.sectionTitle, { marginTop: 14 }]}>My Amenity Reservations</Text>
       {bookings.length === 0 ? (
-        <View style={[styles.card, SHADOWS.card]}>
+        <View testID="amenity-bookings-empty" style={[styles.card, SHADOWS.card]}>
           <Text style={styles.emptyText}>No amenity reservations yet.</Text>
         </View>
       ) : (
         bookings.map((b) => (
-          <View key={String(b.id)} style={[styles.card, SHADOWS.card]}>
+          <View testID={`amenity-booking-card-${b.id}`} key={String(b.id)} style={[styles.card, SHADOWS.card]}>
             <View style={styles.bookingRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.bookingTitle}>{b.amenity_name}</Text>
@@ -295,10 +295,13 @@ export default function AmenityBookingSection({
         onRequestClose={() => setSummaryModalOpen(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.bottomSheet}>
+          <View testID="amenity-summary-modal" style={styles.bottomSheet}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Booking Summary</Text>
-              <TouchableOpacity onPress={() => setSummaryModalOpen(false)}>
+              <TouchableOpacity
+                testID="amenity-summary-close-btn"
+                onPress={() => setSummaryModalOpen(false)}
+              >
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
@@ -324,7 +327,7 @@ export default function AmenityBookingSection({
               </View>
               <View style={[styles.summaryRow, styles.summaryTotalRow]}>
                 <Text style={styles.summaryTotalLabel}>Total Payable</Text>
-                <Text style={styles.summaryTotalVal}>
+                <Text testID="amenity-summary-total" style={styles.summaryTotalVal}>
                   ₹{selectedAmenity.rentalFee + selectedAmenity.deposit}
                 </Text>
               </View>

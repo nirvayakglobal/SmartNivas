@@ -1,0 +1,82 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_EMAIL: ${E2E_RESIDENT_EMAIL}
+  E2E_EXISTING_ACCOUNT_OTP: ${E2E_EXISTING_ACCOUNT_OTP}
+---
+# M-05: Member Existing Account Login — Screen Elements & Back Navigation
+# Covers:
+#   1. Navigate from PortalSelection -> MobileLogin -> MemberPhoneOtp -> verify OTP -> MemberExistingAccount
+#   2. Assert all header, verified pill, title, subtitle, and action controls render
+#   3. Tap back button (existing-account-back-btn) -> returns to MemberPhoneOtpScreen
+#   4. Re-verify / hardware back button navigation behavior
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    visible: "New Member? Register & Verify Email"
+    timeout: 10000
+- tapOn: "New Member? Register & Verify Email"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_RESIDENT_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_RESIDENT_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${E2E_EXISTING_ACCOUNT_OTP}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+# Verify MemberExistingAccountScreen renders all expected elements
+- extendedWaitUntil:
+    visible:
+      id: "member-existing-account-screen"
+    timeout: 15000
+- assertVisible:
+    id: "existing-account-back-btn"
+- assertVisible:
+    id: "existing-account-verified-pill"
+- assertVisible:
+    id: "existing-account-verified-phone"
+    text: "Verified: ${E2E_RESIDENT_PHONE}"
+- assertVisible:
+    id: "existing-account-title"
+    text: "Existing Society Account Found"
+- assertVisible:
+    id: "existing-account-subtitle"
+    text: "This mobile number is already registered. Proceed to sign in to your society, or register with another society."
+- assertVisible:
+    id: "existing-account-another-society-btn"
+
+# Back button returns to MemberPhoneOtpScreen
+- tapOn:
+    id: "existing-account-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+- assertNotVisible:
+    id: "member-existing-account-screen"

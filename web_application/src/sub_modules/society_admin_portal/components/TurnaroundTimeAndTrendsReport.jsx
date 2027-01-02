@@ -23,10 +23,10 @@ export function TurnaroundTimeAndTrendsReport({ tatData, trendData }) {
   );
 
   return (
-    <div className="space-y-6">
+    <div data-testid="helpdesk-reports-section" className="space-y-6">
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div data-testid="helpdesk-report-open-in-progress" className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Total Open / In-Progress
@@ -43,7 +43,7 @@ export function TurnaroundTimeAndTrendsReport({ tatData, trendData }) {
           <p className="text-2xs text-slate-400 mt-1">Active complaints in workflow</p>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div data-testid="helpdesk-report-overdue" className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Overdue Tickets
@@ -58,7 +58,7 @@ export function TurnaroundTimeAndTrendsReport({ tatData, trendData }) {
           </p>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div data-testid="helpdesk-report-resolved" className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Total Resolved Tickets
@@ -73,7 +73,7 @@ export function TurnaroundTimeAndTrendsReport({ tatData, trendData }) {
           <p className="text-2xs text-slate-400 mt-1">Closed satisfactorily</p>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div data-testid="helpdesk-report-top-wing" className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Top Incident Wing
@@ -107,7 +107,7 @@ export function TurnaroundTimeAndTrendsReport({ tatData, trendData }) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table data-testid="helpdesk-report-tat-table" className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-2xs uppercase tracking-wider text-slate-400 font-semibold">
                   <th className="py-2.5">Category</th>
@@ -165,7 +165,7 @@ export function TurnaroundTimeAndTrendsReport({ tatData, trendData }) {
         </div>
 
         {/* Volume & Recurring Issues by Wing */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+        <div data-testid="helpdesk-report-wing-breakdown" className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
           <div>
             <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-blue-600" />

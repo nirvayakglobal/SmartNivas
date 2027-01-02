@@ -195,6 +195,7 @@ export function PollsAndDocumentsManagementPage() {
 
       {statusNotice && (
         <div
+          data-testid="community-status-notice"
           className={`px-4 py-2 rounded-md text-xs font-medium border ${
             statusNotice.type === "success"
               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -207,7 +208,7 @@ export function PollsAndDocumentsManagementPage() {
 
       {activeTab === "POLLS" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <form onSubmit={handleCreatePoll} className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3 text-xs">
+          <form data-testid="poll-create-form" onSubmit={handleCreatePoll} className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3 text-xs">
             <h3 className="font-bold text-sm text-[#0F172A] flex items-center gap-1.5">
               <PlusCircle className="w-4 h-4 text-blue-600" /> Publish Society Poll
             </h3>
@@ -253,7 +254,7 @@ export function PollsAndDocumentsManagementPage() {
 
           <div className="lg:col-span-2 space-y-3">
             {pollsList.map((poll) => (
-              <div key={poll.poll_id} className="bg-white border border-[#E2E8F0] rounded-lg p-4 text-xs">
+              <div key={poll.poll_id} data-testid={`poll-card-${poll.poll_id}`} className="bg-white border border-[#E2E8F0] rounded-lg p-4 text-xs">
                 <div className="flex justify-between items-start gap-2">
                   <div>
                     <h4 className="font-bold text-sm text-[#0F172A]">{poll.title}</h4>
@@ -284,7 +285,7 @@ export function PollsAndDocumentsManagementPage() {
 
       {activeTab === "DOCUMENTS" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <form onSubmit={handleUploadDocument} className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3 text-xs">
+          <form data-testid="vault-doc-upload-form" onSubmit={handleUploadDocument} className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3 text-xs">
             <h3 className="font-bold text-sm text-[#0F172A]">Upload Society Document</h3>
             <input
               data-testid="vault-doc-title-input"
@@ -340,9 +341,9 @@ export function PollsAndDocumentsManagementPage() {
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
                 {documentsList.map((doc) => (
-                  <tr key={doc.document_id}>
+                  <tr key={doc.document_id} data-testid={`vault-doc-row-${doc.document_id}`}>
                     <td className="px-4 py-3">
-                      <a href={doc.file_url} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline">
+                      <a data-testid={`vault-doc-link-${doc.document_id}`} href={doc.file_url} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline">
                         {doc.document_title}
                       </a>
                     </td>
@@ -368,7 +369,7 @@ export function PollsAndDocumentsManagementPage() {
 
       {activeTab === "CONTACTS" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <form onSubmit={handleCreateContact} className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3 text-xs">
+          <form data-testid="emergency-contact-form" onSubmit={handleCreateContact} className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3 text-xs">
             <h3 className="font-bold text-sm text-[#0F172A]">Add Emergency Contact</h3>
             <input
               data-testid="emergency-contact-title-input"
@@ -403,7 +404,7 @@ export function PollsAndDocumentsManagementPage() {
 
           <div className="lg:col-span-2 bg-white border border-[#E2E8F0] rounded-lg divide-y divide-[#E2E8F0]">
             {contactsList.map((contact) => (
-              <div key={contact.contact_id} className="px-4 py-3 flex items-center justify-between text-xs">
+              <div key={contact.contact_id} data-testid={`emergency-contact-row-${contact.contact_id}`} className="px-4 py-3 flex items-center justify-between text-xs">
                 <div>
                   <p className="font-bold text-[#0F172A]">{contact.title}</p>
                   <p className="text-[#64748B]">{contact.subtitle}</p>

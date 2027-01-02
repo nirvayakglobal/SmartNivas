@@ -1,0 +1,57 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-15: Daily Staff & Helpers — Gate Pass Modal & Attendance History Logs
+# Covers:
+#   1. Open Shareable 4-Digit Code & Barcode Pass Modal on an Active staff card
+#   2. Verify pass card details (SMART NIVAS · DAILY STAFF PASS, 4-DIGIT GATE CODE, WhatsApp & Share buttons)
+#   3. Close Gate Pass Modal
+#   4. Open Attendance History Modal (Logs) and verify log rows or empty state, then close
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-staff"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-staff"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-staff-section"
+    timeout: 10000
+
+# 1. Open Code & Barcode Pass Modal for an Active staff member
+- extendedWaitUntil:
+    visible:
+      id: "member-staff-pass-btn-.*"
+    timeout: 10000
+- tapOn:
+    id: "member-staff-pass-btn-.*"
+- extendedWaitUntil:
+    visible: "Daily Staff Gate Pass"
+    timeout: 5000
+- assertVisible: "SMART NIVAS · DAILY STAFF PASS"
+- assertVisible: "4-DIGIT GATE CODE"
+- assertVisible:
+    id: "member-staff-pass-whatsapp-btn"
+- assertVisible:
+    id: "member-staff-pass-share-image-btn"
+- tapOn:
+    id: "member-staff-pass-modal-close-btn"
+- assertNotVisible: "Daily Staff Gate Pass"
+
+# 2. Open Attendance History Modal (Logs)
+- tapOn:
+    id: "member-staff-logs-btn-.*"
+- extendedWaitUntil:
+    visible: ".*Gate Logs.*"
+    timeout: 5000
+- assertVisible: "Daily entry & exit timestamps recorded by security"
+- assertVisible: ".*No recent gate attendance entries found.*|.*In:.*Out:.*"
+- tapOn:
+    id: "member-staff-logs-modal-close-btn"
+- assertNotVisible: "Daily entry & exit timestamps recorded by security"

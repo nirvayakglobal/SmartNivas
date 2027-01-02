@@ -184,6 +184,7 @@ export default function HomeDashboardSection({
       {/* 3. KPI Summary Cards (2x2 Grid matching Web Admin KPI Tiles) */}
       <View style={styles.metricsGrid}>
         <MetricCard
+          testID="member-kpi-outstanding-card"
           title="Outstanding"
           value={`₹${Number(totalDueAmount || 0).toLocaleString("en-IN")}`}
           subtitle={totalDueAmount > 0 ? `Due ${nextDueDate}` : "Up to date"}
@@ -194,6 +195,7 @@ export default function HomeDashboardSection({
           onPress={() => onNavigate("bills")}
         />
         <MetricCard
+          testID="member-kpi-tickets-card"
           title="Active Tickets"
           value={String(activeComplaintsCount)}
           subtitle={activeComplaintsCount === 1 ? "Open complaint" : "Open complaints"}
@@ -204,6 +206,7 @@ export default function HomeDashboardSection({
           onPress={() => onNavigate("helpdesk")}
         />
         <MetricCard
+          testID="member-kpi-helpers-card"
           title="Helpers Inside"
           value={String(liveHelpers.length)}
           subtitle="Checked in at gate"
@@ -214,6 +217,7 @@ export default function HomeDashboardSection({
           onPress={() => onNavigate("staff")}
         />
         <MetricCard
+          testID="member-kpi-due-date-card"
           title="Next Due Date"
           value={totalDueAmount > 0 ? nextDueDate : "Cleared"}
           subtitle="Monthly billing"
@@ -256,6 +260,7 @@ export default function HomeDashboardSection({
       {/* 5. Gate Passcode & Visitor Logs Quick Strip */}
       <View style={styles.gateActionsRow}>
         <TouchableOpacity
+          testID="member-preapprove-quick-card"
           style={[styles.gateActionCard, SHADOWS.card]}
           onPress={() => onNavigate("preapprove")}
         >
@@ -270,6 +275,7 @@ export default function HomeDashboardSection({
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="member-visitor-logs-quick-card"
           style={[styles.gateActionCard, SHADOWS.card]}
           onPress={() => onNavigate("history")}
         >
@@ -338,7 +344,7 @@ export default function HomeDashboardSection({
       <View style={[styles.sectionCard, SHADOWS.card]}>
         <View style={styles.cardHeaderRow}>
           <Text style={styles.sectionHeading}>HELPERS INSIDE PREMISES</Text>
-          <TouchableOpacity onPress={() => onNavigate("staff")}>
+          <TouchableOpacity testID="member-helpers-manage-btn" onPress={() => onNavigate("staff")}>
             <Text style={styles.viewAllText}>Manage</Text>
           </TouchableOpacity>
         </View>
@@ -354,6 +360,7 @@ export default function HomeDashboardSection({
           >
             {liveHelpers.map((helper, idx) => (
               <TouchableOpacity
+                testID={`member-helper-chip-${idx}`}
                 key={String(helper.staff_id || helper.id || idx)}
                 style={styles.helperChip}
                 onPress={() => onNavigate("staff")}
@@ -375,7 +382,7 @@ export default function HomeDashboardSection({
       <View style={[styles.sectionCard, SHADOWS.card]}>
         <View style={styles.cardHeaderRow}>
           <Text style={styles.sectionHeading}>RECENT VISITORS AT FLAT</Text>
-          <TouchableOpacity onPress={() => onNavigate("history")}>
+          <TouchableOpacity testID="member-recent-visitors-view-all-btn" onPress={() => onNavigate("history")}>
             <Text style={styles.viewAllText}>View All</Text>
           </TouchableOpacity>
         </View>
@@ -442,7 +449,7 @@ export default function HomeDashboardSection({
               <View style={styles.sponsoredBadge}>
                 <Text style={styles.sponsoredBadgeText}>SPONSORED PARTNER</Text>
               </View>
-              <TouchableOpacity onPress={() => setSelectedAdDetail(null)}>
+              <TouchableOpacity testID="ad-detail-close-btn" onPress={() => setSelectedAdDetail(null)}>
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
@@ -470,6 +477,7 @@ export default function HomeDashboardSection({
                 <View style={styles.adDetailContactBox}>
                   {selectedAdDetail.contact_phone ? (
                     <TouchableOpacity
+                      testID="ad-detail-call-btn"
                       style={styles.adContactRow}
                       onPress={() =>
                         Linking.openURL(`tel:${selectedAdDetail.contact_phone}`).catch(() => {})
@@ -483,6 +491,7 @@ export default function HomeDashboardSection({
                   ) : null}
                   {selectedAdDetail.contact_email ? (
                     <TouchableOpacity
+                      testID="ad-detail-email-btn"
                       style={styles.adContactRow}
                       onPress={() =>
                         Linking.openURL(`mailto:${selectedAdDetail.contact_email}`).catch(() => {})
@@ -506,6 +515,7 @@ export default function HomeDashboardSection({
 
                 {selectedAdDetail.target_url ? (
                   <TouchableOpacity
+                    testID="ad-detail-cta-btn"
                     style={styles.adPrimaryCtaBtn}
                     onPress={() =>
                       Linking.openURL(selectedAdDetail.target_url).catch(() => {})
@@ -612,7 +622,7 @@ export default function HomeDashboardSection({
           <View style={styles.bottomSheet}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Switch Active Flat</Text>
-              <TouchableOpacity onPress={() => setFlatSheetOpen(false)}>
+              <TouchableOpacity testID="flat-switcher-close-btn" onPress={() => setFlatSheetOpen(false)}>
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
@@ -662,12 +672,13 @@ export default function HomeDashboardSection({
                   Tap any service for instant quick dial
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setEmergencyDrawerOpen(false)}>
+              <TouchableOpacity testID="emergency-drawer-close-btn" onPress={() => setEmergencyDrawerOpen(false)}>
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
             {EMERGENCY_CONTACTS.map((contact) => (
               <TouchableOpacity
+                testID={`emergency-contact-row-${contact.id}`}
                 key={contact.id}
                 style={styles.emergencyRow}
                 onPress={() => handleCallEmergency(contact.phone)}

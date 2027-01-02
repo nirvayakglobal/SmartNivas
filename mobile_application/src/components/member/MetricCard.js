@@ -19,11 +19,13 @@ export function MetricCard({
   accentBorder = "#DBEAFE",
   onPress,
   style,
+  testID,
 }) {
   const Container = onPress ? TouchableOpacity : View;
 
   return (
     <Container
+      testID={testID}
       style={[styles.card, SHADOWS.card, style]}
       onPress={onPress}
       activeOpacity={0.8}

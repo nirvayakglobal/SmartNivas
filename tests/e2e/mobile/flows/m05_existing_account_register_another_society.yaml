@@ -1,0 +1,82 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_EMAIL: ${E2E_RESIDENT_EMAIL}
+  E2E_EXISTING_ACCOUNT_OTP: ${E2E_EXISTING_ACCOUNT_OTP}
+---
+# M-05: Member Existing Account Login — Register with Another Society Flow
+# Covers:
+#   1. Tapping Register with Another Society navigates to MemberSocietySelectionScreen
+#   2. MemberSocietySelectionScreen renders step pill, title, and search input
+#   3. Navigating back preserves MemberExistingAccountScreen state & verified phone pill
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    visible: "New Member? Register & Verify Email"
+    timeout: 10000
+- tapOn: "New Member? Register & Verify Email"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_RESIDENT_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_RESIDENT_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${E2E_EXISTING_ACCOUNT_OTP}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-existing-account-screen"
+    timeout: 15000
+
+- tapOn:
+    id: "existing-account-another-society-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 10000
+- assertVisible:
+    id: "society-selection-step-pill"
+- assertVisible:
+    id: "society-selection-title"
+    text: "Choose Your Society"
+- assertVisible:
+    id: "society-selection-search-input"
+
+# Navigate back and confirm MemberExistingAccountScreen state is intact
+- tapOn:
+    id: "society-selection-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-existing-account-screen"
+    timeout: 10000
+- assertVisible:
+    id: "existing-account-verified-phone"
+    text: "Verified: ${E2E_RESIDENT_PHONE}"
+- assertVisible:
+    id: "existing-account-another-society-btn"

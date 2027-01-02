@@ -1,0 +1,95 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+# M-02: Mobile Login Shell — Security Guard Passcode Login & Validations
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 15000
+
+- tapOn: "Security Guard Portal"
+- extendedWaitUntil:
+    visible: ".*Verify & Continue.*"
+    timeout: 10000
+
+- tapOn:
+    text: ".*Society Code.*|.*SN-.*"
+    optional: true
+- inputText: "${E2E_SOCIETY_CODE}"
+- tapOn:
+    text: ".*Verify & Continue.*"
+
+- extendedWaitUntil:
+    id: "guard-passcode-input"
+    timeout: 10000
+
+# Verify Guard Portal badge & society info
+- assertVisible: "Security Guard Portal"
+- assertVisible:
+    text: "Code: .*"
+
+# 1. Empty passcode validation
+- tapOn:
+    id: "guard-unlock-terminal-btn"
+- extendedWaitUntil:
+    id: "mobile-login-error-banner"
+    timeout: 5000
+- assertVisible: "Please enter the 4-digit passcode provided by your Society Admin."
+
+# 2. Less than 4 digits validation (and non-numeric stripping)
+- tapOn:
+    id: "guard-passcode-input"
+- inputText: "12ab"
+- tapOn:
+    id: "guard-unlock-terminal-btn"
+- assertVisible: "Please enter the 4-digit passcode provided by your Society Admin."
+
+# 3. Eye toggle (show / hide guard passcode)
+- tapOn:
+    id: "guard-passcode-toggle-btn"
+- tapOn:
+    id: "guard-passcode-toggle-btn"
+
+# 4. Invalid 4-digit passcode (401 API error)
+- tapOn:
+    id: "guard-passcode-input"
+- eraseText: 10
+- inputText: "9999"
+- tapOn:
+    id: "guard-unlock-terminal-btn"
+- extendedWaitUntil:
+    id: "mobile-login-error-banner"
+    timeout: 10000
+- assertVisible:
+    text: ".*Invalid.*|.*passcode.*"
+
+# 5. Change Guard Society link
+- tapOn:
+    id: "guard-change-society-btn"
+- extendedWaitUntil:
+    visible: ".*Verify & Continue.*"
+    timeout: 10000
+- tapOn:
+    text: ".*Society Code.*|.*SN-.*"
+    optional: true
+- inputText: "${E2E_SOCIETY_CODE}"
+- tapOn:
+    text: ".*Verify & Continue.*"
+- extendedWaitUntil:
+    id: "guard-passcode-input"
+    timeout: 10000
+
+# 6. Valid Guard Passcode login
+- tapOn:
+    id: "guard-passcode-input"
+- inputText: "${E2E_GUARD_PASSCODE}"
+- tapOn:
+    id: "guard-unlock-terminal-btn"
+- extendedWaitUntil:
+    visible: ".*Walk-In.*|.*Gate Terminal.*|.*Check-In.*"
+    timeout: 15000
+- assertNotVisible:
+    id: "guard-passcode-input"

@@ -1,0 +1,108 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-18: Vehicle & Parking — Form Field Validations
+# Covers:
+#   1. Vehicle submit with both Make & Model and License Plate empty -> Required Alert
+#   2. Vehicle submit with Make & Model only (empty Plate) -> Required Alert
+#   3. Vehicle submit with whitespace-only Make & Model -> Required Alert
+#   4. Vehicle submit with whitespace-only License Plate -> Required Alert
+#   5. Visitor Parking reserve with empty Guest Name -> Required Alert
+#   6. Visitor Parking reserve with whitespace-only Guest Name -> Required Alert
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-vehicles"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-vehicles"
+
+- extendedWaitUntil:
+    visible:
+      id: "vehicle-parking-section"
+    timeout: 10000
+
+# 1. Both Make/Model and Plate empty
+- scrollUntilVisible:
+    element:
+      id: "vehicle-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "vehicle-submit-btn"
+- extendedWaitUntil:
+    visible: "Please enter vehicle make/model and license plate number."
+    timeout: 5000
+- tapOn: "OK"
+
+# 2. Make/Model filled, Plate empty
+- tapOn:
+    id: "vehicle-make-model-input"
+- inputText: "Hyundai Creta"
+- hideKeyboard
+- tapOn:
+    id: "vehicle-submit-btn"
+- extendedWaitUntil:
+    visible: "Please enter vehicle make/model and license plate number."
+    timeout: 5000
+- tapOn: "OK"
+
+# 3. Whitespace-only Make/Model, valid Plate
+- tapOn:
+    id: "vehicle-make-model-input"
+- eraseText: 20
+- inputText: "   "
+- tapOn:
+    id: "vehicle-plate-input"
+- inputText: "GJ01AB1234"
+- hideKeyboard
+- tapOn:
+    id: "vehicle-submit-btn"
+- extendedWaitUntil:
+    visible: "Please enter vehicle make/model and license plate number."
+    timeout: 5000
+- tapOn: "OK"
+
+# 4. Valid Make/Model, whitespace-only Plate
+- tapOn:
+    id: "vehicle-make-model-input"
+- eraseText: 10
+- inputText: "Hyundai Creta"
+- tapOn:
+    id: "vehicle-plate-input"
+- eraseText: 20
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "vehicle-submit-btn"
+- extendedWaitUntil:
+    visible: "Please enter vehicle make/model and license plate number."
+    timeout: 5000
+- tapOn: "OK"
+
+# 5. Visitor Parking: empty Guest Name
+- scrollUntilVisible:
+    element:
+      id: "visitor-parking-reserve-btn"
+    direction: DOWN
+- tapOn:
+    id: "visitor-parking-reserve-btn"
+- extendedWaitUntil:
+    visible: "Enter guest name for visitor parking pass."
+    timeout: 5000
+- tapOn: "OK"
+
+# 6. Visitor Parking: whitespace-only Guest Name
+- tapOn:
+    id: "visitor-parking-guest-name-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "visitor-parking-reserve-btn"
+- extendedWaitUntil:
+    visible: "Enter guest name for visitor parking pass."
+    timeout: 5000
+- tapOn: "OK"

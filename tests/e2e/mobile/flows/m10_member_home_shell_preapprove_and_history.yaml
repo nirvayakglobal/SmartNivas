@@ -1,0 +1,94 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-10: Resident Member Home Shell — Visitor Pre-Approval & History Tab
+# Covers:
+#   1. Navigate from Home quick action to Visitor Pre-Approval tab
+#   2. Empty and whitespace-only visitor name triggers Input Required alert
+#   3. Valid visitor name generates Passcode & QR card with WhatsApp share and Create Another Pass reset
+#   4. Navigate to Visitor & Gate Logs history tab and verify history list renders
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "resident-member-home-screen"
+    timeout: 15000
+
+# Navigate to Pre-Approval tab via Home quick action
+- scrollUntilVisible:
+    element: ".*Pre-Approve.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn: ".*Pre-Approve.*"
+- extendedWaitUntil:
+    visible:
+      id: "member-preapprove-screen"
+    timeout: 10000
+- assertVisible:
+    id: "member-header-title"
+    text: "Visitor Pre-Approval"
+
+# Validation 1: Empty visitor name
+- tapOn:
+    id: "member-preapprove-generate-btn"
+- extendedWaitUntil:
+    visible: "Please enter the expected visitor's name."
+    timeout: 5000
+- tapOn: "OK"
+
+# Validation 2: Whitespace-only visitor name
+- tapOn:
+    id: "member-preapprove-guest-name-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "member-preapprove-generate-btn"
+- extendedWaitUntil:
+    visible: "Please enter the expected visitor's name."
+    timeout: 5000
+- tapOn: "OK"
+
+# Valid submission: generates passcode & QR card
+- tapOn:
+    id: "member-preapprove-guest-name-input"
+- eraseText: 10
+- inputText: "Anand Sharma"
+- hideKeyboard
+- tapOn:
+    id: "member-preapprove-generate-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-preapprove-pass-card"
+    timeout: 15000
+- assertVisible:
+    id: "member-preapprove-passcode"
+- assertVisible:
+    id: "member-preapprove-whatsapp-btn"
+- assertVisible:
+    id: "member-preapprove-new-pass-btn"
+
+# Reset generated pass via Create Another Pass button
+- tapOn:
+    id: "member-preapprove-new-pass-btn"
+- assertNotVisible:
+    id: "member-preapprove-pass-card"
+
+# Return Home and navigate to History tab
+- tapOn:
+    id: "member-header-back-btn"
+- scrollUntilVisible:
+    element: ".*Gate Logs.*|.*History.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn: ".*Gate Logs.*|.*History.*"
+- extendedWaitUntil:
+    visible:
+      id: "member-history-screen"
+    timeout: 10000
+- assertVisible:
+    id: "member-header-title"
+    text: "Visitor & Gate Logs"

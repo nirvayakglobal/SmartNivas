@@ -1,0 +1,100 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_COMMITTEE_PHONE: ${E2E_COMMITTEE_PHONE}
+  E2E_COMMITTEE_PASSWORD: ${E2E_COMMITTEE_PASSWORD}
+---
+# M-10: Resident Member Home Shell — Committee RBAC, Notice Publish & Offline Recovery
+# Covers:
+#   1. Non-committee resident does NOT see Committee bottom nav tab
+#   2. Offline/network failure on tab refresh recovers cleanly when connectivity returns
+#   3. Committee/Admin resident sees Committee bottom nav tab, banner, and overview stats
+#   4. Committee notice publish validates empty title/body and publishes valid circular
+
+# 1. Verify non-committee resident RBAC hiding
+- runFlow: ../subflows/login_member.yaml
+- extendedWaitUntil:
+    visible:
+      id: "resident-member-home-screen"
+    timeout: 15000
+- assertNotVisible:
+    id: "member-bottom-nav-committee"
+
+# 2. Verify offline resilience when switching tabs
+- setAirplaneMode: true
+- tapOn:
+    id: "member-bottom-nav-bills"
+- assertVisible:
+    id: "resident-member-home-screen"
+- setAirplaneMode: false
+- tapOn:
+    id: "member-bottom-nav-home"
+- tapOn:
+    id: "member-logout-btn"
+
+# 3. Login as Committee/Admin member
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 10000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "10-digit mobile number"
+- inputText: "${E2E_COMMITTEE_PHONE}"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- inputText: "${E2E_COMMITTEE_PASSWORD}"
+- tapOn: "Sign In"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-committee"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-committee"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-committee-screen"
+    timeout: 15000
+- assertVisible:
+    id: "member-committee-banner"
+
+# 4. Committee Notice validation (empty title & body)
+- scrollUntilVisible:
+    element:
+      id: "committee-notice-publish-btn"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "committee-notice-publish-btn"
+- extendedWaitUntil:
+    visible: "Please enter both notice title and content."
+    timeout: 5000
+- tapOn: "OK"
+
+# Empty body only
+- tapOn:
+    id: "committee-notice-title-input"
+- inputText: "Water Tank Maintenance"
+- hideKeyboard
+- tapOn:
+    id: "committee-notice-publish-btn"
+- extendedWaitUntil:
+    visible: "Please enter both notice title and content."
+    timeout: 5000
+- tapOn: "OK"
+
+# Valid notice publish
+- tapOn:
+    id: "committee-notice-body-input"
+- inputText: "Overhead tank cleaning scheduled for Sunday 10 AM to 2 PM."
+- hideKeyboard
+- tapOn:
+    id: "committee-notice-publish-btn"
+- extendedWaitUntil:
+    visible: "Circular has been published to the society."
+    timeout: 10000
+- tapOn: "OK"

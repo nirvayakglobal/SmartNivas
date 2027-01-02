@@ -1,0 +1,163 @@
+appId: com.smartnivas.app
+env:
+  E2E_REG_PHONE: ${E2E_REG_PHONE}
+  E2E_REG_EMAIL: ${E2E_REG_EMAIL}
+  E2E_STATIC_OTP: ${E2E_STATIC_OTP}
+  E2E_SOCIETY_ID: ${E2E_SOCIETY_ID}
+  E2E_SOCIETY_NAME: ${E2E_SOCIETY_NAME}
+  E2E_SOCIETY_CITY: ${E2E_SOCIETY_CITY}
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+---
+# M-06: Member Society Selection — Search & Filter Validations
+# Covers:
+#   1. Whitespace-only search query keeps full list visible
+#   2. Search by society legal name matches target society
+#   3. Search with leading/trailing spaces trims and matches
+#   4. Case-insensitive search matches target society
+#   5. Search by city name matches target society
+#   6. Search by society unique code matches target society
+#   7. Special characters query shows empty state ("No matching societies found.")
+#   8. Non-existent society query shows empty state
+#   9. Clearing search restores the societies list
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "New Member? Register & Verify Email"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_REG_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_REG_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- copyTextFrom:
+    id: "member-otp-info-text"
+- evalScript: ${output.otp = maestro.copiedText.match(/Test OTP:\s*(\d{6})/)?.[1] || E2E_STATIC_OTP || "123456"}
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${output.otp}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "society-selection-list"
+    timeout: 15000
+
+# Case 1: Whitespace-only query keeps list populated
+- tapOn:
+    id: "society-selection-search-input"
+- inputText: "   "
+- hideKeyboard
+- assertNotVisible:
+    id: "society-selection-empty-text"
+
+# Case 2: Search by exact society legal name
+- tapOn:
+    id: "society-selection-search-input"
+- eraseText: 10
+- inputText: "${E2E_SOCIETY_NAME}"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "society-card-${E2E_SOCIETY_ID}"
+    timeout: 5000
+
+# Case 3: Search with leading/trailing spaces
+- tapOn:
+    id: "society-selection-search-input"
+- eraseText: 50
+- inputText: "  ${E2E_SOCIETY_NAME}  "
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "society-card-${E2E_SOCIETY_ID}"
+    timeout: 5000
+
+# Case 4: Case-insensitive search (lowercase)
+- evalScript: ${output.lowerName = E2E_SOCIETY_NAME.toLowerCase()}
+- tapOn:
+    id: "society-selection-search-input"
+- eraseText: 60
+- inputText: "${output.lowerName}"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "society-card-${E2E_SOCIETY_ID}"
+    timeout: 5000
+
+# Case 5: Search by city name
+- tapOn:
+    id: "society-selection-search-input"
+- eraseText: 60
+- inputText: "${E2E_SOCIETY_CITY}"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "society-card-${E2E_SOCIETY_ID}"
+    timeout: 5000
+
+# Case 6: Search by society unique code
+- tapOn:
+    id: "society-selection-search-input"
+- eraseText: 40
+- inputText: "${E2E_SOCIETY_CODE}"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "society-card-${E2E_SOCIETY_ID}"
+    timeout: 5000
+
+# Case 7: Special characters -> empty state
+- tapOn:
+    id: "society-selection-search-input"
+- eraseText: 40
+- inputText: "@#$%!"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "society-selection-empty-text"
+    timeout: 5000
+- assertVisible:
+    id: "society-selection-empty-text"
+    text: "No matching societies found."
+
+# Case 8: Non-existent society query -> empty state
+- tapOn:
+    id: "society-selection-search-input"
+- eraseText: 20
+- inputText: "ZZZ-NONEXISTENT-SOC-999"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "society-selection-empty-text"
+    timeout: 5000
+
+# Case 9: Clearing search restores societies list
+- tapOn:
+    id: "society-selection-search-input"
+- eraseText: 40
+- hideKeyboard
+- assertNotVisible:
+    id: "society-selection-empty-text"
+- assertVisible:
+    id: "society-selection-list"

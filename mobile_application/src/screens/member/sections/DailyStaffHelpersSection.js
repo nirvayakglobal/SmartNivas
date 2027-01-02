@@ -206,7 +206,7 @@ export default function DailyStaffHelpersSection({
   };
 
   return (
-    <View>
+    <View testID="member-staff-section">
       {/* Header + Register Button */}
       <View style={styles.headerActionRow}>
         <Text style={styles.sectionTitle}>Daily Staff & Helpers</Text>
@@ -236,7 +236,10 @@ export default function DailyStaffHelpersSection({
             onChangeText={setSearchQuery}
           />
           {searchQuery ? (
-            <TouchableOpacity onPress={() => setSearchQuery("")}>
+            <TouchableOpacity
+              testID="member-staff-search-clear-btn"
+              onPress={() => setSearchQuery("")}
+            >
               <Ionicons name="close-circle" size={16} color={COLORS.inkMuted} />
             </TouchableOpacity>
           ) : null}
@@ -266,6 +269,7 @@ export default function DailyStaffHelpersSection({
                       </Text>
                     </View>
                     <TouchableOpacity
+                      testID={`member-staff-search-link-btn-${sid}`}
                       style={[styles.linkPill, linked && styles.linkPillActive]}
                       onPress={() => !linked && onLinkHelperToFlat?.(sid)}
                     >
@@ -314,7 +318,11 @@ export default function DailyStaffHelpersSection({
           const isActive = s.status === "Active";
 
           return (
-            <View key={String(sid)} style={[styles.helperCard, SHADOWS.card]}>
+            <View
+              key={String(sid)}
+              testID={`member-staff-card-${sid}`}
+              style={[styles.helperCard, SHADOWS.card]}
+            >
               <View style={styles.helperTopRow}>
                 {s.photo_url ? (
                   <Image source={{ uri: s.photo_url }} style={styles.avatarImg} />
@@ -361,6 +369,7 @@ export default function DailyStaffHelpersSection({
               <View style={styles.helperFooter}>
                 {isActive && s.pass_code ? (
                   <TouchableOpacity
+                    testID={`member-staff-pass-btn-${sid}`}
                     style={styles.whatsappPassBtn}
                     onPress={() => setPassModalStaff(s)}
                   >
@@ -375,6 +384,7 @@ export default function DailyStaffHelpersSection({
 
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <TouchableOpacity
+                    testID={`member-staff-logs-btn-${sid}`}
                     style={styles.attendanceBtn}
                     onPress={() => setHistoryHelper(s)}
                   >
@@ -382,6 +392,7 @@ export default function DailyStaffHelpersSection({
                     <Text style={styles.attendanceBtnText}>Logs</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    testID={`member-staff-remove-btn-${sid}`}
                     onPress={() => onUnlinkHelperFromFlat?.(sid)}
                   >
                     <Text style={styles.unlinkBtnText}>Remove</Text>
@@ -404,7 +415,10 @@ export default function DailyStaffHelpersSection({
           <View style={styles.bottomSheet}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Daily Staff Gate Pass</Text>
-              <TouchableOpacity onPress={() => setPassModalStaff(null)}>
+              <TouchableOpacity
+                testID="member-staff-pass-modal-close-btn"
+                onPress={() => setPassModalStaff(null)}
+              >
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
@@ -444,6 +458,7 @@ export default function DailyStaffHelpersSection({
                 </View>
 
                 <TouchableOpacity
+                  testID="member-staff-pass-whatsapp-btn"
                   style={styles.waSharePrimaryBtn}
                   onPress={() => handleOpenWhatsAppChat(passModalStaff)}
                 >
@@ -455,6 +470,7 @@ export default function DailyStaffHelpersSection({
 
                 {Platform.OS !== "web" && (
                   <TouchableOpacity
+                    testID="member-staff-pass-share-image-btn"
                     style={styles.waImageShareBtn}
                     onPress={() => handleSharePassImage(passModalStaff)}
                     disabled={sharingPass}
@@ -487,7 +503,10 @@ export default function DailyStaffHelpersSection({
                   Sent to Society Admin for approval & 4-digit code generation
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setRegisterModalOpen(false)}>
+              <TouchableOpacity
+                testID="member-staff-reg-close-btn"
+                onPress={() => setRegisterModalOpen(false)}
+              >
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
@@ -525,6 +544,7 @@ export default function DailyStaffHelpersSection({
                   return (
                     <TouchableOpacity
                       key={cat}
+                      testID={`member-staff-reg-category-${cat.toLowerCase()}`}
                       style={[styles.catChip, active && styles.catChipActive]}
                       onPress={() => setNewCategory(cat)}
                     >
@@ -581,7 +601,10 @@ export default function DailyStaffHelpersSection({
                   Daily entry & exit timestamps recorded by security
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setHistoryHelper(null)}>
+              <TouchableOpacity
+                testID="member-staff-logs-modal-close-btn"
+                onPress={() => setHistoryHelper(null)}
+              >
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>

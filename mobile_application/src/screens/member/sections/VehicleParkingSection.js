@@ -65,7 +65,7 @@ export default function VehicleParkingSection({
   };
 
   return (
-    <View>
+    <View testID="vehicle-parking-section">
       <Text style={styles.sectionTitle}>Registered Vehicles</Text>
       {vehicles.length === 0 ? (
         <EmptyStateWidget
@@ -75,7 +75,7 @@ export default function VehicleParkingSection({
         />
       ) : (
         vehicles.map((veh) => (
-          <View key={String(veh.id)} style={[styles.card, SHADOWS.card]}>
+          <View key={String(veh.id)} testID={`vehicle-card-${veh.id}`} style={[styles.card, SHADOWS.card]}>
             <View style={styles.vehRow}>
               <View style={styles.vehIconBox}>
                 <Ionicons
@@ -181,6 +181,11 @@ export default function VehicleParkingSection({
             return (
               <TouchableOpacity
                 key={slot}
+                testID={
+                  slot.startsWith("Today")
+                    ? "visitor-parking-slot-today"
+                    : "visitor-parking-slot-tomorrow"
+                }
                 style={[styles.slotChip, active && styles.slotChipActive]}
                 onPress={() => setGuestDate(slot)}
               >
@@ -206,7 +211,7 @@ export default function VehicleParkingSection({
         </TouchableOpacity>
 
         {visitorParkingPasses.map((vp) => (
-          <View key={String(vp.id)} style={styles.vpRow}>
+          <View key={String(vp.id)} testID={`visitor-parking-card-${vp.id}`} style={styles.vpRow}>
             <View>
               <Text style={styles.vpGuest}>{vp.guest_name}</Text>
               <Text style={styles.vpMeta}>{vp.slot_window}</Text>

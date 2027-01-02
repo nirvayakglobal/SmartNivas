@@ -1,0 +1,92 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-19: Notices, Polls & Documents — Notice Board Layout, Pinned Card & PDF Attachments
+# Covers:
+#   1. Navigation via Home quick action ("member-quick-action-notices") and bottom nav ("member-bottom-nav-notices")
+#   2. Sub-tabs visibility (Notices, Polls, Documents)
+#   3. Pinned announcement banner ("PINNED ANNOUNCEMENT") and category badges (AGM, MAINTENANCE, EMERGENCY)
+#   4. Notice cards, titles, bodies, dates, and PDF attachment buttons
+#   5. Tapping PDF attachment without a remote URL shows "Attachment" alert and dismisses cleanly
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Navigate to Notice Board via Home quick action
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-notices"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-notices"
+
+- extendedWaitUntil:
+    visible:
+      id: "notices-polls-docs-section"
+    timeout: 10000
+
+# 2. Verify Sub-tabs
+- assertVisible:
+    id: "community-subtab-notices"
+- assertVisible:
+    id: "community-subtab-polls"
+- assertVisible:
+    id: "community-subtab-documents"
+- assertVisible:
+    id: "notices-feed-list"
+
+# 3. Verify Pinned Notice (n1) & PDF attachment button
+- assertVisible:
+    id: "notice-card-n1"
+- assertVisible:
+    id: "notice-pinned-banner-n1"
+- assertVisible: "PINNED ANNOUNCEMENT"
+- assertVisible: "AGM"
+- assertVisible: "Annual General Meeting & Lift Maintenance"
+- assertVisible:
+    id: "notice-pdf-btn-n1"
+- assertVisible: "View AGM_Agenda_2026.pdf"
+
+# 4. Tap PDF attachment without file URL -> verify alert & dismiss
+- tapOn:
+    id: "notice-pdf-btn-n1"
+- extendedWaitUntil:
+    visible: "Attachment"
+    timeout: 5000
+- assertVisible: "No file URL available for AGM_Agenda_2026.pdf."
+- tapOn: "OK"
+
+# 5. Verify Notice without attachment (n2) & Emergency Notice (n3)
+- scrollUntilVisible:
+    element:
+      id: "notice-card-n2"
+    direction: DOWN
+- assertVisible: "MAINTENANCE"
+- assertVisible: "Overhead Water Tank Cleaning Schedule"
+- assertNotVisible:
+    id: "notice-pdf-btn-n2"
+
+- scrollUntilVisible:
+    element:
+      id: "notice-card-n3"
+    direction: DOWN
+- assertVisible: "EMERGENCY"
+- assertVisible: "Basement Fire Drill & Evacuation Protocol"
+- assertVisible:
+    id: "notice-pdf-btn-n3"
+- assertVisible: "View Fire_Safety_SOP.pdf"
+
+# 6. Verify bottom nav "Notices" also navigates to Community section
+- tapOn:
+    id: "member-bottom-nav-home"
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-notices"
+    timeout: 10000
+- tapOn:
+    id: "member-bottom-nav-notices"
+- extendedWaitUntil:
+    visible:
+      id: "notices-polls-docs-section"
+    timeout: 10000

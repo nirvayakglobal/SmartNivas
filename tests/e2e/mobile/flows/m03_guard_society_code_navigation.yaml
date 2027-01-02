@@ -1,0 +1,64 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+---
+# M-03: Guard Society Code Login — Screen Elements & Navigation Controls
+# Covers:
+#   1. All UI elements & accessibility labels render on GuardSocietyCodeScreen
+#   2. Back button navigates back to PortalSelectionScreen
+#   3. Re-entering GuardSocietyCodeScreen clears previous transient input
+#   4. Hardware back button returns to PortalSelectionScreen
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 15000
+- tapOn: "Security Guard Portal"
+
+# Verify all screen elements are visible
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-screen"
+    timeout: 10000
+- assertVisible:
+    id: "guard-society-code-back-btn"
+- assertVisible:
+    id: "guard-society-code-title"
+    text: "Security Guard Setup"
+- assertVisible:
+    id: "guard-society-code-subtitle"
+    text: "Enter the Society Code generated in the Society Admin Portal to link this gate device."
+- assertVisible:
+    id: "guard-society-code-input"
+- assertVisible:
+    id: "guard-verify-society-code-btn"
+- assertVisible:
+    id: "guard-verify-society-code-text"
+    text: "Verify & Continue"
+- assertNotVisible:
+    id: "guard-society-code-error"
+
+# Enter partial text then tap back button -> returns to PortalSelection
+- tapOn:
+    id: "guard-society-code-input"
+- inputText: "TEMP-CODE"
+- hideKeyboard
+- tapOn:
+    id: "guard-society-code-back-btn"
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 10000
+- assertNotVisible:
+    id: "guard-society-code-screen"
+
+# Re-enter GuardSocietyCodeScreen and verify hardware back button
+- tapOn: "Security Guard Portal"
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-screen"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 10000

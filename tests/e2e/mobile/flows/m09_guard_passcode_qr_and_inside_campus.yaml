@@ -1,0 +1,121 @@
+appId: com.smartnivas.app
+env:
+  E2E_API_BASE_URL: ${E2E_API_BASE_URL}
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-09: Security Guard Terminal — Passcode, QR Scanner & Inside Campus Checkout
+# Covers:
+#   1. Passcode field validations: empty, <6 digits, invalid/expired 6-digit code -> error banner
+#   2. Passcode visibility toggle (show/hide)
+#   3. QR Scanner modal open, permission prompt, close button
+#   4. Valid 6-digit pre-approved passcode -> success banner & clears PIN input
+#   5. Inside Campus tab: refresh, PASSCODE badge verification, Check Out -> success banner
+
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- runFlow: ../subflows/login_guard.yaml
+
+- tapOn:
+    id: "guard-tab-passcode"
+
+# 1a. Empty passcode submission
+- tapOn:
+    id: "guard-passcode-verify-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 5000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: "Enter a valid 6-digit passcode."
+
+# 1b. Less than 6 digits submission (5 digits)
+- tapOn:
+    id: "guard-passcode-pin-input"
+- inputText: "12345"
+- hideKeyboard
+- tapOn:
+    id: "guard-passcode-verify-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 5000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: "Enter a valid 6-digit passcode."
+
+# 2. Toggle passcode visibility
+- tapOn:
+    id: "guard-passcode-toggle-visibility-btn"
+- tapOn:
+    id: "guard-passcode-toggle-visibility-btn"
+
+# 1c. Invalid/expired 6-digit passcode -> 400 error from backend
+- tapOn:
+    id: "guard-passcode-pin-input"
+- eraseText: 10
+- inputText: "000000"
+- hideKeyboard
+- tapOn:
+    id: "guard-passcode-verify-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 10000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: ".*Invalid or expired passcode.*"
+
+# 3. QR Scanner Modal open & close via close button
+- tapOn:
+    id: "guard-passcode-launch-scanner-btn"
+- tapOn:
+    text: "Allow|While using the app|Only this time"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scan Visitor WhatsApp QR"
+    timeout: 5000
+- tapOn:
+    id: "guard-scanner-modal-close-btn"
+- assertNotVisible: "Scan Visitor WhatsApp QR"
+
+# 4. Valid 6-digit pre-approved passcode -> entry granted
+- runScript: ../scripts/create_preapproval_and_passcode.js
+- tapOn:
+    id: "guard-passcode-pin-input"
+- eraseText: 10
+- inputText: "${output.passcode}"
+- hideKeyboard
+- tapOn:
+    id: "guard-passcode-verify-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 10000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: ".*Passcode verified.*"
+
+# 5. Inside Campus tab: verify visitor, refresh, and check out
+- tapOn:
+    id: "guard-tab-active"
+- tapOn:
+    id: "guard-active-refresh-btn"
+- extendedWaitUntil:
+    visible: ".*Maestro PIN Guest.*"
+    timeout: 10000
+- assertVisible: "PASSCODE"
+- tapOn:
+    text: "Check Out"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 10000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: "Visitor checkout recorded."

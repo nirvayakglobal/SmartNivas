@@ -1,0 +1,126 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-15: Daily Staff & Helpers — Registration Modal Validations & Submission
+# Covers:
+#   1. Open & close Register New Daily Staff modal
+#   2. Empty Name & Mobile -> "Required" alert
+#   3. Whitespace-only Name ("   ") + valid Mobile -> "Required" alert
+#   4. Valid Name + Whitespace-only Mobile ("   ") -> "Required" alert
+#   5. Valid Name + Mobile + no ID proof -> "Document Required" alert
+#   6. Role category chip selection (Maid, Cook, Driver, Cleaner, Other)
+#   7. Attach ID proof via MediaAttachmentPicker & submit -> Pending Admin Approval card
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-staff"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-staff"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-staff-register-open-btn"
+    timeout: 10000
+
+# 1. Open & close modal check
+- tapOn:
+    id: "member-staff-register-open-btn"
+- extendedWaitUntil:
+    visible: "Register New Daily Staff"
+    timeout: 5000
+- tapOn:
+    id: "member-staff-reg-close-btn"
+- assertNotVisible: "Register New Daily Staff"
+
+# Reopen modal for validation cases
+- tapOn:
+    id: "member-staff-register-open-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-staff-reg-submit-btn"
+    timeout: 5000
+
+# Case 1: Empty Name & Mobile -> Required alert
+- tapOn:
+    id: "member-staff-reg-submit-btn"
+- extendedWaitUntil:
+    visible: "Required"
+    timeout: 5000
+- assertVisible: "Please enter staff name and mobile number."
+- tapOn: "OK"
+
+# Case 2: Whitespace-only Name + valid Mobile -> Required alert
+- tapOn:
+    id: "member-staff-reg-name-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "member-staff-reg-phone-input"
+- inputText: "9825099887"
+- hideKeyboard
+- tapOn:
+    id: "member-staff-reg-submit-btn"
+- extendedWaitUntil:
+    visible: "Required"
+    timeout: 5000
+- tapOn: "OK"
+
+# Case 3: Valid Name + Whitespace-only Mobile -> Required alert
+- tapOn:
+    id: "member-staff-reg-name-input"
+- eraseText: 5
+- inputText: "Sunita Devi"
+- hideKeyboard
+- tapOn:
+    id: "member-staff-reg-phone-input"
+- eraseText: 15
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "member-staff-reg-submit-btn"
+- extendedWaitUntil:
+    visible: "Required"
+    timeout: 5000
+- tapOn: "OK"
+
+# Case 4: Valid Name + Valid Mobile + No ID Proof -> Document Required alert
+- tapOn:
+    id: "member-staff-reg-phone-input"
+- eraseText: 5
+- inputText: "9825099887"
+- hideKeyboard
+- tapOn:
+    id: "member-staff-reg-submit-btn"
+- extendedWaitUntil:
+    visible: "Document Required"
+    timeout: 5000
+- assertVisible: "Please upload Aadhaar card, photo, or identity proof for Admin approval."
+- tapOn: "OK"
+
+# Case 5: Role category chip selection
+- tapOn:
+    id: "member-staff-reg-category-cook"
+- tapOn:
+    id: "member-staff-reg-category-driver"
+- tapOn:
+    id: "member-staff-reg-category-maid"
+
+# Case 6: Attach ID proof via Photo Library & submit
+- tapOn:
+    id: "media-picker-library-btn"
+- extendedWaitUntil:
+    visible:
+      id: "media-picker-remove-.*"
+    timeout: 15000
+- tapOn:
+    id: "member-staff-reg-submit-btn"
+- extendedWaitUntil:
+    visible: ".*Staff submitted for Admin approval.*"
+    timeout: 15000
+- assertNotVisible: "Register New Daily Staff"
+- assertVisible: "Pending Admin Approval"

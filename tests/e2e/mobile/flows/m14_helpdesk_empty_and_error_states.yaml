@@ -1,0 +1,61 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-14 (4/4): Empty State, Loading Indicator, API Error Rollback & Offline Recovery
+# Covers:
+#   1. EmptyStateWidget ("No Previous Tickets") when resident has zero tickets
+#   2. ActivityIndicator during initial / tab-switch fetch
+#   3. Network offline / API failure during ticket submission -> optimistic rollback & error toast
+#      ("Could not create ticket. Changes reverted.")
+#   4. Network recovery -> ticket submission succeeds and persists
+
+- runFlow: ../subflows/login_member.yaml
+
+- runFlow:
+    file: ../subflows/navigate_member_tab.yaml
+    env:
+      TARGET_TAB: "Helpdesk"
+      TARGET_HEADER: "Raise a Complaint / Ticket"
+
+# Conditional Empty State check (for fresh/empty resident accounts)
+- runFlow:
+    when:
+      visible: "No Previous Tickets"
+    commands:
+      - assertVisible: "Need Civil, Electric, Lift, Housekeeping, Plumbing, or Security support? Submit a ticket above."
+
+# Negative Path: Simulate offline / API failure during ticket submission -> optimistic rollback
+- setAirplaneMode: true
+- tapOn:
+    id: "helpdesk-issue-title-input"
+- inputText: "Offline Rollback Verification Ticket"
+- hideKeyboard
+- tapOn:
+    id: "helpdesk-submit-ticket-btn"
+
+# Verify optimistic rollback error toast
+- extendedWaitUntil:
+    visible: "Could not create ticket. Changes reverted."
+    timeout: 15000
+- assertNotVisible: "Offline Rollback Verification Ticket"
+
+# Restore network & verify recovery submission succeeds
+- setAirplaneMode: false
+- tapOn:
+    id: "helpdesk-issue-title-input"
+- eraseText: 45
+- inputText: "Recovered Network Helpdesk Ticket"
+- hideKeyboard
+- tapOn:
+    id: "helpdesk-submit-ticket-btn"
+- extendedWaitUntil:
+    visible: "Helpdesk ticket submitted!"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: "Recovered Network Helpdesk Ticket"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Recovered Network Helpdesk Ticket"

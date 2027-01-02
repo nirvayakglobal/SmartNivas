@@ -127,9 +127,9 @@ export function SocietyVisitorLogRegisterPage() {
   };
 
   return (
-    <div className="space-y-4 pb-10">
+    <div data-testid="visitor-log-register-page" className="space-y-4 pb-10">
       {/* Illustrated Page Banner */}
-      <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
+      <div data-testid="visitor-log-hero-banner" className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
         {/* Architectural Gate & Skyline Illustration (Right) */}
         <svg
@@ -171,12 +171,16 @@ export function SocietyVisitorLogRegisterPage() {
 
       {/* Feedback Banner */}
       {checkoutFeedbackMessage && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs">
+        <div
+          data-testid="visitor-log-feedback-banner"
+          className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-xs"
+        >
           <div className="flex items-center gap-2">
             <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{checkoutFeedbackMessage}</span>
           </div>
           <button
+            data-testid="visitor-log-feedback-dismiss-btn"
             type="button"
             onClick={() => setCheckoutFeedbackMessage("")}
             className="text-emerald-600 hover:text-emerald-900 cursor-pointer"
@@ -189,6 +193,7 @@ export function SocietyVisitorLogRegisterPage() {
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
+          data-testid="visitor-log-kpi-total"
           type="button"
           onClick={() => {
             setSelectedStatusFilter("ALL");
@@ -214,6 +219,7 @@ export function SocietyVisitorLogRegisterPage() {
         </button>
 
         <button
+          data-testid="visitor-log-kpi-on-campus"
           type="button"
           onClick={() => {
             setSelectedStatusFilter("ON_CAMPUS");
@@ -240,6 +246,7 @@ export function SocietyVisitorLogRegisterPage() {
         </button>
 
         <button
+          data-testid="visitor-log-kpi-checked-out"
           type="button"
           onClick={() => {
             setSelectedStatusFilter("CHECKED_OUT");
@@ -265,6 +272,7 @@ export function SocietyVisitorLogRegisterPage() {
         </button>
 
         <button
+          data-testid="visitor-log-kpi-deliveries"
           type="button"
           onClick={() => {
             setSelectedStatusFilter("ALL");
@@ -347,7 +355,10 @@ export function SocietyVisitorLogRegisterPage() {
           </div>
 
           <div className="flex items-center justify-between lg:justify-end gap-2 shrink-0">
-            <span className="text-xs font-semibold text-[#64748B] bg-white border border-[#E2E8F0] px-2.5 py-1 rounded-full whitespace-nowrap">
+            <span
+              data-testid="visitor-log-entries-count"
+              className="text-xs font-semibold text-[#64748B] bg-white border border-[#E2E8F0] px-2.5 py-1 rounded-full whitespace-nowrap"
+            >
               {filteredLogsList.length} {filteredLogsList.length === 1 ? "Entry" : "Entries"}
             </span>
             <button
@@ -366,7 +377,7 @@ export function SocietyVisitorLogRegisterPage() {
 
         {/* Visitor Logs Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table data-testid="visitor-log-table" className="w-full text-left text-xs">
             <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold uppercase text-[11px] tracking-wider border-b border-[#E2E8F0]">
               <tr>
                 <th className="px-5 py-3">Visitor Identity</th>
@@ -379,13 +390,13 @@ export function SocietyVisitorLogRegisterPage() {
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] text-[#334155] font-medium">
               {isLoadingLogs ? (
-                <tr>
+                <tr data-testid="visitor-log-loading-state">
                   <td colSpan="6" className="text-center py-12 text-[#94A3B8]">
                     Loading visitor logs...
                   </td>
                 </tr>
               ) : filteredLogsList.length === 0 ? (
-                <tr>
+                <tr data-testid="visitor-log-empty-state">
                   <td colSpan="6" className="text-center py-12 text-[#94A3B8] italic">
                     No matching visitor entries recorded yet.
                   </td>
@@ -397,6 +408,7 @@ export function SocietyVisitorLogRegisterPage() {
 
                   return (
                     <tr
+                      data-testid={`visitor-log-row-${logItem.visit_log_id}`}
                       key={logItem.visit_log_id}
                       className="hover:bg-[#F8FAFC] transition-colors"
                     >
@@ -461,6 +473,7 @@ export function SocietyVisitorLogRegisterPage() {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2 mb-1">
                           <span
+                            data-testid={`visitor-log-status-badge-${logItem.visit_log_id}`}
                             className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
                               isOnCampus
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"

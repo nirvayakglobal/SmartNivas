@@ -1,0 +1,137 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-16: Family Members — Full CRUD Lifecycle & Persistence
+# Covers:
+#   1. Create family member with mobile number + trimmed leading/trailing spaces + email
+#   2. Reload persistence (navigate back to Home and re-open Family)
+#   3. Create non-login family member without mobile number (Has Mobile OFF, Stays Regularly OFF)
+#   4. Update family member details (name, relationship, Stays Regularly toggle)
+#   5. Delete confirmation: Cancel keeps member, Remove deletes member & cleans up
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-family"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-family"
+
+- extendedWaitUntil:
+    visible:
+      id: "family-add-member-btn"
+    timeout: 10000
+
+# 1. Create family member with mobile number
+- tapOn:
+    id: "family-add-member-btn"
+- extendedWaitUntil:
+    visible:
+      id: "family-modal-fullname-input"
+    timeout: 5000
+- tapOn:
+    id: "family-modal-fullname-input"
+- inputText: "  Aarav E2E  "
+- hideKeyboard
+- tapOn:
+    id: "family-modal-email-input"
+- inputText: "aarav.e2e@example.com"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-relation-son"
+- tapOn:
+    id: "family-modal-phone-input"
+- inputText: "9825011223"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: ".*Aarav E2E added to your flat.*"
+    timeout: 15000
+- assertNotVisible: "Add Family Member"
+- assertVisible: "Aarav E2E"
+
+# 2. Reload persistence: go back to Home and re-open Family
+- tapOn:
+    id: "member-header-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-family"
+    timeout: 10000
+- tapOn:
+    id: "member-quick-action-family"
+- extendedWaitUntil:
+    visible: "Aarav E2E"
+    timeout: 10000
+
+# 3. Create non-login family member (Has Mobile Number OFF, Stays Regularly OFF)
+- tapOn:
+    id: "family-add-member-btn"
+- extendedWaitUntil:
+    visible:
+      id: "family-modal-fullname-input"
+    timeout: 5000
+- tapOn:
+    id: "family-modal-fullname-input"
+- inputText: "Dadi E2E"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-relation-mother"
+- tapOn:
+    id: "family-modal-has-mobile-switch"
+- tapOn:
+    id: "family-modal-stays-regularly-switch"
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: ".*Dadi E2E added to your flat.*"
+    timeout: 15000
+- assertVisible: "Dadi E2E"
+- assertVisible: "No mobile number (Non-login member)"
+- assertVisible: "Visits Often"
+
+# 4. Update family member details
+- tapOn:
+    id: "family-member-edit-btn-.*"
+    index: 1
+- extendedWaitUntil:
+    visible: "Edit Flat Member"
+    timeout: 5000
+- tapOn:
+    id: "family-modal-fullname-input"
+- eraseText: 20
+- inputText: "Aarav Updated"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-relation-brother"
+- tapOn:
+    id: "family-modal-stays-regularly-switch"
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: ".*Family member updated successfully.*"
+    timeout: 15000
+- assertVisible: "Aarav Updated"
+
+# 5. Delete confirmation: Cancel first, then Confirm Remove
+- tapOn:
+    id: "family-member-remove-btn-.*"
+- extendedWaitUntil:
+    visible: "Remove Family Member"
+    timeout: 5000
+- tapOn: "Cancel"
+- assertNotVisible: "Remove Family Member"
+- assertVisible: "Aarav Updated"
+
+- tapOn:
+    id: "family-member-remove-btn-.*"
+- extendedWaitUntil:
+    visible: "Remove Family Member"
+    timeout: 5000
+- tapOn: "Remove"
+- extendedWaitUntil:
+    visible: ".*removed from flat.*"
+    timeout: 15000

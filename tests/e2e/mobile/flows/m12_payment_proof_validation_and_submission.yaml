@@ -1,0 +1,93 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-12: Payment Proof Form — Field Validations & Successful Proof Submission
+# Covers:
+#   1. Empty UTR & no screenshot -> "Proof Required" alert
+#   2. Whitespace-only UTR ("   ") & no screenshot -> trimmed empty -> "Proof Required" alert
+#   3. Valid UTR with leading/trailing spaces ("  UTR998877665544  ") + notes -> POST /api/admin/billing/invoices/{id}/submit-proof (201)
+#   4. Success toast confirmation, modal dismissal, and PENDING approval tag persistence on bill card
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-bills"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-bills"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bill-accordion-.*"
+    timeout: 15000
+- tapOn:
+    id: "member-bill-accordion-.*"
+- extendedWaitUntil:
+    visible:
+      id: "member-pay-bill-btn-.*"
+    timeout: 5000
+- tapOn:
+    id: "member-pay-bill-btn-.*"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-i-have-paid-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-i-have-paid-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-payment-submit-proof-btn"
+    timeout: 5000
+
+# Case 1: Empty UTR and no screenshot -> Proof Required alert
+- tapOn:
+    id: "member-payment-submit-proof-btn"
+- extendedWaitUntil:
+    visible: "Proof Required"
+    timeout: 5000
+- assertVisible: "Please enter your UTR / Transaction Reference or upload a screenshot."
+- tapOn: "OK"
+
+# Case 2: Whitespace-only UTR -> Proof Required alert
+- tapOn:
+    id: "member-payment-utr-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "member-payment-submit-proof-btn"
+- extendedWaitUntil:
+    visible: "Proof Required"
+    timeout: 5000
+- assertVisible: "Please enter your UTR / Transaction Reference or upload a screenshot."
+- tapOn: "OK"
+
+# Case 3: Valid UTR with leading/trailing spaces + NEFT_IMPS mode + special chars in notes
+- tapOn:
+    id: "member-payment-mode-neft_imps"
+- tapOn:
+    id: "member-payment-utr-input"
+- eraseText: 10
+- inputText: "  UTR998877665544  "
+- hideKeyboard
+- tapOn:
+    id: "member-payment-notes-input"
+- inputText: "Paid via HDFC IMPS #123"
+- hideKeyboard
+
+- tapOn:
+    id: "member-payment-submit-proof-btn"
+
+# Case 4: Verify success toast, modal closure, and PENDING tag on bill card
+- extendedWaitUntil:
+    visible: "Payment proof submitted! Receipt will be generated once approved."
+    timeout: 15000
+- assertNotVisible: "Pay Maintenance Bill"
+- extendedWaitUntil:
+    visible: ".*Payment proof pending admin approval.*"
+    timeout: 10000
+- assertVisible: ".*UTR998877665544.*"

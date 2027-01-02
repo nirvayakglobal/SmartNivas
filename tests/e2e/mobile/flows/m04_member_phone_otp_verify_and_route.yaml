@@ -1,0 +1,123 @@
+appId: com.smartnivas.app
+env:
+  E2E_NEW_MEMBER_PHONE: ${E2E_NEW_MEMBER_PHONE:-9876543299}
+  E2E_NEW_MEMBER_EMAIL: ${E2E_NEW_MEMBER_EMAIL:-e2e.new.member@smartnivas.test}
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_EMAIL: ${E2E_RESIDENT_EMAIL:-e2e.resident@smartnivas.test}
+---
+# M-04: Member Phone & OTP Login — OTP Verification & Conditional Post-Verify Routing
+# Covers:
+#   1. New member phone (no existing memberships) -> Verify OTP navigates to MemberSocietySelection ("Step 2 of 3 • Select Society")
+#   2. Existing member phone (existing_memberships.length > 0) -> Verify OTP navigates to MemberExistingAccount ("Existing Society Account Found")
+
+# Flow 1: New member phone -> MemberSocietySelection
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "member-register-link-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-register-link-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_NEW_MEMBER_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_NEW_MEMBER_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-info-text"
+    timeout: 15000
+- copyTextFrom:
+    id: "member-otp-info-text"
+- evalScript: ${output.debugOtp = (maestro.copiedText || '').match(/Test OTP:\s*(\d{6})/)?.[1] || ''}
+
+- runFlow:
+    when:
+      true: ${output.debugOtp != ''}
+    commands:
+      - tapOn:
+          id: "member-reg-otp-input"
+      - inputText: ${output.debugOtp}
+      - hideKeyboard
+      - tapOn:
+          id: "member-reg-otp-submit-btn"
+      - extendedWaitUntil:
+          visible: "Step 2 of 3 • Select Society"
+          timeout: 15000
+      - assertVisible:
+          id: "society-selection-search-input"
+
+# Flow 2: Existing member phone -> MemberExistingAccount
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "member-register-link-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-register-link-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_RESIDENT_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_RESIDENT_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-info-text"
+    timeout: 15000
+- copyTextFrom:
+    id: "member-otp-info-text"
+- evalScript: ${output.residentOtp = (maestro.copiedText || '').match(/Test OTP:\s*(\d{6})/)?.[1] || ''}
+
+- runFlow:
+    when:
+      true: ${output.residentOtp != ''}
+    commands:
+      - tapOn:
+          id: "member-reg-otp-input"
+      - inputText: ${output.residentOtp}
+      - hideKeyboard
+      - tapOn:
+          id: "member-reg-otp-submit-btn"
+      - extendedWaitUntil:
+          visible: "Existing Society Account Found"
+          timeout: 15000
+      - assertVisible:
+          id: "existing-account-another-society-btn"

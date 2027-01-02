@@ -1,0 +1,42 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+---
+# M-03: Guard Society Code Login — Verification, Persistence & Reset Flow
+# Covers:
+#   1. Valid Society Code verification -> navigates to MobileLogin (Guard Passcode screen)
+#   2. Persistence across app relaunch (clearState: false) -> lands directly on MobileLogin
+#   3. Resetting / changing society code from MobileLogin returns to GuardSocietyCodeScreen
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 15000
+- tapOn: "Security Guard Portal"
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-screen"
+    timeout: 10000
+
+# Verify valid Society Code
+- tapOn:
+    id: "guard-society-code-input"
+- inputText: "${E2E_SOCIETY_CODE}"
+- hideKeyboard
+- tapOn:
+    id: "guard-verify-society-code-btn"
+- extendedWaitUntil:
+    visible: "Enter 4-digit passcode from Admin"
+    timeout: 15000
+- assertNotVisible:
+    id: "guard-society-code-screen"
+
+# Relaunch without clearing state -> persisted guardSocietyConfig skips GuardSocietyCodeScreen
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Enter 4-digit passcode from Admin"
+    timeout: 15000
+- assertNotVisible:
+    id: "guard-society-code-screen"

@@ -102,11 +102,11 @@ export default function CommitteeMaintenanceApprovalsSection({
   };
 
   return (
-    <View style={[styles.card, SHADOWS.card]}>
+    <View testID="committee-approvals-section" style={[styles.card, SHADOWS.card]}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Maintenance Approvals</Text>
-          <Text style={styles.subtitle}>
+          <Text testID="committee-approvals-pending-count" style={styles.subtitle}>
             {pendingList.length} pending resident payment proof(s)
           </Text>
         </View>
@@ -161,18 +161,28 @@ export default function CommitteeMaintenanceApprovalsSection({
       )}
 
       {loading || processing ? (
-        <ActivityIndicator size="small" color={COLORS.primary} style={{ marginVertical: 14 }} />
+        <ActivityIndicator
+          testID="committee-approvals-loading"
+          size="small"
+          color={COLORS.primary}
+          style={{ marginVertical: 14 }}
+        />
       ) : pendingList.length === 0 ? (
-        <Text style={styles.emptyText}>
+        <Text testID="committee-approvals-empty-text" style={styles.emptyText}>
           All maintenance payment proofs have been reviewed.
         </Text>
       ) : (
         pendingList.map((item) => {
           const isChecked = selectedIds.includes(item.submission_id);
           return (
-            <View key={String(item.submission_id)} style={styles.itemCard}>
+            <View
+              key={String(item.submission_id)}
+              testID={`committee-approval-card-${item.submission_id}`}
+              style={styles.itemCard}
+            >
               <View style={styles.itemTopRow}>
                 <TouchableOpacity
+                  testID={`committee-approval-checkbox-${item.submission_id}`}
                   style={styles.checkWrap}
                   onPress={() => toggleSelect(item.submission_id)}
                 >
@@ -200,7 +210,10 @@ export default function CommitteeMaintenanceApprovalsSection({
                   {item.payment_mode} · UTR: {item.transaction_reference || "—"} · {item.payment_date}
                 </Text>
                 {item.screenshot_url ? (
-                  <TouchableOpacity onPress={() => setPreviewUrl(item.screenshot_url)}>
+                  <TouchableOpacity
+                    testID={`committee-approval-view-proof-${item.submission_id}`}
+                    onPress={() => setPreviewUrl(item.screenshot_url)}
+                  >
                     <Text style={styles.proofLink}>View Proof</Text>
                   </TouchableOpacity>
                 ) : null}
@@ -237,15 +250,19 @@ export default function CommitteeMaintenanceApprovalsSection({
         onRequestClose={() => setPreviewUrl(null)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View testID="committee-approval-preview-modal" style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Payment Screenshot</Text>
-              <TouchableOpacity onPress={() => setPreviewUrl(null)}>
+              <TouchableOpacity
+                testID="committee-approval-preview-close-btn"
+                onPress={() => setPreviewUrl(null)}
+              >
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
             {previewUrl && (
               <Image
+                testID="committee-approval-preview-image"
                 source={{ uri: previewUrl }}
                 style={styles.previewImg}
                 resizeMode="contain"
@@ -263,7 +280,7 @@ export default function CommitteeMaintenanceApprovalsSection({
         onRequestClose={() => setRejectTarget(null)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View testID="committee-approval-reject-modal" style={styles.modalCard}>
             <Text style={styles.modalTitle}>
               Reject Proof ({rejectTarget?.wing_name}-{rejectTarget?.flat_number})
             </Text>
@@ -278,6 +295,7 @@ export default function CommitteeMaintenanceApprovalsSection({
             />
             <View style={styles.actionRow}>
               <TouchableOpacity
+                testID="committee-approval-reject-cancel-btn"
                 style={[styles.actionBtn, { backgroundColor: "#F1F5F9" }]}
                 onPress={() => {
                   setRejectTarget(null);

@@ -1,0 +1,107 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_DUPLICATE_FAMILY_PHONE: ${E2E_DUPLICATE_FAMILY_PHONE}
+  E2E_FAMILY_MEMBER_PHONE: ${E2E_FAMILY_MEMBER_PHONE}
+  E2E_FAMILY_MEMBER_PASSWORD: ${E2E_FAMILY_MEMBER_PASSWORD}
+---
+# M-16: Family Members — API Error States, Primary Edit Guard & Secondary Member RBAC
+# Covers:
+#   1. Duplicate mobile number (400) -> "Unable to Save" alert keeps modal open
+#   2. Primary member edit modal hides Relationship, Has Mobile Number, and Phone fields
+#   3. Secondary family member RBAC: read-only view hides Add, Edit, Remove, and Alert switches
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-family"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-family"
+
+- extendedWaitUntil:
+    visible:
+      id: "family-add-member-btn"
+    timeout: 10000
+
+# 1. Duplicate mobile registration error (400)
+- tapOn:
+    id: "family-add-member-btn"
+- extendedWaitUntil:
+    visible:
+      id: "family-modal-fullname-input"
+    timeout: 5000
+- tapOn:
+    id: "family-modal-fullname-input"
+- inputText: "Duplicate Phone Test"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-phone-input"
+- inputText: "${E2E_DUPLICATE_FAMILY_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "family-modal-save-btn"
+- extendedWaitUntil:
+    visible: "Unable to Save"
+    timeout: 15000
+- assertVisible: ".*already registered.*|.*Could not save family member.*"
+- tapOn: "OK"
+- assertVisible: "Add Family Member"
+- tapOn:
+    id: "family-modal-close-btn"
+
+# 2. Primary member edit modal hides Relationship, Has Mobile, and Phone input
+- tapOn:
+    id: "family-member-edit-btn-.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Edit Flat Member"
+    timeout: 5000
+- assertVisible:
+    id: "family-modal-fullname-input"
+- assertVisible:
+    id: "family-modal-email-input"
+- assertVisible:
+    id: "family-modal-stays-regularly-switch"
+- assertVisible:
+    id: "family-modal-alerts-switch"
+- assertNotVisible:
+    id: "family-modal-has-mobile-switch"
+- assertNotVisible:
+    id: "family-modal-phone-input"
+- assertNotVisible:
+    id: "family-modal-relation-son"
+- tapOn:
+    id: "family-modal-close-btn"
+
+# 3. Logout & login as Secondary Family Member -> verify read-only RBAC
+- runFlow: ../subflows/logout.yaml
+
+- runFlow:
+    file: ../subflows/login_member.yaml
+    env:
+      E2E_RESIDENT_PHONE: ${E2E_FAMILY_MEMBER_PHONE}
+      E2E_RESIDENT_PASSWORD: ${E2E_FAMILY_MEMBER_PASSWORD}
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-family"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-family"
+
+- extendedWaitUntil:
+    visible:
+      id: "family-members-section"
+    timeout: 10000
+- assertVisible: "Only the primary Owner/Tenant can edit."
+- assertNotVisible:
+    id: "family-add-member-btn"
+- assertNotVisible:
+    id: "family-member-edit-btn-.*"
+- assertNotVisible:
+    id: "family-member-remove-btn-.*"
+- assertNotVisible:
+    id: "family-member-alert-switch-.*"

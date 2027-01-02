@@ -1,0 +1,62 @@
+appId: com.smartnivas.app
+env:
+  E2E_PENDING_MEMBER_PHONE: ${E2E_PENDING_MEMBER_PHONE:-9876543288}
+  E2E_PENDING_MEMBER_EMAIL: ${E2E_PENDING_MEMBER_EMAIL:-e2e.pending.member@smartnivas.test}
+  E2E_PENDING_MEMBER_NAME: ${E2E_PENDING_MEMBER_NAME:-E2E Pending Resident}
+  E2E_PENDING_MEMBER_PASSWORD: ${E2E_PENDING_MEMBER_PASSWORD:-Member@1234}
+---
+# M-08: Member Approval Pending — Screen Elements & Dynamic Registration Summary
+# Covers:
+#   1. All visual elements, icons, headings, and info box render on MemberApprovalPendingScreen
+#   2. Dynamic society name renders in subtitle (from registrationSummary.society_legal_name)
+#   3. Conditional unit badge renders with Wing & Flat number ("Unit: <wing> - <flat>")
+#   4. Conditional username/email badge renders ("Username: <username> • <email>")
+#   5. Primary CTA button ("Go to Member Sign In") is visible and enabled
+
+- runFlow: ../subflows/m08_reach_approval_pending.yaml
+
+- assertVisible:
+    id: "member-approval-pending-screen"
+- assertVisible:
+    id: "approval-pending-card"
+- assertVisible:
+    id: "approval-pending-icon"
+- assertVisible:
+    id: "approval-pending-title"
+    text: "Approval Request Submitted"
+- assertVisible:
+    id: "approval-pending-subtitle"
+    text: ".*Your profile and KYC documents have been sent to.*for verification.*"
+- assertVisible:
+    id: "approval-pending-society-name"
+- assertNotVisible:
+    id: "approval-pending-society-name"
+    text: "your Society"
+
+# Conditional unit badge (wing_name & flat_number)
+- assertVisible:
+    id: "approval-pending-unit-badge"
+- assertVisible:
+    id: "approval-pending-unit-text"
+    text: "Unit: .* - .*"
+
+# Conditional username & email badge
+- assertVisible:
+    id: "approval-pending-username-badge"
+- assertVisible:
+    id: "approval-pending-username-text"
+    text: "Username: .*"
+
+# Info box
+- assertVisible:
+    id: "approval-pending-info-box"
+- assertVisible:
+    id: "approval-pending-info-text"
+    text: "You will be able to sign in to the Member Portal once the Society Admin or Committee approves your request."
+
+# Primary CTA button
+- assertVisible:
+    id: "approval-pending-go-to-login-btn"
+- assertVisible:
+    id: "approval-pending-go-to-login-text"
+    text: "Go to Member Sign In"

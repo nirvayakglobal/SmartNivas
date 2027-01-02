@@ -125,7 +125,7 @@ export default function NoticesPollsDocsSection({
   };
 
   return (
-    <View>
+    <View testID="notices-polls-docs-section">
       {/* Sub-navigation */}
       <View style={styles.subTabs}>
         {[
@@ -151,9 +151,10 @@ export default function NoticesPollsDocsSection({
 
       {/* 1. Notice Board Feed */}
       {subTab === "notices" && (
-        <View>
+        <View testID="notices-feed-list">
           {mergedNotices.map((notice) => (
             <View
+              testID={`notice-card-${notice.id}`}
               key={String(notice.id)}
               style={[
                 styles.card,
@@ -162,7 +163,10 @@ export default function NoticesPollsDocsSection({
               ]}
             >
               {notice.pinned && (
-                <View style={styles.pinnedBanner}>
+                <View
+                  testID={`notice-pinned-banner-${notice.id}`}
+                  style={styles.pinnedBanner}
+                >
                   <Ionicons name="pin" size={12} color={COLORS.primary} />
                   <Text style={styles.pinnedText}>PINNED ANNOUNCEMENT</Text>
                 </View>
@@ -175,6 +179,7 @@ export default function NoticesPollsDocsSection({
               <Text style={styles.cardBody}>{notice.body}</Text>
               {notice.pdfName && (
                 <TouchableOpacity
+                  testID={`notice-pdf-btn-${notice.id}`}
                   style={styles.pdfBtn}
                   onPress={() => openRemoteAttachment(notice.pdfUrl, notice.pdfName)}
                 >
@@ -189,7 +194,7 @@ export default function NoticesPollsDocsSection({
 
       {/* 2. Polling / Voting Cards */}
       {subTab === "polls" && (
-        <View>
+        <View testID="polls-feed-list">
           {activePolls.map((poll) => {
             const castVoteIds =
               (Array.isArray(poll.my_flat_votes) && poll.my_flat_votes.length > 0
@@ -203,9 +208,14 @@ export default function NoticesPollsDocsSection({
             );
 
             return (
-              <View key={poll.id} style={[styles.card, SHADOWS.card]}>
+              <View
+                testID={`poll-card-${poll.id}`}
+                key={poll.id}
+                style={[styles.card, SHADOWS.card]}
+              >
                 {/* One Vote Per Flat Validation Banner */}
                 <View
+                  testID={`poll-vote-guard-${poll.id}`}
                   style={[
                     styles.voteGuardBanner,
                     hasVoted && {
@@ -269,7 +279,12 @@ export default function NoticesPollsDocsSection({
                           />
                           <Text style={styles.pollOptionLabel}>{opt.label}</Text>
                           {(hasVoted || poll.isPublicResults) && (
-                            <Text style={styles.pollPctText}>{pct}%</Text>
+                            <Text
+                              testID={`poll-option-pct-${opt.id}`}
+                              style={styles.pollPctText}
+                            >
+                              {pct}%
+                            </Text>
                           )}
                         </View>
                         {(hasVoted || poll.isPublicResults) && (
@@ -307,7 +322,7 @@ export default function NoticesPollsDocsSection({
 
       {/* 3. Society Document Vault */}
       {subTab === "documents" && (
-        <View>
+        <View testID="documents-vault-list">
           {visibleDocuments.map((doc) => (
             <TouchableOpacity
               testID={`document-card-${doc.id}`}

@@ -1,0 +1,96 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+---
+# M-02: Mobile Login Shell — Member OTP Login Tab & Validations
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    id: "member-login-tab-otp"
+    timeout: 10000
+- tapOn:
+    id: "member-login-tab-otp"
+
+- assertVisible: "Send Login OTP"
+- assertNotVisible:
+    id: "member-password-input"
+
+# 1. Empty phone submit
+- tapOn:
+    id: "member-login-otp-submit-btn"
+- extendedWaitUntil:
+    id: "mobile-login-error-banner"
+    timeout: 5000
+- assertVisible: "Please enter your registered 10-digit mobile number."
+
+# 2. Short phone (< 10 digits)
+- tapOn:
+    id: "member-login-phone-input"
+- inputText: "12345"
+- tapOn:
+    id: "member-login-otp-submit-btn"
+- assertVisible: "Please enter your registered 10-digit mobile number."
+
+# 3. Unregistered phone -> 400 OTP_SEND_FAILED
+- tapOn:
+    id: "member-login-phone-input"
+- eraseText: 15
+- inputText: "9999900000"
+- tapOn:
+    id: "member-login-otp-submit-btn"
+- extendedWaitUntil:
+    id: "mobile-login-error-banner"
+    timeout: 10000
+
+# 4. Valid registered phone -> Send Login OTP succeeds
+- tapOn:
+    id: "member-login-phone-input"
+- eraseText: 15
+- inputText: "${E2E_RESIDENT_PHONE}"
+- tapOn:
+    id: "member-login-otp-submit-btn"
+- extendedWaitUntil:
+    id: "member-login-otp-input"
+    timeout: 10000
+- assertVisible:
+    id: "mobile-login-info-banner"
+- assertVisible: "Verify OTP & Sign In"
+
+# 5. Empty / < 6-digit OTP validation
+- tapOn:
+    id: "member-login-otp-input"
+- inputText: "123"
+- tapOn:
+    id: "member-login-otp-submit-btn"
+- extendedWaitUntil:
+    id: "mobile-login-error-banner"
+    timeout: 5000
+- assertVisible: "Please enter your mobile number and 6-digit OTP."
+
+# 6. Invalid 6-digit OTP -> 401 Invalid or expired OTP
+- tapOn:
+    id: "member-login-otp-input"
+- eraseText: 10
+- inputText: "000000"
+- tapOn:
+    id: "member-login-otp-submit-btn"
+- extendedWaitUntil:
+    id: "mobile-login-error-banner"
+    timeout: 10000
+- assertVisible:
+    text: ".*Invalid.*|.*expired.*"
+
+# 7. Switch back to Password tab clears error banner
+- tapOn:
+    id: "member-login-tab-password"
+- assertVisible:
+    id: "member-password-input"
+- assertNotVisible:
+    id: "mobile-login-error-banner"

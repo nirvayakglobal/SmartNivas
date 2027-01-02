@@ -256,6 +256,7 @@ export function CommitteeManagementPage() {
       {/* Feedback Banner */}
       {feedbackBanner.message && (
         <div
+          data-testid="committee-feedback-banner"
           className={`px-4 py-2.5 rounded-2xl border text-xs font-semibold flex items-center justify-between ${
             feedbackBanner.type === "success"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
@@ -271,6 +272,7 @@ export function CommitteeManagementPage() {
             <span>{feedbackBanner.message}</span>
           </div>
           <button
+            data-testid="committee-feedback-dismiss-btn"
             type="button"
             onClick={() => setFeedbackBanner({ type: "", message: "" })}
             className="p-0.5 rounded hover:bg-black/5 cursor-pointer"
@@ -317,7 +319,10 @@ export function CommitteeManagementPage() {
       </div>
 
       {/* Portfolios Strip */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl px-4 py-3 shadow-card">
+      <div
+        data-testid="committee-portfolios-strip"
+        className="bg-white border border-[#E2E8F0] rounded-2xl px-4 py-3 shadow-card"
+      >
         <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
           Active Committee Portfolios ({portfolios.length})
         </div>
@@ -354,7 +359,10 @@ export function CommitteeManagementPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table
+              data-testid="committee-members-table"
+              className="w-full text-left border-collapse"
+            >
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <th className="py-2.5 px-4">Member &amp; Flat</th>
@@ -366,7 +374,11 @@ export function CommitteeManagementPage() {
               </thead>
               <tbody className="divide-y divide-slate-200 text-sm">
                 {filteredCommitteeMembers.map((memberItem) => (
-                  <tr key={memberItem.user_id} className="hover:bg-slate-50/70">
+                  <tr
+                    key={memberItem.user_id}
+                    data-testid={`committee-member-row-${memberItem.user_id}`}
+                    className="hover:bg-slate-50/70"
+                  >
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-slate-900">
@@ -464,13 +476,17 @@ export function CommitteeManagementPage() {
 
       {/* CREATE PORTFOLIO MODAL */}
       {isPortfolioModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          data-testid="committee-portfolio-modal"
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white border border-slate-200 rounded-2xl shadow-modal w-full max-w-md overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900 font-heading">
                 Create Committee Portfolio
               </h3>
               <button
+                data-testid="committee-portfolio-close-btn"
                 type="button"
                 onClick={() => setIsPortfolioModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
@@ -517,7 +533,10 @@ export function CommitteeManagementPage() {
 
       {/* ASSIGN / EDIT COMMITTEE MEMBER MODAL */}
       {isAssignModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          data-testid="committee-assign-modal"
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white border border-slate-200 rounded-2xl shadow-modal w-full max-w-lg overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900 font-heading">
@@ -526,6 +545,7 @@ export function CommitteeManagementPage() {
                   : "Add Committee Member"}
               </h3>
               <button
+                data-testid="committee-assign-close-btn"
                 type="button"
                 onClick={() => setIsAssignModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"

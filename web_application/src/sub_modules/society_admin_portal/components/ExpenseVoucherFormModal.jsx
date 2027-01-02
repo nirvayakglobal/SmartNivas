@@ -157,7 +157,7 @@ export function ExpenseVoucherFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div data-testid="voucher-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-8">
         {/* Header */}
         <div className="px-6 py-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between">
@@ -168,6 +168,8 @@ export function ExpenseVoucherFormModal({
             </p>
           </div>
           <button
+            data-testid="voucher-modal-close"
+            type="button"
             onClick={onClose}
             className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
           >
@@ -178,7 +180,7 @@ export function ExpenseVoucherFormModal({
         {/* Form Body */}
         <form onSubmit={handleSubmitForm} className="p-6 space-y-5">
           {formValidationError && (
-            <div className="flex items-center gap-2 p-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">
+            <div data-testid="voucher-form-error" className="flex items-center gap-2 p-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{formValidationError}</span>
             </div>
@@ -191,6 +193,7 @@ export function ExpenseVoucherFormModal({
                 Voucher Date *
               </label>
               <input
+                data-testid="voucher-date-input"
                 type="date"
                 required
                 value={voucherFormData.voucher_date}
@@ -207,6 +210,7 @@ export function ExpenseVoucherFormModal({
                 Expense Head (Chart of Accounts) *
               </label>
               <select
+                data-testid="voucher-expense-head-select"
                 required
                 value={voucherFormData.expense_head_id}
                 onChange={(event) =>
@@ -322,7 +326,7 @@ export function ExpenseVoucherFormModal({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Net Disbursed Amount (₹)
                 </label>
-                <div className="px-3.5 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-sm font-bold text-emerald-800">
+                <div data-testid="voucher-net-payable-display" className="px-3.5 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-sm font-bold text-emerald-800">
                   ₹{netPayable.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   {tdsDeducted > 0 && (
                     <span className="block text-[11px] font-normal text-emerald-600">

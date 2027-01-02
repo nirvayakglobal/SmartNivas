@@ -1,0 +1,115 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-19: Notices, Polls & Documents — Polls Voting, Validation & Persistence
+# Covers:
+#   1. Navigation via Home quick action ("member-quick-action-polls") directly to Polls sub-tab
+#   2. Empty selection validation ("Select Option" / "Please choose an option to vote.")
+#   3. Single-choice poll (poll_ev_chargers): switching radio option, casting vote, locked ballot banner & percentages
+#   4. Multiple-choice poll (poll_diwali_events): selecting & toggling multiple checkboxes, casting vote, locked state
+#   5. Persistence across tab switch & re-entry
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Navigate directly to Polls via Home quick action
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-polls"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-polls"
+
+- extendedWaitUntil:
+    visible:
+      id: "polls-feed-list"
+    timeout: 10000
+
+# 2. Verify Single-Choice Poll (poll_ev_chargers) & One-Vote-Per-Flat banner
+- assertVisible:
+    id: "poll-card-poll_ev_chargers"
+- assertVisible:
+    id: "poll-vote-guard-poll_ev_chargers"
+- assertVisible: "One Vote Per Flat .* · Closes 15 Dec 2026"
+- assertVisible: "Install Shared EV Charging Points in Basement B1?"
+
+# 3. Attempt to cast vote without selecting an option -> validation alert
+- scrollUntilVisible:
+    element:
+      id: "poll-cast-vote-btn-poll_ev_chargers"
+    direction: DOWN
+- tapOn:
+    id: "poll-cast-vote-btn-poll_ev_chargers"
+- extendedWaitUntil:
+    visible: "Select Option"
+    timeout: 5000
+- assertVisible: "Please choose an option to vote."
+- tapOn: "OK"
+
+# 4. Select option, switch option (SINGLE choice), and cast vote
+- tapOn:
+    id: "poll-option-opt_yes"
+- tapOn:
+    id: "poll-option-opt_no"
+- tapOn:
+    id: "poll-cast-vote-btn-poll_ev_chargers"
+
+# 5. Verify ballot locked & percentages visible
+- extendedWaitUntil:
+    visible: "Ballot cast for Flat .* · Inputs Locked"
+    timeout: 10000
+- assertNotVisible:
+    id: "poll-cast-vote-btn-poll_ev_chargers"
+- assertVisible:
+    id: "poll-option-pct-opt_yes"
+- assertVisible:
+    id: "poll-option-pct-opt_no"
+
+# 6. Verify Multiple-Choice Poll (poll_diwali_events)
+- scrollUntilVisible:
+    element:
+      id: "poll-card-poll_diwali_events"
+    direction: DOWN
+- assertVisible: "Select Preferred Amenities for Annual Cultural Evening"
+- tapOn:
+    id: "poll-option-opt_dinner"
+- tapOn:
+    id: "poll-option-opt_kids"
+# Toggle opt_kids off and back on to verify multi-select toggle
+- tapOn:
+    id: "poll-option-opt_kids"
+- tapOn:
+    id: "poll-option-opt_kids"
+- scrollUntilVisible:
+    element:
+      id: "poll-cast-vote-btn-poll_diwali_events"
+    direction: DOWN
+- tapOn:
+    id: "poll-cast-vote-btn-poll_diwali_events"
+
+- extendedWaitUntil:
+    visible:
+      id: "poll-option-pct-opt_dinner"
+    timeout: 10000
+- assertNotVisible:
+    id: "poll-cast-vote-btn-poll_diwali_events"
+
+# 7. Persistence check: switch to Notices sub-tab and back to Polls
+- scrollUntilVisible:
+    element:
+      id: "community-subtab-notices"
+    direction: UP
+- tapOn:
+    id: "community-subtab-notices"
+- assertVisible:
+    id: "notices-feed-list"
+- tapOn:
+    id: "community-subtab-polls"
+- extendedWaitUntil:
+    visible:
+      id: "polls-feed-list"
+    timeout: 10000
+- assertVisible: "Ballot cast for Flat .* · Inputs Locked"
+- assertNotVisible:
+    id: "poll-cast-vote-btn-poll_ev_chargers"

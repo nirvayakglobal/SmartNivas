@@ -1,0 +1,89 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_FAMILY_MEMBER_PHONE: ${E2E_FAMILY_MEMBER_PHONE}
+  E2E_FAMILY_MEMBER_PASSWORD: ${E2E_FAMILY_MEMBER_PASSWORD}
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+# M-18: Vehicle & Parking — Duplicate Plate Error, Secondary Resident Access & Guard RBAC
+# Covers:
+#   1. Duplicate license plate submission returns API 400 error toast
+#   2. Secondary family member (RESIDENT role) can access Vehicles & Parking
+#   3. Security Guard role (RBAC) cannot access Resident Portal or Vehicles & Parking
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-vehicles"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-vehicles"
+
+- extendedWaitUntil:
+    visible:
+      id: "vehicle-parking-section"
+    timeout: 10000
+
+# 1. Submit duplicate license plate -> API 400 error toast
+- tapOn:
+    id: "vehicle-make-model-input"
+- inputText: "Maruti Swift"
+- tapOn:
+    id: "vehicle-plate-input"
+- inputText: "GJ01DUP777"
+- hideKeyboard
+- tapOn:
+    id: "vehicle-submit-btn"
+- extendedWaitUntil:
+    visible: ".*Vehicle submitted for RFID verification.*"
+    timeout: 15000
+
+- scrollUntilVisible:
+    element:
+      id: "vehicle-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "vehicle-make-model-input"
+- inputText: "Maruti Swift"
+- tapOn:
+    id: "vehicle-plate-input"
+- inputText: "GJ01DUP777"
+- hideKeyboard
+- tapOn:
+    id: "vehicle-submit-btn"
+- extendedWaitUntil:
+    visible: ".*already registered.*|.*Failed to register vehicle.*"
+    timeout: 10000
+
+# 2. Logout & verify Secondary Family Member (RESIDENT role) has access
+- runFlow: ../subflows/logout.yaml
+
+- runFlow:
+    file: ../subflows/login_member.yaml
+    env:
+      E2E_RESIDENT_PHONE: ${E2E_FAMILY_MEMBER_PHONE}
+      E2E_RESIDENT_PASSWORD: ${E2E_FAMILY_MEMBER_PASSWORD}
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-vehicles"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-vehicles"
+- extendedWaitUntil:
+    visible:
+      id: "vehicle-parking-section"
+    timeout: 10000
+- assertVisible: "Vehicles & Parking"
+
+# 3. Logout & verify Security Guard cannot access Resident Vehicles & Parking (RBAC)
+- runFlow: ../subflows/logout.yaml
+- runFlow: ../subflows/login_guard.yaml
+
+- assertNotVisible:
+    id: "member-quick-action-vehicles"
+- assertNotVisible:
+    id: "vehicle-parking-section"

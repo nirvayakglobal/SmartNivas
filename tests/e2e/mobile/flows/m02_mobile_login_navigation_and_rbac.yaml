@@ -1,0 +1,61 @@
+appId: com.smartnivas.app
+env:
+  E2E_ADMIN_PHONE: ${E2E_ADMIN_PHONE}
+  E2E_ADMIN_PASSWORD: ${E2E_ADMIN_PASSWORD}
+---
+# M-02: Mobile Login Shell — Navigation (Register, Switch Portal) & Role/RBAC Blocks
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+# 1. Register link navigates to MemberPhoneOtp screen
+- extendedWaitUntil:
+    id: "member-register-link-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-register-link-btn"
+- extendedWaitUntil:
+    visible: ".*Verify.*|.*Register.*|.*Mobile Number.*"
+    timeout: 10000
+
+# Navigate back to MobileLogin
+- back
+- extendedWaitUntil:
+    id: "member-login-phone-input"
+    timeout: 10000
+
+# 2. Switch Portal button resets to PortalSelection
+- tapOn:
+    id: "switch-portal-btn"
+    optional: true
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 10000
+- assertVisible: ".*Member Portal.*"
+
+# Re-enter Member Portal
+- tapOn:
+    text: ".*Member Portal.*"
+- extendedWaitUntil:
+    id: "member-login-phone-input"
+    timeout: 10000
+
+# 3. Role Block: Society Admin / Non-Resident account blocked in Member Portal
+- tapOn:
+    id: "member-login-phone-input"
+- inputText: "${E2E_ADMIN_PHONE}"
+- tapOn:
+    id: "member-password-input"
+- inputText: "${E2E_ADMIN_PASSWORD}"
+- tapOn:
+    id: "member-signin-submit-btn"
+- extendedWaitUntil:
+    id: "mobile-login-error-banner"
+    timeout: 10000
+- assertVisible:
+    text: ".*Web Admin Portal.*|.*Residents only.*|.*Invalid.*"

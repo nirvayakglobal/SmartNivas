@@ -57,10 +57,12 @@ export function InvoiceUpiQrModal({
 
   return (
     <div
+      data-testid="upi-qr-modal-backdrop"
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
+        data-testid="upi-qr-modal"
         className="backdrop-blur-2xl bg-white/95 border border-slate-200/90 rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 text-center"
         onClick={(e) => e.stopPropagation()}
       >
@@ -73,6 +75,7 @@ export function InvoiceUpiQrModal({
             </h3>
           </div>
           <button
+            data-testid="upi-qr-close-btn"
             onClick={onClose}
             className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
           >
@@ -88,7 +91,7 @@ export function InvoiceUpiQrModal({
               <p className="text-xs text-slate-500">Generating Dynamic UPI QR...</p>
             </div>
           ) : errorMessage ? (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold">
+            <div data-testid="upi-qr-error-alert" className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold">
               {errorMessage}
             </div>
           ) : upiDetails ? (
@@ -145,6 +148,7 @@ export function InvoiceUpiQrModal({
             Zero-Commission Direct Transfer
           </span>
           <button
+            data-testid="upi-qr-footer-close-btn"
             onClick={onClose}
             className="font-bold text-slate-700 hover:underline cursor-pointer"
           >

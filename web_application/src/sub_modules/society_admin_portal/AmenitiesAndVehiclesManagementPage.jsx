@@ -120,7 +120,7 @@ export function AmenitiesAndVehiclesManagementPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="amenities-vehicles-page">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E2E8F0] rounded-lg px-4 py-2.5 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]">
         <div className="flex items-center gap-2">
           <button
@@ -177,6 +177,7 @@ export function AmenitiesAndVehiclesManagementPage() {
 
       {statusNotice && (
         <div
+          data-testid="amenities-status-notice"
           className={`px-4 py-2.5 rounded-md text-xs font-medium border ${
             statusNotice.type === "success"
               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -190,10 +191,11 @@ export function AmenitiesAndVehiclesManagementPage() {
       {activeTab === "AMENITIES" && (
         <div className="space-y-4">
           {amenitiesCatalog.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3" data-testid="amenities-catalog-grid">
               {amenitiesCatalog.map((item) => (
                 <div
                   key={item.amenity_id}
+                  data-testid={`amenity-card-${item.amenity_id}`}
                   className="bg-white border border-[#E2E8F0] rounded-lg p-4 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]"
                 >
                   <div className="flex justify-between items-start">
@@ -209,7 +211,7 @@ export function AmenitiesAndVehiclesManagementPage() {
           )}
 
           <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs" data-testid="bookings-table">
               <thead className="bg-[#F8FAFC] text-[#64748B] uppercase border-b border-[#E2E8F0]">
                 <tr>
                   <th className="px-4 py-3">Amenity</th>
@@ -222,11 +224,11 @@ export function AmenitiesAndVehiclesManagementPage() {
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
                 {isLoading ? (
-                  <tr>
+                  <tr data-testid="bookings-loading">
                     <td colSpan="6" className="py-8 text-center text-[#94A3B8]">Loading bookings...</td>
                   </tr>
                 ) : bookingsList.length === 0 ? (
-                  <tr>
+                  <tr data-testid="bookings-empty">
                     <td colSpan="6" className="py-8 text-center text-[#94A3B8]">No amenity bookings recorded yet.</td>
                   </tr>
                 ) : (
@@ -238,7 +240,7 @@ export function AmenitiesAndVehiclesManagementPage() {
                     const bookingFee = booking.rental_fee ?? booking.rental_fee_inr ?? 0;
                     const bookedBy = booking.booked_by_name ?? booking.resident_name ?? "Resident";
                     return (
-                    <tr key={bookingId} className="hover:bg-[#F8FAFC]">
+                    <tr key={bookingId} data-testid={`booking-row-${bookingId}`} className="hover:bg-[#F8FAFC]">
                       <td className="px-4 py-3 font-semibold text-[#0F172A]">{booking.amenity_name}</td>
                       <td className="px-4 py-3">
                         {booking.wing_name ? `${booking.wing_name}-` : ""}{booking.flat_number} · {bookedBy}
@@ -246,7 +248,10 @@ export function AmenitiesAndVehiclesManagementPage() {
                       <td className="px-4 py-3 font-mono">{String(bookingDate || "").slice(0, 10)} · {bookingSlot}</td>
                       <td className="px-4 py-3">₹{Number(bookingFee).toLocaleString("en-IN")}</td>
                       <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                        <span
+                          data-testid={`booking-status-${bookingId}`}
+                          className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200"
+                        >
                           {bookingStatus}
                         </span>
                       </td>
@@ -284,7 +289,7 @@ export function AmenitiesAndVehiclesManagementPage() {
 
       {activeTab === "VEHICLES" && (
         <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs" data-testid="vehicles-table">
             <thead className="bg-[#F8FAFC] text-[#64748B] uppercase border-b border-[#E2E8F0]">
               <tr>
                 <th className="px-4 py-3">Plate Number</th>
@@ -297,7 +302,7 @@ export function AmenitiesAndVehiclesManagementPage() {
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
               {vehiclesList.length === 0 ? (
-                <tr>
+                <tr data-testid="vehicles-empty">
                   <td colSpan="6" className="py-8 text-center text-[#94A3B8]">No vehicles registered yet.</td>
                 </tr>
               ) : (
@@ -305,13 +310,14 @@ export function AmenitiesAndVehiclesManagementPage() {
                   const vehicleId = veh.id ?? veh.vehicle_id;
                   const ownerName = veh.owner_name ?? veh.resident_name ?? "Resident";
                   return (
-                  <tr key={vehicleId} className="hover:bg-[#F8FAFC]">
+                  <tr key={vehicleId} data-testid={`vehicle-row-${vehicleId}`} className="hover:bg-[#F8FAFC]">
                     <td className="px-4 py-3 font-mono font-bold text-[#0F172A]">{veh.plate_number}</td>
                     <td className="px-4 py-3">{veh.vehicle_type} · {veh.make_model}</td>
                     <td className="px-4 py-3">{veh.wing_name ? `${veh.wing_name}-` : ""}{veh.flat_number} · {ownerName}</td>
                     <td className="px-4 py-3 font-mono">{veh.assigned_bay}</td>
                     <td className="px-4 py-3">
                       <span
+                        data-testid={`vehicle-rfid-status-${vehicleId}`}
                         className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                           veh.rfid_status === "ISSUED"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -347,7 +353,7 @@ export function AmenitiesAndVehiclesManagementPage() {
       )}
 
       {isAmenityModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" data-testid="amenity-modal">
           <div className="bg-white rounded-lg border border-[#CBD5E1] w-full max-w-md p-5 shadow-xl">
             <h3 className="text-base font-bold text-[#0F172A] mb-3 font-heading">Configure Society Amenity</h3>
             <form onSubmit={handleSaveAmenity} className="space-y-3 text-xs">
@@ -433,7 +439,7 @@ export function AmenitiesAndVehiclesManagementPage() {
       )}
 
       {editingVehicle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" data-testid="rfid-modal">
           <div className="bg-white rounded-lg border border-[#CBD5E1] w-full max-w-sm p-5 shadow-xl">
             <h3 className="text-base font-bold text-[#0F172A] mb-3 font-heading">
               RFID Tag — {editingVehicle.plate_number}

@@ -1,0 +1,100 @@
+appId: com.smartnivas.app
+env:
+  E2E_MEMBER_REG_PHONE: ${E2E_MEMBER_REG_PHONE:-9876543211}
+  E2E_MEMBER_REG_EMAIL: ${E2E_MEMBER_REG_EMAIL:-e2e.member.nav@smartnivas.test}
+---
+# M-04: Member Phone & OTP Login — Navigation, Conditional UI & Edit Phone/Email Reset
+# Covers:
+#   1. Initial state before OTP sent: step pill, phone/email inputs visible; OTP input, Edit, Resend hidden
+#   2. Back button (member-reg-back-btn) returns to MobileLoginPage
+#   3. Re-entering MemberPhoneOtpScreen and sending OTP reveals OTP input, Edit button, Resend button, and changes CTA to "Verify OTP & Continue"
+#   4. Tapping Edit (member-reg-edit-phone-btn) resets otpSent=false, hides OTP/Edit/Resend/Info banner, restores "Send OTP" CTA
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "member-register-link-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-register-link-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+# 1. Verify initial UI state before OTP is sent
+- assertVisible: "Step 1 of 3 • Email Verification"
+- assertVisible: "Member Registration"
+- assertVisible:
+    id: "member-reg-phone-input"
+- assertVisible:
+    id: "member-reg-email-input"
+- assertVisible: "Send OTP"
+- assertNotVisible:
+    id: "member-reg-otp-input"
+- assertNotVisible:
+    id: "member-reg-edit-phone-btn"
+- assertNotVisible:
+    id: "member-reg-resend-otp-btn"
+
+# 2. Back button navigates back to MobileLoginPage
+- tapOn:
+    id: "member-reg-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-register-link-btn"
+    timeout: 10000
+
+# 3. Re-enter and send OTP to verify OTP-sent UI state
+- tapOn:
+    id: "member-register-link-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_MEMBER_REG_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_MEMBER_REG_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 15000
+- assertVisible:
+    id: "member-otp-info-banner"
+- assertVisible:
+    id: "member-reg-edit-phone-btn"
+- assertVisible:
+    id: "member-reg-resend-otp-btn"
+- assertVisible: "Verify OTP & Continue"
+
+# 4. Tapping Edit resets otpSent state and unlocks phone/email editing
+- tapOn:
+    id: "member-reg-edit-phone-btn"
+- extendedWaitUntil:
+    visible: "Send OTP"
+    timeout: 5000
+- assertNotVisible:
+    id: "member-reg-otp-input"
+- assertNotVisible:
+    id: "member-reg-edit-phone-btn"
+- assertNotVisible:
+    id: "member-reg-resend-otp-btn"
+- assertNotVisible:
+    id: "member-otp-info-banner"

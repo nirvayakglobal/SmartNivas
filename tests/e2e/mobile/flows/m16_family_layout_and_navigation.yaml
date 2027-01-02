@@ -1,0 +1,71 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-16: Family Members — Layout, Navigation, Password Shortcut & Quick Alert Toggle
+# Covers:
+#   1. Navigation from Home Dashboard quick action ("member-quick-action-family")
+#   2. Header "Family & Flat Members", toolbar "Flat Family & Alert Access", and "Add" button
+#   3. Account Password shortcut opens Change Password modal and closes cleanly
+#   4. Primary member card, status pills ("Stays Regularly" / "Visits Often", "Gate Alerts ON" / "OFF"), and Edit button
+#   5. Quick Security Alerts switch toggles gate alerts and shows confirmation toast
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Navigate to Family & Flat Members via Home quick action
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-family"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-family"
+
+- extendedWaitUntil:
+    visible:
+      id: "family-members-section"
+    timeout: 10000
+- assertVisible: "Family & Flat Members"
+- assertVisible: "Flat Family & Alert Access"
+- assertVisible:
+    id: "family-add-member-btn"
+- assertVisible:
+    id: "family-account-password-btn"
+
+# 2. Verify Account Password shortcut opens modal and closes
+- tapOn:
+    id: "family-account-password-btn"
+- extendedWaitUntil:
+    visible: ".*Password.*"
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible:
+      id: "family-members-section"
+    timeout: 5000
+
+# 3. Verify member cards, pills, and primary edit control
+- extendedWaitUntil:
+    visible:
+      id: "family-member-card-.*"
+    timeout: 10000
+- assertVisible: ".*Stays Regularly.*|.*Visits Often.*"
+- assertVisible: ".*Gate Alerts ON.*|.*Gate Alerts OFF.*|.*No mobile number.*"
+- assertVisible:
+    id: "family-member-edit-btn-.*"
+
+# 4. Quick toggle Security Alerts switch and restore state
+- extendedWaitUntil:
+    visible:
+      id: "family-member-alert-switch-.*"
+    timeout: 5000
+- tapOn:
+    id: "family-member-alert-switch-.*"
+- extendedWaitUntil:
+    visible: ".*Security alerts (enabled|paused) for.*"
+    timeout: 10000
+- tapOn:
+    id: "family-member-alert-switch-.*"
+- extendedWaitUntil:
+    visible: ".*Security alerts (enabled|paused) for.*"
+    timeout: 10000

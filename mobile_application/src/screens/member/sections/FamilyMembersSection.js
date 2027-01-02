@@ -248,7 +248,7 @@ export default function FamilyMembersSection({
   };
 
   return (
-    <View style={styles.container}>
+    <View testID="family-members-section" style={styles.container}>
       {/* Action Toolbar */}
       <View style={[styles.toolbarCard, SHADOWS.card]}>
         <View style={{ flex: 1 }}>
@@ -295,7 +295,7 @@ export default function FamilyMembersSection({
 
       {/* Members List */}
       {isLoading ? (
-        <View style={styles.loadingBox}>
+        <View testID="family-members-loading" style={styles.loadingBox}>
           <ActivityIndicator size="small" color={COLORS.primary} />
           <Text style={styles.loadingText}>Loading flat members...</Text>
         </View>
@@ -314,7 +314,11 @@ export default function FamilyMembersSection({
               : (memberItem.relationship_type || "FAMILY").replace(/_/g, " ");
 
             return (
-              <View key={memberItem.user_id} style={[styles.memberCard, SHADOWS.card]}>
+              <View
+                key={memberItem.user_id}
+                testID={`family-member-card-${memberItem.user_id}`}
+                style={[styles.memberCard, SHADOWS.card]}
+              >
                 <View style={styles.memberTopRow}>
                   <View style={styles.avatarCircle}>
                     <Text style={styles.avatarText}>
@@ -467,7 +471,10 @@ export default function FamilyMembersSection({
               <Text style={styles.modalTitle}>
                 {editingMember ? "Edit Flat Member" : "Add Family Member"}
               </Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
+              <TouchableOpacity
+                testID="family-modal-close-btn"
+                onPress={() => setModalVisible(false)}
+              >
                 <Ionicons name="close" size={22} color={COLORS.inkMuted} />
               </TouchableOpacity>
             </View>
@@ -504,6 +511,7 @@ export default function FamilyMembersSection({
                       return (
                         <TouchableOpacity
                           key={relationOption.value}
+                          testID={`family-modal-relation-${relationOption.value.toLowerCase()}`}
                           style={[
                             styles.relationChip,
                             isSelected && styles.relationChipActive,
@@ -570,6 +578,7 @@ export default function FamilyMembersSection({
                   </Text>
                 </View>
                 <Switch
+                  testID="family-modal-stays-regularly-switch"
                   value={staysRegularly}
                   onValueChange={setStaysRegularly}
                   trackColor={{ false: "#cbd5e1", true: "#93c5fd" }}
@@ -592,6 +601,7 @@ export default function FamilyMembersSection({
                   </Text>
                 </View>
                 <Switch
+                  testID="family-modal-alerts-switch"
                   value={hasMobileNumber && receiveSecurityAlerts}
                   disabled={!hasMobileNumber}
                   onValueChange={setReceiveSecurityAlerts}

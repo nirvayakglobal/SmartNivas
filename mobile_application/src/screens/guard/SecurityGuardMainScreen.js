@@ -756,24 +756,27 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
 
       {/* Status Alert Banner */}
       {statusMessage.text ? (
-        <View style={[
-          styles.statusBanner,
-          statusMessage.type === "error" ? styles.statusBannerError :
-          statusMessage.type === "success" ? styles.statusBannerSuccess : styles.statusBannerInfo
-        ]}>
+        <View
+          testID="guard-status-banner"
+          style={[
+            styles.statusBanner,
+            statusMessage.type === "error" ? styles.statusBannerError :
+            statusMessage.type === "success" ? styles.statusBannerSuccess : styles.statusBannerInfo
+          ]}
+        >
           <Ionicons
             name={statusMessage.type === "error" ? "alert-circle" : "checkmark-circle"}
             size={18}
             color="#ffffff"
           />
-          <Text style={styles.statusBannerText}>{statusMessage.text}</Text>
+          <Text testID="guard-status-banner-text" style={styles.statusBannerText}>{statusMessage.text}</Text>
         </View>
       ) : null}
 
       <ScrollView contentContainerStyle={styles.scrollBody}>
         {/* Waiting card */}
         {lastLoggedVisit && lastLoggedVisit.approval_status === "PENDING" && (
-          <View style={styles.pendingCard}>
+          <View testID="guard-pending-visit-card" style={styles.pendingCard}>
             <View style={styles.pendingHeader}>
               <Text style={styles.pendingTag}>Waiting for Resident</Text>
               <ActivityIndicator size="small" color="#f59e0b" />
@@ -848,6 +851,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pastChipsRow}>
                   {flatPastVisitors.map((pv, idx) => (
                     <TouchableOpacity
+                      testID={`guard-walkin-past-visitor-chip-${idx}`}
                       key={idx}
                       style={styles.pastVisitorChip}
                       onPress={() => handleSelectPastVisitor(pv)}
@@ -1053,7 +1057,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
           <View style={styles.insideContainer}>
             <View style={styles.insideHeaderRow}>
               <Text style={styles.insideHeading}>{t("insideHeading")}</Text>
-              <TouchableOpacity onPress={() => { fetchActiveVisitors(); fetchDailyStaff(); }}>
+              <TouchableOpacity testID="guard-active-refresh-btn" accessibilityLabel="Refresh active visitors" onPress={() => { fetchActiveVisitors(); fetchDailyStaff(); }}>
                 <Ionicons name="refresh" size={18} color="#818cf8" />
               </TouchableOpacity>
             </View>
@@ -1063,7 +1067,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
             ) : (
               <>
                 {activeVisitors.map((item) => (
-                <View key={item.visit_log_id} style={styles.visitorCard}>
+                <View testID={`guard-active-visitor-card-${item.visit_log_id}`} key={item.visit_log_id} style={styles.visitorCard}>
                   {item.visitor_photo_url ? (
                     <Image source={{ uri: resolveMediaUrl(item.visitor_photo_url) }} style={styles.visitorAvatar} />
                   ) : (
@@ -1098,14 +1102,14 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                       {item.visitor_category} {item.vehicle_registration_number ? `• ${item.vehicle_registration_number}` : ""}
                     </Text>
                   </View>
-                  <TouchableOpacity style={styles.checkoutButton} onPress={() => handleCheckout(item.visit_log_id)}>
+                  <TouchableOpacity testID={`guard-active-visitor-checkout-btn-${item.visit_log_id}`} style={styles.checkoutButton} onPress={() => handleCheckout(item.visit_log_id)}>
                     <Text style={styles.checkoutButtonText}>{t("checkOut")}</Text>
                   </TouchableOpacity>
                 </View>
                 ))}
 
                 {Object.values(liveStaffMap).map((staffEntry) => (
-                  <View key={`staff-${staffEntry.staff_id}`} style={styles.visitorCard}>
+                  <View testID={`guard-active-staff-card-${staffEntry.staff_id}`} key={`staff-${staffEntry.staff_id}`} style={styles.visitorCard}>
                     <View style={styles.visitorAvatarPlaceholder}>
                       <Ionicons name="id-card" size={20} color="#34d399" />
                     </View>
@@ -1126,6 +1130,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                       </Text>
                     </View>
                     <TouchableOpacity
+                      testID={`guard-active-staff-checkout-btn-${staffEntry.staff_id}`}
                       style={styles.checkoutButton}
                       onPress={() => performStaffGateAction(staffEntry, true, null)}
                     >
@@ -1143,7 +1148,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
           <View style={styles.card}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <Text style={styles.cardTitle}>{t("dailyStaffTitle")}</Text>
-              <TouchableOpacity onPress={fetchDailyStaff}>
+              <TouchableOpacity testID="guard-staff-refresh-btn" accessibilityLabel="Refresh daily staff" onPress={fetchDailyStaff}>
                 <Ionicons name="refresh" size={20} color="#4f46e5" />
               </TouchableOpacity>
             </View>
@@ -1222,7 +1227,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                   const isInside = Boolean(liveEntry);
                   const visitingInfo = liveEntry?.remarks || liveEntry?.flats_visited;
                   return (
-                    <View key={String(sid)} style={styles.visitorCard}>
+                    <View testID={`guard-staff-card-${sid}`} key={String(sid)} style={styles.visitorCard}>
                       <View style={{ flex: 1 }}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                           <Text style={styles.visitorName}>{staff.full_name || staff.name}</Text>
@@ -1247,6 +1252,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
                         ) : null}
                       </View>
                       <TouchableOpacity
+                        testID={`guard-staff-action-btn-${sid}`}
                         style={[
                           styles.checkoutButton,
                           { backgroundColor: isInside ? "#ef4444" : "#10b981" },
@@ -1302,6 +1308,7 @@ export default function SecurityGuardMainScreen({ currentUser, onLogout }) {
             keyExtractor={(item) => String(item.flat_id)}
             renderItem={({ item }) => (
               <TouchableOpacity
+                testID={`guard-flat-modal-row-${item.flat_id}`}
                 style={styles.flatRow}
                 onPress={() => {
                   if (pendingCheckinStaff) {

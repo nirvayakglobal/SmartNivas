@@ -1,0 +1,85 @@
+appId: com.smartnivas.app
+env:
+  E2E_PENDING_MEMBER_PHONE: ${E2E_PENDING_MEMBER_PHONE:-9876543288}
+  E2E_PENDING_MEMBER_EMAIL: ${E2E_PENDING_MEMBER_EMAIL:-e2e.pending.member@smartnivas.test}
+  E2E_PENDING_MEMBER_NAME: ${E2E_PENDING_MEMBER_NAME:-E2E Pending Resident}
+  E2E_PENDING_MEMBER_PASSWORD: ${E2E_PENDING_MEMBER_PASSWORD:-Member@1234}
+---
+# M-08: Member Approval Pending — Pending Sign-In Block & Existing Account Pending State
+# Covers:
+#   1. Returning to MobileLogin from MemberApprovalPendingScreen and attempting password login while PENDING shows error banner and blocks MemberMain access
+#   2. Re-verifying phone via MemberPhoneOtp routes to MemberExistingAccountScreen showing pending approval info banner
+
+- runFlow: ../subflows/m08_reach_approval_pending.yaml
+
+- tapOn:
+    id: "approval-pending-go-to-login-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-login-tab-password"
+    timeout: 10000
+
+# Attempt password sign-in while account is still PENDING approval
+- tapOn:
+    id: "member-login-phone-input"
+- inputText: "${E2E_PENDING_MEMBER_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "member-password-input"
+- inputText: "${E2E_PENDING_MEMBER_PASSWORD}"
+- hideKeyboard
+- tapOn:
+    id: "member-signin-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "mobile-login-error-banner"
+    timeout: 15000
+- assertVisible:
+    id: "mobile-login-error-text"
+- assertVisible:
+    id: "member-signin-submit-btn"
+
+# Verify MemberExistingAccountScreen reflects PENDING status via OTP flow
+- tapOn:
+    id: "member-register-link-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_PENDING_MEMBER_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_PENDING_MEMBER_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-info-text"
+    timeout: 15000
+- copyTextFrom:
+    id: "member-otp-info-text"
+- evalScript: ${output.debugOtp = (maestro.copiedText || '').match(/Test OTP:\s*(\d{6})/)?.[1] || ''}
+
+- runFlow:
+    when:
+      true: ${output.debugOtp != ''}
+    commands:
+      - tapOn:
+          id: "member-reg-otp-input"
+      - inputText: ${output.debugOtp}
+      - hideKeyboard
+      - tapOn:
+          id: "member-reg-otp-submit-btn"
+      - extendedWaitUntil:
+          visible: "Existing Society Account Found"
+          timeout: 15000
+      - assertVisible:
+          id: "existing-account-pending-info-.*"
+          text: ".*awaiting Society Admin approval.*"

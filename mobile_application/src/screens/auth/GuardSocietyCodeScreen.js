@@ -73,7 +73,7 @@ export default function GuardSocietyCodeScreen({
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView testID="guard-society-code-screen" style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.container}
@@ -81,6 +81,7 @@ export default function GuardSocietyCodeScreen({
         <ScrollView contentContainerStyle={styles.scrollContent}>
           {!portalSetupLocked ? (
             <TouchableOpacity
+              testID="guard-society-code-back-btn"
               style={styles.backButton}
               onPress={handleBackPress}
               activeOpacity={0.7}
@@ -95,8 +96,8 @@ export default function GuardSocietyCodeScreen({
               <View style={styles.iconCircle}>
                 <Ionicons name="key-outline" size={28} color="#059669" />
               </View>
-              <Text style={styles.titleText}>Security Guard Setup</Text>
-              <Text style={styles.subtitleText}>
+              <Text testID="guard-society-code-title" style={styles.titleText}>Security Guard Setup</Text>
+              <Text testID="guard-society-code-subtitle" style={styles.subtitleText}>
                 Enter the Society Code generated in the Society Admin Portal to link this gate device.
               </Text>
             </View>
@@ -104,7 +105,7 @@ export default function GuardSocietyCodeScreen({
             {errorMessage ? (
               <View testID="guard-society-code-error" style={styles.errorBanner}>
                 <Ionicons name="alert-circle" size={18} color="#b91c1c" />
-                <Text style={styles.errorText}>{errorMessage}</Text>
+                <Text testID="guard-society-code-error-text" style={styles.errorText}>{errorMessage}</Text>
               </View>
             ) : null}
 
@@ -133,16 +134,17 @@ export default function GuardSocietyCodeScreen({
 
             <TouchableOpacity
               testID="guard-verify-society-code-btn"
+              accessibilityLabel="Verify and Continue"
               style={styles.verifyButton}
               onPress={handleVerifySocietyCode}
               disabled={isVerifying}
               activeOpacity={0.85}
             >
               {isVerifying ? (
-                <ActivityIndicator color="#ffffff" />
+                <ActivityIndicator testID="guard-verify-society-code-loading" color="#ffffff" />
               ) : (
                 <View style={styles.buttonInner}>
-                  <Text style={styles.verifyButtonText}>Verify &amp; Continue</Text>
+                  <Text testID="guard-verify-society-code-text" style={styles.verifyButtonText}>Verify &amp; Continue</Text>
                   <Ionicons name="arrow-forward" size={18} color="#ffffff" />
                 </View>
               )}

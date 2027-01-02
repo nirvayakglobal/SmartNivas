@@ -1,0 +1,98 @@
+appId: com.smartnivas.app
+env:
+  E2E_MEMBER_REG_PHONE: ${E2E_MEMBER_REG_PHONE:-9876543212}
+  E2E_MEMBER_REG_EMAIL: ${E2E_MEMBER_REG_EMAIL:-e2e.member.api@smartnivas.test}
+---
+# M-04: Member Phone & OTP Login — API Error States, Resend OTP & Double-Tap Protection
+# Covers:
+#   1. Double-tap protection on Send OTP (disabled={isLoading})
+#   2. Resend OTP (member-reg-resend-otp-btn) triggers POST /api/auth/otp/send and refreshes info banner
+#   3. 400 OTP_VERIFICATION_FAILED on incorrect 6-digit OTP ("000000")
+#   4. Double-tap protection on Verify OTP & Continue (disabled={isLoading})
+#   5. Error recovery: editing phone/email and resending OTP clears prior error banner
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "member-register-link-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-register-link-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+# 1. Enter valid phone & email and rapid double-tap Send OTP
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_MEMBER_REG_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_MEMBER_REG_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 15000
+- assertVisible:
+    id: "member-otp-info-banner"
+
+# 2. Tap Resend OTP button -> info banner remains visible and no error banner
+- tapOn:
+    id: "member-reg-resend-otp-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-info-banner"
+    timeout: 15000
+- assertNotVisible:
+    id: "member-otp-error-banner"
+
+# 3. Enter incorrect 6-digit OTP & rapid double-tap Verify OTP -> 400 OTP_VERIFICATION_FAILED
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "000000"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "member-otp-error-banner"
+    timeout: 10000
+- assertVisible:
+    id: "member-otp-error-text"
+    text: ".*Incorrect OTP.*|.*Invalid.*|.*expired.*"
+
+# 4. Recover via Edit & Resend OTP -> clears error banner cleanly
+- tapOn:
+    id: "member-reg-edit-phone-btn"
+- extendedWaitUntil:
+    visible: "Send OTP"
+    timeout: 5000
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 15000
+- assertNotVisible:
+    id: "member-otp-error-banner"

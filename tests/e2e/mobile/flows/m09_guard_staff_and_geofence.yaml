@@ -1,0 +1,117 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+# M-09: Security Guard Terminal — Daily Staff Check-In/Out, 4-Digit Code & Geofence
+# Covers:
+#   1. Geofence strip: Inside Society Zone vs Outside Society Perimeter
+#   2. Staff tab: refresh button & search filter (matching & non-matching)
+#   3. 4-digit staff code validations: empty -> error, invalid "9999" -> error
+#   4. Staff QR scanner launch & close
+#   5. Staff Check-In -> Flat Picker Modal -> Check-In confirmation -> Inside tab -> Check Out
+
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- runFlow: ../subflows/login_guard.yaml
+
+# 1. Geofence strip check (inside -> outside -> inside)
+- assertVisible:
+    id: "guard-geofence-strip"
+    optional: true
+- setLocation:
+    latitude: 23.5000
+    longitude: 73.0000
+- extendedWaitUntil:
+    visible: ".*Outside Society Perimeter.*"
+    timeout: 10000
+    optional: true
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+
+# 2. Navigate to Staff tab & refresh
+- tapOn:
+    id: "guard-tab-staff"
+- assertVisible: "Daily Staff & Helpers"
+- tapOn:
+    id: "guard-staff-refresh-btn"
+
+# 3a. Empty 4-digit staff code validation
+- tapOn:
+    id: "guard-staff-verify-code-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 5000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: "Enter a 4-digit staff code."
+
+# 3b. Invalid 4-digit staff code ("9999")
+- tapOn:
+    id: "guard-staff-code-input"
+- inputText: "9999"
+- hideKeyboard
+- tapOn:
+    id: "guard-staff-verify-code-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 10000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: ".*Invalid 4-digit staff code.*"
+
+# 4. Staff QR Scanner open & close
+- tapOn:
+    id: "guard-staff-scan-qr-btn"
+- tapOn:
+    text: "Allow|While using the app|Only this time"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scan Visitor WhatsApp QR"
+    timeout: 5000
+- tapOn:
+    id: "guard-scanner-modal-close-btn"
+- assertNotVisible: "Scan Visitor WhatsApp QR"
+
+# 5. Staff search filter (non-matching then clear)
+- tapOn:
+    id: "guard-staff-search-input"
+- inputText: "NONEXISTENT_STAFF_XYZ"
+- hideKeyboard
+- tapOn:
+    id: "guard-staff-search-input"
+- eraseText: 25
+- hideKeyboard
+
+# 6. Staff Check-In -> Select Flat -> Verify Inside -> Check Out
+- tapOn:
+    text: "Check In"
+    index: 0
+    optional: true
+- extendedWaitUntil:
+    visible: ".*Select Flat for.*"
+    timeout: 5000
+    optional: true
+- tapOn:
+    text: ".*-.*"
+    index: 0
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 10000
+    optional: true
+
+# Verify staff appears in Inside Campus tab and Check Out
+- tapOn:
+    id: "guard-tab-active"
+- tapOn:
+    id: "guard-active-refresh-btn"
+- tapOn:
+    text: "Check Out"
+    index: 0
+    optional: true

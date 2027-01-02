@@ -1,0 +1,170 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-11: Home Dashboard — Layout, KPI Cards, Quick Actions, Gate Strip & Feeds
+# Covers:
+#   1. Top control row: flat switcher bar + SOS trigger button
+#   2. Maintenance Due Banner (status badge, amount, Pay Now / View Bills CTA)
+#   3. 2x2 KPI Summary Cards (Outstanding, Active Tickets, Helpers Inside, Next Due Date) + navigation
+#   4. 9 Society Modules Quick Actions (bills, helpdesk, amenities, staff, family, notices, vehicles, polls, documents)
+#   5. Gate Passcode & Visitor Logs Quick Strip (Pre-Approve Guest, Visitor Logs)
+#   6. Helpers Inside Mini-Feed (empty state or live helper chips + Manage CTA)
+#   7. Recent Visitors at Flat (empty state or visitor rows + View All CTA)
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Verify Top Control Row & Maintenance Due Banner
+- extendedWaitUntil:
+    visible:
+      id: "member-flat-switcher-btn"
+    timeout: 15000
+- assertVisible:
+    id: "member-sos-btn"
+- assertVisible:
+    text: "ACTIVE UNIT|ACCOUNT SCOPE"
+- assertVisible: "Maintenance & Dues"
+- assertVisible:
+    id: "member-due-pay-now-btn"
+- assertVisible:
+    text: "Pay Now|View Bills"
+
+# 2. Verify 2x2 KPI Summary Cards & tap navigation
+- assertVisible:
+    id: "member-kpi-outstanding-card"
+- assertVisible:
+    id: "member-kpi-tickets-card"
+- assertVisible:
+    id: "member-kpi-helpers-card"
+- assertVisible:
+    id: "member-kpi-due-date-card"
+
+- tapOn:
+    id: "member-kpi-outstanding-card"
+- extendedWaitUntil:
+    visible: "Maintenance"
+    timeout: 10000
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible:
+      id: "member-kpi-tickets-card"
+    timeout: 10000
+
+- tapOn:
+    id: "member-kpi-tickets-card"
+- extendedWaitUntil:
+    visible: ".*Helpdesk.*|.*Complaint.*"
+    timeout: 10000
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible:
+      id: "member-kpi-helpers-card"
+    timeout: 10000
+
+- tapOn:
+    id: "member-kpi-helpers-card"
+- extendedWaitUntil:
+    visible: ".*Daily Staff.*|.*Helpers.*"
+    timeout: 10000
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-bills"
+    timeout: 10000
+
+# 3. Verify all 9 Society Modules Quick Actions
+- assertVisible: "SOCIETY MODULES"
+- assertVisible:
+    id: "member-quick-action-bills"
+- assertVisible:
+    id: "member-quick-action-helpdesk"
+- assertVisible:
+    id: "member-quick-action-amenities"
+- assertVisible:
+    id: "member-quick-action-staff"
+- assertVisible:
+    id: "member-quick-action-family"
+- assertVisible:
+    id: "member-quick-action-notices"
+- assertVisible:
+    id: "member-quick-action-vehicles"
+- assertVisible:
+    id: "member-quick-action-polls"
+- assertVisible:
+    id: "member-quick-action-documents"
+
+# Navigate through quick actions and return to Home
+- tapOn:
+    id: "member-quick-action-amenities"
+- extendedWaitUntil:
+    visible: ".*Amenit.*"
+    timeout: 10000
+- tapOn: "Home"
+
+- tapOn:
+    id: "member-quick-action-family"
+- extendedWaitUntil:
+    visible: "Flat Family & Alert Access"
+    timeout: 10000
+- tapOn: "Home"
+
+- tapOn:
+    id: "member-quick-action-notices"
+- extendedWaitUntil:
+    visible: ".*Notice.*"
+    timeout: 10000
+- tapOn: "Home"
+
+- tapOn:
+    id: "member-quick-action-vehicles"
+- extendedWaitUntil:
+    visible: "Register New Vehicle"
+    timeout: 10000
+- tapOn: "Home"
+
+- tapOn:
+    id: "member-quick-action-polls"
+- extendedWaitUntil:
+    visible: ".*Polls.*"
+    timeout: 10000
+- tapOn: "Home"
+
+- tapOn:
+    id: "member-quick-action-documents"
+- extendedWaitUntil:
+    visible: ".*Document.*"
+    timeout: 10000
+- tapOn: "Home"
+
+# 4. Verify Gate Passcode & Visitor Logs Quick Strip
+- scrollUntilVisible:
+    element:
+      id: "member-preapprove-quick-card"
+    direction: DOWN
+- assertVisible:
+    id: "member-visitor-logs-quick-card"
+
+# 5. Verify Helpers Inside Mini-Feed & Recent Visitors at Flat
+- scrollUntilVisible:
+    element:
+      id: "member-helpers-manage-btn"
+    direction: DOWN
+- assertVisible: "HELPERS INSIDE PREMISES"
+- tapOn:
+    id: "member-helpers-manage-btn"
+- extendedWaitUntil:
+    visible: ".*Daily Staff.*|.*Helpers.*"
+    timeout: 10000
+- tapOn: "Home"
+
+- scrollUntilVisible:
+    element:
+      id: "member-recent-visitors-view-all-btn"
+    direction: DOWN
+- assertVisible: "RECENT VISITORS AT FLAT"
+- tapOn:
+    id: "member-recent-visitors-view-all-btn"
+- extendedWaitUntil:
+    visible: "Full Visit & Passcode History"
+    timeout: 10000

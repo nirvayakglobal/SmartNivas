@@ -1,0 +1,131 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+# M-09: Security Guard Terminal — Walk-In Form Validations, Flat Picker, Categories & Entry
+# Covers:
+#   1. Empty submit (no flat, no visitor name) -> client-side validation error banner
+#   2. Flat Picker Modal: open, search by flat/resident, non-matching empty search, close button
+#   3. Flat selected + whitespace-only visitor name -> validation error banner
+#   4. Category chips (GUEST, DELIVERY, CAB, SERVICE) & conditional Delivery Company field
+#   5. Frequent/Past Visitor 1-tap autofill chip (when available)
+#   6. Visitor Name, Phone, Vehicle Number (uppercase) & Walk-In submit flow
+
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- runFlow: ../subflows/login_guard.yaml
+
+# 1. Empty form submission (no flat, no name)
+- tapOn:
+    id: "guard-walkin-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner"
+    timeout: 5000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: "Please select a flat and enter visitor name."
+
+# 2. Flat Picker Modal: open, search, close, reopen and select flat
+- tapOn:
+    id: "guard-walkin-select-flat-btn"
+- extendedWaitUntil:
+    visible: "Select Destination Flat"
+    timeout: 5000
+
+# Search non-existent flat -> verify no match, then clear and close
+- tapOn:
+    id: "guard-flat-modal-search-input"
+- inputText: "ZZZ-99999"
+- hideKeyboard
+- tapOn:
+    id: "guard-flat-modal-close-btn"
+- assertNotVisible: "Select Destination Flat"
+
+# Reopen and select first available flat
+- tapOn:
+    id: "guard-walkin-select-flat-btn"
+- extendedWaitUntil:
+    visible: "Select Destination Flat"
+    timeout: 5000
+- tapOn:
+    text: ".*-.*"
+    index: 0
+- assertNotVisible: "Select Destination Flat"
+
+# 3. Whitespace-only visitor name with flat selected -> validation error
+- tapOn:
+    id: "guard-walkin-visitor-name-input"
+- inputText: "   "
+- hideKeyboard
+- tapOn:
+    id: "guard-walkin-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 5000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: "Please select a flat and enter visitor name."
+
+# 4. Category chips & conditional Delivery Company field
+- tapOn:
+    id: "guard-walkin-category-delivery"
+- assertVisible:
+    id: "guard-walkin-delivery-company-input"
+- tapOn:
+    id: "guard-walkin-delivery-company-input"
+- inputText: "Swiggy"
+- hideKeyboard
+
+- tapOn:
+    id: "guard-walkin-category-cab"
+- assertNotVisible:
+    id: "guard-walkin-delivery-company-input"
+
+- tapOn:
+    id: "guard-walkin-category-service"
+- assertNotVisible:
+    id: "guard-walkin-delivery-company-input"
+
+- tapOn:
+    id: "guard-walkin-category-guest"
+- assertNotVisible:
+    id: "guard-walkin-delivery-company-input"
+
+# 5. Frequent/Past Visitor 1-tap autofill (optional if flat has history)
+- tapOn:
+    id: "guard-walkin-past-visitor-chip-0"
+    optional: true
+
+# 6. Fill valid Walk-in visitor details & trigger submit
+- tapOn:
+    id: "guard-walkin-visitor-name-input"
+- eraseText: 30
+- inputText: "Ramesh Patel"
+- hideKeyboard
+
+- tapOn:
+    id: "guard-walkin-visitor-phone-input"
+- eraseText: 15
+- inputText: "9876543210"
+- hideKeyboard
+
+- tapOn:
+    id: "guard-walkin-vehicle-input"
+- eraseText: 15
+- inputText: "gj01ab1234"
+- hideKeyboard
+
+- tapOn:
+    id: "guard-walkin-submit-btn"
+- tapOn:
+    text: "Allow|While using the app|Only this time"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "guard-pending-visit-card"
+    timeout: 10000
+    optional: true

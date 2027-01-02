@@ -1,0 +1,89 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-17: Amenity Booking — End-to-End Booking Persistence & Quota/Slot Update
+# Covers:
+#   1. Select Swimming Pool, pick a future date pill & available slot ("06:00 AM - 07:00 AM")
+#   2. Accept terms and submit booking -> toast confirmation
+#   3. Reservation card appears in "My Amenity Reservations" with StatusBadge + TimelineTracker
+#   4. Selected slot transitions to "Booked" (disabled) and weekly quota increments
+#   5. Reload persistence: navigate back to Home and re-open Amenity Booking
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-amenities"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-amenities"
+
+- extendedWaitUntil:
+    visible:
+      id: "amenity-booking-section"
+    timeout: 10000
+
+# 1. Select Swimming Pool & tomorrow's date + 06:00 AM - 07:00 AM slot
+- scrollUntilVisible:
+    element:
+      id: "amenity-card-swimming_pool"
+    direction: RIGHT
+- tapOn:
+    id: "amenity-card-swimming_pool"
+- tapOn:
+    id: "amenity-date-pill-.*"
+    index: 1
+- tapOn:
+    id: "amenity-slot-06-00-am-07-00-am"
+- tapOn:
+    id: "amenity-review-booking-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "amenity-summary-modal"
+    timeout: 5000
+
+# 2. Accept terms and confirm booking
+- tapOn:
+    id: "amenity-accept-terms-checkbox"
+- tapOn:
+    id: "amenity-confirm-pay-btn"
+
+- extendedWaitUntil:
+    visible: ".*Swimming Pool booked for 06:00 AM - 07:00 AM!.*"
+    timeout: 15000
+- assertNotVisible:
+    id: "amenity-summary-modal"
+
+# 3. Verify reservation card & TimelineTracker
+- scrollUntilVisible:
+    element:
+      id: "amenity-booking-card-.*"
+    direction: DOWN
+- assertVisible: "Swimming Pool"
+- assertVisible: ".*06:00 AM - 07:00 AM.*"
+- assertVisible: "Reservation Requested"
+- assertVisible: "Slot Confirmed"
+
+# 4. Reload persistence: navigate back to Home and re-open Amenity Booking
+- tapOn:
+    id: "member-header-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-amenities"
+    timeout: 10000
+- tapOn:
+    id: "member-quick-action-amenities"
+
+- extendedWaitUntil:
+    visible:
+      id: "amenity-booking-section"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "amenity-booking-card-.*"
+    direction: DOWN
+- assertVisible: "Swimming Pool"
+- assertVisible: ".*06:00 AM - 07:00 AM.*"

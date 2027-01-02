@@ -162,7 +162,7 @@ export function RolesAndAccessMatrixPage() {
   };
 
   return (
-    <div className="space-y-4 relative pb-10">
+    <div data-testid="roles-page" className="space-y-4 relative pb-10">
       {/* Illustrated Page Banner (matching Wings, Flats & Residents) */}
       <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
@@ -209,6 +209,7 @@ export function RolesAndAccessMatrixPage() {
       {/* Feedback Banner */}
       {feedbackBanner.message && (
         <div
+          data-testid="role-feedback-banner"
           className={`px-4 py-2.5 rounded-2xl border text-xs font-semibold flex items-center justify-between ${
             feedbackBanner.type === "success"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
@@ -224,6 +225,7 @@ export function RolesAndAccessMatrixPage() {
             <span>{feedbackBanner.message}</span>
           </div>
           <button
+            data-testid="role-feedback-dismiss-btn"
             type="button"
             onClick={() => setFeedbackBanner({ type: "", message: "" })}
             className="p-0.5 rounded hover:bg-black/5 cursor-pointer"
@@ -235,7 +237,10 @@ export function RolesAndAccessMatrixPage() {
 
       {/* Action Bar inside the Roles & Access Matrix Page */}
       <div className="bg-white border border-[#E2E8F0] rounded-2xl px-4 py-3 flex items-center justify-between gap-3 shadow-card">
-        <div className="text-sm font-bold text-slate-900 font-heading">
+        <div
+          data-testid="roles-count-label"
+          className="text-sm font-bold text-slate-900 font-heading"
+        >
           Configured Society Roles ({societyRoles.length})
         </div>
         <button
@@ -250,14 +255,18 @@ export function RolesAndAccessMatrixPage() {
       </div>
 
       {isLoadingData ? (
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-10 text-center text-sm text-slate-500">
+        <div
+          data-testid="roles-loading-state"
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-10 text-center text-sm text-slate-500"
+        >
           Loading roles and permissions...
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div data-testid="roles-grid" className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {societyRoles.map((roleItem) => (
             <div
               key={roleItem.role_id}
+              data-testid={`role-card-${roleItem.role_id}`}
               className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-card flex flex-col justify-between space-y-3"
             >
               <div className="space-y-2">
@@ -368,13 +377,17 @@ export function RolesAndAccessMatrixPage() {
 
       {/* CREATE / EDIT ROLE MODAL */}
       {isRoleModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          data-testid="role-form-modal"
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white border border-slate-200 rounded-2xl shadow-modal w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
               <h3 className="text-base font-bold text-slate-900 font-heading">
                 {editingRole ? `Edit Role: ${editingRole.role_name}` : "Create Society Role"}
               </h3>
               <button
+                data-testid="role-modal-close-btn"
                 type="button"
                 onClick={() => setIsRoleModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"

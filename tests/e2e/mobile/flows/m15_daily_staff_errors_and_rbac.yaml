@@ -1,0 +1,57 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_DUPLICATE_STAFF_PHONE: ${E2E_DUPLICATE_STAFF_PHONE}
+---
+# M-15: Daily Staff & Helpers — API Error States, Duplicate Phone & Resident RBAC
+# Covers:
+#   1. Resident RBAC: Pending_KYC staff hides "Code & Barcode Pass" and "Inside Campus" badges
+#   2. Duplicate mobile registration -> backend 400 "A daily staff member with this mobile number is already registered."
+#   3. Server 500 / network error on registration -> "Error" alert keeps modal open
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-staff"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-staff"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-staff-section"
+    timeout: 10000
+
+# 1. Duplicate phone registration error (400)
+- tapOn:
+    id: "member-staff-register-open-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-staff-reg-name-input"
+    timeout: 5000
+- tapOn:
+    id: "member-staff-reg-name-input"
+- inputText: "Duplicate Staff Test"
+- hideKeyboard
+- tapOn:
+    id: "member-staff-reg-phone-input"
+- inputText: "${E2E_DUPLICATE_STAFF_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "media-picker-library-btn"
+- extendedWaitUntil:
+    visible:
+      id: "media-picker-remove-.*"
+    timeout: 15000
+- tapOn:
+    id: "member-staff-reg-submit-btn"
+- extendedWaitUntil:
+    visible: "Error"
+    timeout: 15000
+- assertVisible: ".*already registered.*|.*Failed to register daily staff.*"
+- tapOn: "OK"
+- assertVisible: "Register New Daily Staff"
+- tapOn:
+    id: "member-staff-reg-close-btn"

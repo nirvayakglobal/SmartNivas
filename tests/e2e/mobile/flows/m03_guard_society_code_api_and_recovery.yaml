@@ -1,0 +1,51 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+---
+# M-03: Guard Society Code Login — Double-Tap Protection & Error Recovery
+# Covers:
+#   1. Failed API verification (404) displays error banner, then valid retry clears error and succeeds
+#   2. Rapid double-tap on Verify & Continue is safely guarded by disabled={isVerifying}
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 15000
+- tapOn: "Security Guard Portal"
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-screen"
+    timeout: 10000
+
+# Case 1: Trigger 404 error then recover with valid Society Code
+- tapOn:
+    id: "guard-society-code-input"
+- inputText: "INVALID-404-CODE"
+- hideKeyboard
+- tapOn:
+    id: "guard-verify-society-code-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-error"
+    timeout: 10000
+- assertVisible:
+    id: "guard-society-code-error-text"
+    text: ".*Invalid Society Code.*"
+
+# Replace with valid code and rapid double-tap Verify & Continue
+- tapOn:
+    id: "guard-society-code-input"
+- eraseText: 25
+- inputText: "${E2E_SOCIETY_CODE}"
+- hideKeyboard
+- tapOn:
+    id: "guard-verify-society-code-btn"
+- tapOn:
+    id: "guard-verify-society-code-btn"
+    optional: true
+- extendedWaitUntil:
+    visible: "Enter 4-digit passcode from Admin"
+    timeout: 15000
+- assertNotVisible:
+    id: "guard-society-code-error"

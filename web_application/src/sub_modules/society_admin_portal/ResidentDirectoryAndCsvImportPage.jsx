@@ -3864,6 +3864,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* ===================================================================== */}
       {isTransferModalOpen && (
         <div
+          data-testid="transfer-modal"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           onClick={() => setIsTransferModalOpen(false)}
         >
@@ -3909,7 +3910,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
             </div>
 
             {transferModalError && (
-              <div className="p-3.5 bg-rose-50/80 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div
+                data-testid="transfer-error"
+                className="p-3.5 bg-rose-50/80 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2"
+              >
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                 <span>{transferModalError}</span>
               </div>
@@ -3922,6 +3926,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Select Apartment / Flat Unit *
                 </label>
                 <select
+                  data-testid="transfer-flat-select"
                   required
                   value={transferTargetFlatId || (selectedFlatForDetails ? String(selectedFlatForDetails.flat_id) : "")}
                   onChange={(event) => {
@@ -3980,6 +3985,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     New Buyer / Owner Name *
                   </label>
                   <input
+                    data-testid="transfer-owner-name-input"
                     type="text"
                     required
                     placeholder="e.g. Rajeshbhai Mehta"
@@ -3994,6 +4000,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     New Owner Phone Number *
                   </label>
                   <input
+                    data-testid="transfer-owner-phone-input"
                     type="tel"
                     required
                     placeholder="e.g. 9898099887"
@@ -4011,6 +4018,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Sale / Transfer Date *
                   </label>
                   <input
+                    data-testid="transfer-sale-date-input"
                     type="date"
                     required
                     value={transferSaleDate}
@@ -4024,6 +4032,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Fee Charge Category *
                   </label>
                   <select
+                    data-testid="transfer-fee-category-select"
                     value={transferFeeCategory}
                     onChange={(event) => {
                       const nextCategory = event.target.value;
@@ -4145,6 +4154,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Payment Mode *
                   </label>
                   <select
+                    data-testid="transfer-payment-mode-select"
                     value={transferPaymentMode}
                     onChange={(event) => setTransferPaymentMode(event.target.value)}
                     className="w-full bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
@@ -4162,6 +4172,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Transaction / Cheque / UTR Ref #
                   </label>
                   <input
+                    data-testid="transfer-payment-ref-input"
                     type="text"
                     placeholder="e.g. UTR1928374829 or Cheque #004521"
                     value={transferPaymentReference}
@@ -4209,6 +4220,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Transfer Remarks / NOC Details
                 </label>
                 <textarea
+                  data-testid="transfer-remarks-input"
                   rows="2"
                   placeholder="e.g. Society NOC issued after clearance of maintenance dues and share certificate transfer."
                   value={transferRemarks}
@@ -4233,6 +4245,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
               <div className="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
                 <button
+                  data-testid="transfer-cancel-btn"
                   type="button"
                   onClick={() => setIsTransferModalOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
@@ -4240,6 +4253,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Cancel
                 </button>
                 <button
+                  data-testid="transfer-submit-btn"
                   type="submit"
                   disabled={isSubmittingTransfer}
                   className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded-xl text-xs shadow-sm hover:shadow transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
@@ -4264,6 +4278,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* ===================================================================== */}
       {isOwnershipHistoryModalOpen && selectedFlatForDetails && (
         <div
+          data-testid="ownership-history-modal"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           onClick={() => setIsOwnershipHistoryModalOpen(false)}
         >
@@ -4408,6 +4423,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                 Official society land register & title history
               </span>
               <button
+                data-testid="ownership-history-close-btn"
                 type="button"
                 onClick={() => setIsOwnershipHistoryModalOpen(false)}
                 className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-xl text-xs shadow-2xs transition-all cursor-pointer"
@@ -4423,7 +4439,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* MODAL: Bulk Wings & Flats Setup (Enforces Subscription Flat Limit)    */}
       {/* ===================================================================== */}
       {isBulkTopologyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div
+          data-testid="bulk-topology-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
           <div className="bg-white border border-[#CBD5E1] rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
               <div>
@@ -4472,7 +4491,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
               </div>
 
               {bulkTopologyErrorMessage && (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+                <div
+                  data-testid="bulk-topology-error"
+                  className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2"
+                >
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                   <span>{bulkTopologyErrorMessage}</span>
                 </div>
@@ -4485,6 +4507,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Wings Configuration
                   </span>
                   <button
+                    data-testid="bulk-add-wing-btn"
                     type="button"
                     onClick={handleAddBulkWingRow}
                     className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold cursor-pointer"
@@ -4672,6 +4695,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                       Flat Numbering Format
                     </label>
                     <select
+                      data-testid="bulk-numbering-format-select"
                       value={bulkNumberingFormat}
                       onChange={(inputEvent) => {
                         setBulkNumberingFormat(inputEvent.target.value);
@@ -4692,6 +4716,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                       Starting Number
                     </label>
                     <input
+                      data-testid="bulk-start-seq-input"
                       type="number"
                       min="1"
                       value={bulkStartingSequenceNumber}
@@ -4775,6 +4800,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   </div>
 
                   <button
+                    data-testid="bulk-preview-toggle-btn"
                     type="button"
                     onClick={() => {
                       if (!isBulkPreviewOpen) {
@@ -4861,6 +4887,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <button
+                  data-testid="bulk-cancel-btn"
                   type="button"
                   onClick={() => setIsBulkTopologyModalOpen(false)}
                   className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-[#CBD5E1] rounded-xl text-xs font-semibold cursor-pointer"
@@ -4868,6 +4895,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Cancel
                 </button>
                 <button
+                  data-testid="bulk-submit-btn"
                   type="submit"
                   disabled={
                     isSubmittingBulkTopology ||
@@ -4891,7 +4919,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
       {/* MODAL: Add / Edit Single Flat                                         */}
       {/* ===================================================================== */}
       {isSingleFlatModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div
+          data-testid="single-flat-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
           <div className="bg-white border border-[#CBD5E1] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
             <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
               <h2 className="text-base font-bold text-[#0F172A] font-heading">
@@ -4908,7 +4939,10 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
             <form onSubmit={handleSingleFlatSubmit} className="p-6 space-y-4">
               {singleFlatErrorMessage && (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+                <div
+                  data-testid="single-flat-error"
+                  className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2"
+                >
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                   <span>{singleFlatErrorMessage}</span>
                 </div>
@@ -4920,6 +4954,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Wing Name *
                   </label>
                   <input
+                    data-testid="single-flat-wing-input"
                     type="text"
                     required
                     value={singleFlatWingName}
@@ -4936,6 +4971,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Floor Number *
                   </label>
                   <input
+                    data-testid="single-flat-floor-input"
                     type="number"
                     min="0"
                     required
@@ -4950,6 +4986,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                     Flat Number *
                   </label>
                   <input
+                    data-testid="single-flat-number-input"
                     type="text"
                     required
                     value={singleFlatNumber}
@@ -4965,6 +5002,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Occupancy Status
                 </label>
                 <select
+                  data-testid="single-flat-status-select"
                   value={singleFlatOccupancyStatus}
                   onChange={(inputEvent) => setSingleFlatOccupancyStatus(inputEvent.target.value)}
                   className="w-full bg-white border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-blue-600"
@@ -4977,6 +5015,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
                 <button
+                  data-testid="single-flat-cancel-btn"
                   type="button"
                   onClick={() => setIsSingleFlatModalOpen(false)}
                   className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-[#CBD5E1] rounded-xl text-xs font-semibold cursor-pointer"
@@ -4984,6 +5023,7 @@ B,201,Priya Sharma,9825333333,TENANT`;
                   Cancel
                 </button>
                 <button
+                  data-testid="single-flat-submit-btn"
                   type="submit"
                   disabled={isSubmittingSingleFlat}
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm disabled:opacity-50 cursor-pointer"

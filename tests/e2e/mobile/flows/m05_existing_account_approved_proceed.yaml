@@ -1,0 +1,99 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_EMAIL: ${E2E_RESIDENT_EMAIL}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_EXISTING_ACCOUNT_OTP: ${E2E_EXISTING_ACCOUNT_OTP}
+  E2E_RESIDENT_SOCIETY_ID: ${E2E_RESIDENT_SOCIETY_ID}
+---
+# M-05: Member Existing Account Login — Approved Membership Proceed to Sign In
+# Covers:
+#   1. Approved membership card displays society name, role, Approved badge, and Proceed to Sign In button
+#   2. Pending info box is NOT rendered for APPROVED status
+#   3. Tapping Proceed to Sign In navigates to MobileLogin with pre-filled phone & selectedSocietyContext chip
+#   4. Completing password sign-in reaches ResidentMemberHomeScreen
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    visible: "New Member? Register & Verify Email"
+    timeout: 10000
+- tapOn: "New Member? Register & Verify Email"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_RESIDENT_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_RESIDENT_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${E2E_EXISTING_ACCOUNT_OTP}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+# Assert Approved membership card details
+- extendedWaitUntil:
+    visible:
+      id: "member-existing-account-screen"
+    timeout: 15000
+- assertVisible:
+    id: "existing-account-card-${E2E_RESIDENT_SOCIETY_ID}"
+- assertVisible:
+    id: "existing-account-society-name-${E2E_RESIDENT_SOCIETY_ID}"
+- assertVisible:
+    id: "existing-account-role-${E2E_RESIDENT_SOCIETY_ID}"
+- assertVisible:
+    id: "existing-account-status-badge-${E2E_RESIDENT_SOCIETY_ID}"
+- assertVisible:
+    id: "existing-account-status-text-${E2E_RESIDENT_SOCIETY_ID}"
+    text: "Approved"
+- assertVisible:
+    id: "existing-account-proceed-btn-${E2E_RESIDENT_SOCIETY_ID}"
+- assertNotVisible:
+    id: "existing-account-pending-info-${E2E_RESIDENT_SOCIETY_ID}"
+
+# Proceed to Sign In -> MobileLogin with pre-filled phone & society context
+- tapOn:
+    id: "existing-account-proceed-btn-${E2E_RESIDENT_SOCIETY_ID}"
+- extendedWaitUntil:
+    visible:
+      id: "selected-society-change-btn"
+    timeout: 10000
+- assertVisible:
+    id: "member-login-phone-input"
+    text: "${E2E_RESIDENT_PHONE}"
+- assertVisible:
+    id: "member-password-input"
+
+# Complete sign-in with password
+- tapOn:
+    id: "member-password-input"
+- inputText: "${E2E_RESIDENT_PASSWORD}"
+- hideKeyboard
+- tapOn:
+    id: "member-login-password-submit-btn"
+
+- extendedWaitUntil:
+    visible: ".*Home.*|.*My Flat.*|.*Maintenance.*"
+    timeout: 15000

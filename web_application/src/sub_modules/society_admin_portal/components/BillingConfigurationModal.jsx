@@ -288,10 +288,12 @@ export function BillingConfigurationModal({
 
   return (
     <div
+      data-testid="billing-config-modal-backdrop"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8"
       onClick={onClose}
     >
       <div
+        data-testid="billing-config-modal"
         className="backdrop-blur-2xl bg-white/95 border border-slate-200/90 rounded-3xl max-w-5xl w-full shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -311,6 +313,7 @@ export function BillingConfigurationModal({
             </div>
           </div>
           <button
+            data-testid="billing-config-close-btn"
             onClick={onClose}
             className="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition flex items-center justify-center cursor-pointer"
           >
@@ -321,6 +324,7 @@ export function BillingConfigurationModal({
         {/* Tab Stepper Navigation */}
         <div className="flex items-center border-b border-slate-200/80 bg-slate-50/70 px-8 pt-3 gap-6">
           <button
+            data-testid="billing-config-tab-calculation"
             type="button"
             onClick={() => setActiveTab("CALCULATION")}
             className={`pb-3 px-1 text-xs font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${
@@ -333,6 +337,7 @@ export function BillingConfigurationModal({
             1. Calculation Mode & Rates
           </button>
           <button
+            data-testid="billing-config-tab-cycle"
             type="button"
             onClick={() => setActiveTab("CYCLE_PENALTY")}
             className={`pb-3 px-1 text-xs font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${
@@ -345,6 +350,7 @@ export function BillingConfigurationModal({
             2. Cycle & Late Fee Penalties
           </button>
           <button
+            data-testid="billing-config-tab-bank"
             type="button"
             onClick={() => setActiveTab("BANK_UPI")}
             className={`pb-3 px-1 text-xs font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${
@@ -360,13 +366,13 @@ export function BillingConfigurationModal({
 
         {/* Alerts */}
         {errorMessage && (
-          <div className="mx-8 mt-4 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2">
+          <div data-testid="billing-config-error-alert" className="mx-8 mt-4 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
         {successMessage && (
-          <div className="mx-8 mt-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs font-semibold flex items-center gap-2">
+          <div data-testid="billing-config-success-alert" className="mx-8 mt-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMessage}</span>
           </div>
@@ -393,6 +399,7 @@ export function BillingConfigurationModal({
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-900 flex items-center gap-2">
                           <input
+                            data-testid="billing-config-mode-tiered"
                             type="radio"
                             name="calcMode"
                             checked={calcMode === "TIERED_FLAT_TYPE"}
@@ -422,6 +429,7 @@ export function BillingConfigurationModal({
                     <div>
                       <div className="flex items-center gap-2">
                         <input
+                          data-testid="billing-config-mode-fixed"
                           type="radio"
                           name="calcMode"
                           checked={calcMode === "FIXED_PER_FLAT"}
@@ -440,6 +448,7 @@ export function BillingConfigurationModal({
                           Monthly Amount (₹)
                         </label>
                         <input
+                          data-testid="billing-config-fixed-rate-input"
                           type="number"
                           step="50"
                           value={fixedRate}
@@ -461,6 +470,7 @@ export function BillingConfigurationModal({
                     <div>
                       <div className="flex items-center gap-2">
                         <input
+                          data-testid="billing-config-mode-sqft"
                           type="radio"
                           name="calcMode"
                           checked={calcMode === "PER_SQFT_AREA"}
@@ -479,6 +489,7 @@ export function BillingConfigurationModal({
                           Rate / Sq.Ft. (₹)
                         </label>
                         <input
+                          data-testid="billing-config-sqft-rate-input"
                           type="number"
                           step="0.10"
                           value={sqftRate}
@@ -511,6 +522,7 @@ export function BillingConfigurationModal({
                         <div className="relative">
                           <Tag className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input
+                            data-testid="billing-config-new-category-input"
                             type="text"
                             placeholder="Category Name (e.g. PENTHOUSE, 2BHK)"
                             value={newCategoryName}
@@ -525,6 +537,7 @@ export function BillingConfigurationModal({
                           />
                         </div>
                         <button
+                          data-testid="billing-config-add-category-btn"
                           type="button"
                           onClick={handleAddNewCategory}
                           disabled={!newCategoryName.trim()}
@@ -650,6 +663,7 @@ export function BillingConfigurationModal({
                               <td className="py-3 px-3 text-center">
                                 {!isDefaultFixed ? (
                                   <button
+                                    data-testid={`billing-config-delete-category-${typeKey}`}
                                     type="button"
                                     onClick={() => handleRemoveCategory(typeKey)}
                                     className="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition flex items-center justify-center mx-auto cursor-pointer"
@@ -763,6 +777,7 @@ export function BillingConfigurationModal({
                   </label>
                   <div className="relative">
                     <input
+                      data-testid="billing-config-due-day-input"
                       type="number"
                       min="1"
                       max="28"
@@ -786,6 +801,7 @@ export function BillingConfigurationModal({
                   </label>
                   <div className="relative">
                     <input
+                      data-testid="billing-config-grace-days-input"
                       type="number"
                       min="0"
                       max="30"
@@ -807,6 +823,7 @@ export function BillingConfigurationModal({
                     Late Fee Penalty Structure
                   </label>
                   <select
+                    data-testid="billing-config-penalty-type-select"
                     value={penaltyType}
                     onChange={(e) => setPenaltyType(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-600"
@@ -821,6 +838,7 @@ export function BillingConfigurationModal({
                     {penaltyType === "FLAT_FEE" ? "Flat Penalty Amount (₹)" : "Interest Rate (% per month)"}
                   </label>
                   <input
+                    data-testid="billing-config-penalty-amount-input"
                     type="number"
                     step={penaltyType === "FLAT_FEE" ? "50" : "0.25"}
                     value={penaltyAmountOrRate}
@@ -843,6 +861,7 @@ export function BillingConfigurationModal({
                   </div>
                   <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
                     <input
+                      data-testid="billing-config-enable-gst-checkbox"
                       type="checkbox"
                       checked={enableGst}
                       onChange={(e) => setEnableGst(e.target.checked)}
@@ -858,6 +877,7 @@ export function BillingConfigurationModal({
                       GST Rate (%)
                     </label>
                     <input
+                      data-testid="billing-config-gst-rate-input"
                       type="number"
                       step="0.5"
                       min="0"
@@ -872,6 +892,7 @@ export function BillingConfigurationModal({
                       Monthly Exemption Limit (₹)
                     </label>
                     <input
+                      data-testid="billing-config-gst-exemption-input"
                       type="number"
                       step="100"
                       min="0"
@@ -894,6 +915,7 @@ export function BillingConfigurationModal({
                     Beneficiary Name (Society Account)
                   </label>
                   <input
+                    data-testid="billing-config-beneficiary-input"
                     type="text"
                     value={beneficiaryName}
                     onChange={(e) => setBeneficiaryName(e.target.value)}
@@ -907,6 +929,7 @@ export function BillingConfigurationModal({
                     Bank Name
                   </label>
                   <input
+                    data-testid="billing-config-bank-name-input"
                     type="text"
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
@@ -920,6 +943,7 @@ export function BillingConfigurationModal({
                     Account Number
                   </label>
                   <input
+                    data-testid="billing-config-account-number-input"
                     type="text"
                     value={accountNumber}
                     onChange={(e) => setAccountNumber(e.target.value)}
@@ -933,6 +957,7 @@ export function BillingConfigurationModal({
                     IFSC Code
                   </label>
                   <input
+                    data-testid="billing-config-ifsc-input"
                     type="text"
                     value={ifscCode}
                     onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
@@ -949,6 +974,7 @@ export function BillingConfigurationModal({
                 </label>
                 <div className="relative">
                   <input
+                    data-testid="billing-config-upi-vpa-input"
                     type="text"
                     value={upiVpa}
                     onChange={(e) => setUpiVpa(e.target.value.trim().toLowerCase())}
@@ -966,6 +992,7 @@ export function BillingConfigurationModal({
           {/* Form Submit & Step controls */}
           <div className="pt-5 border-t border-slate-100 flex items-center justify-between">
             <button
+              data-testid="billing-config-cancel-btn"
               type="button"
               onClick={onClose}
               className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
@@ -975,6 +1002,7 @@ export function BillingConfigurationModal({
             <div className="flex items-center gap-3">
               {activeTab !== "BANK_UPI" && (
                 <button
+                  data-testid="billing-config-next-btn"
                   type="button"
                   onClick={() => {
                     if (activeTab === "CALCULATION") setActiveTab("CYCLE_PENALTY");
@@ -986,6 +1014,7 @@ export function BillingConfigurationModal({
                 </button>
               )}
               <button
+                data-testid="billing-config-save-btn"
                 type="submit"
                 disabled={isSaving}
                 className="px-7 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-600/25 flex items-center gap-2 cursor-pointer disabled:opacity-50"

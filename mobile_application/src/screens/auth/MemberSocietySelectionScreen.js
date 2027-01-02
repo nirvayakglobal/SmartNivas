@@ -58,10 +58,11 @@ export default function MemberSocietySelectionScreen({ navigation, route }) {
   });
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView testID="member-society-selection-screen" style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.topHeader}>
           <TouchableOpacity
+            testID="society-selection-back-btn"
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
@@ -69,11 +70,11 @@ export default function MemberSocietySelectionScreen({ navigation, route }) {
           >
             <Ionicons name="arrow-back" size={22} color={COLORS.inkPrimary} />
           </TouchableOpacity>
-          <View style={styles.stepPill}>
+          <View testID="society-selection-step-pill" style={styles.stepPill}>
             <Text style={styles.stepPillText}>Step 2 of 3 • Select Society</Text>
           </View>
-          <Text style={styles.titleText}>Choose Your Society</Text>
-          <Text style={styles.subtitleText}>
+          <Text testID="society-selection-title" style={styles.titleText}>Choose Your Society</Text>
+          <Text testID="society-selection-subtitle" style={styles.subtitleText}>
             Select the residential society you belong to.
           </Text>
 
@@ -91,21 +92,21 @@ export default function MemberSocietySelectionScreen({ navigation, route }) {
         </View>
 
         {isLoading ? (
-          <View style={styles.centerBox}>
+          <View testID="society-selection-loading" style={styles.centerBox}>
             <ActivityIndicator size="large" color={COLORS.primary} />
-            <Text style={styles.loadingText}>Loading served societies...</Text>
+            <Text testID="society-selection-loading-text" style={styles.loadingText}>Loading served societies...</Text>
           </View>
         ) : errorMessage ? (
-          <View style={styles.centerBox}>
-            <Text style={styles.errorText}>{errorMessage}</Text>
+          <View testID="society-selection-error" style={styles.centerBox}>
+            <Text testID="society-selection-error-text" style={styles.errorText}>{errorMessage}</Text>
             <TouchableOpacity testID="society-selection-retry-btn" style={styles.retryButton} onPress={fetchActiveSocieties}>
               <Text style={styles.retryButtonText}>Retry</Text>
             </TouchableOpacity>
           </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.listContent}>
+          <ScrollView testID="society-selection-list" contentContainerStyle={styles.listContent}>
             {filteredSocieties.length === 0 ? (
-              <Text style={styles.emptyText}>No matching societies found.</Text>
+              <Text testID="society-selection-empty-text" style={styles.emptyText}>No matching societies found.</Text>
             ) : (
               filteredSocieties.map((societyItem) => {
                 const existingMembership = existingMemberships.find(
@@ -140,15 +141,15 @@ export default function MemberSocietySelectionScreen({ navigation, route }) {
                       <Ionicons name="business" size={22} color={COLORS.primary} />
                     </View>
                     <View style={styles.societyInfo}>
-                      <Text style={styles.societyName}>
+                      <Text testID={`society-name-${societyItem.society_id}`} style={styles.societyName}>
                         {societyItem.society_legal_name}
                       </Text>
-                      <Text style={styles.societyMeta}>
+                      <Text testID={`society-meta-${societyItem.society_id}`} style={styles.societyMeta}>
                         {societyItem.city_name}
                         {societyItem.state_name ? `, ${societyItem.state_name}` : ""}
                       </Text>
                       {isAlreadyEnrolled ? (
-                        <Text style={styles.enrolledBadgeText}>
+                        <Text testID={`society-enrolled-badge-${societyItem.society_id}`} style={styles.enrolledBadgeText}>
                           {existingMembership.approval_status === "APPROVED"
                             ? "Already Registered"
                             : "Approval Pending"}

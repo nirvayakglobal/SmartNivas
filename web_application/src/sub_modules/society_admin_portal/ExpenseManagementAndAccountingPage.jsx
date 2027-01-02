@@ -276,7 +276,7 @@ export function ExpenseManagementAndAccountingPage() {
   );
 
   return (
-    <div className="space-y-4 pb-10 font-sans">
+    <div data-testid="accounts-payable-page" className="space-y-4 pb-10 font-sans">
       {/* Illustrated Page Banner */}
       <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
@@ -321,6 +321,7 @@ export function ExpenseManagementAndAccountingPage() {
       {/* Status Alert Notification */}
       {statusMessage && (
         <div
+          data-testid="ap-status-alert"
           className={`p-4 rounded-2xl flex items-center justify-between gap-3 text-xs font-semibold shadow-xs ${
             statusMessage.type === "SUCCESS"
               ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
@@ -336,6 +337,7 @@ export function ExpenseManagementAndAccountingPage() {
             <span>{statusMessage.text}</span>
           </div>
           <button
+            data-testid="ap-status-alert-close"
             type="button"
             onClick={() => setStatusMessage(null)}
             className="opacity-70 hover:opacity-100 cursor-pointer"
@@ -348,6 +350,7 @@ export function ExpenseManagementAndAccountingPage() {
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
+          data-testid="ap-kpi-gross-vouchers"
           type="button"
           onClick={() => setActiveTab("VOUCHERS")}
           className="bg-white border border-[#E2E8F0] hover:border-blue-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -370,6 +373,7 @@ export function ExpenseManagementAndAccountingPage() {
         </button>
 
         <button
+          data-testid="ap-kpi-tds-withheld"
           type="button"
           onClick={() => setActiveTab("SETUP")}
           className="bg-white border border-[#E2E8F0] hover:border-amber-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -392,6 +396,7 @@ export function ExpenseManagementAndAccountingPage() {
         </button>
 
         <button
+          data-testid="ap-kpi-net-paid"
           type="button"
           onClick={() => setActiveTab("VOUCHERS")}
           className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -414,6 +419,7 @@ export function ExpenseManagementAndAccountingPage() {
         </button>
 
         <button
+          data-testid="ap-kpi-vendors-amcs"
           type="button"
           onClick={() => setActiveTab("VENDORS")}
           className="bg-white border border-[#E2E8F0] hover:border-indigo-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -550,7 +556,7 @@ export function ExpenseManagementAndAccountingPage() {
 
           {/* Vouchers Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table data-testid="ap-vouchers-table" className="w-full text-left text-xs">
               <thead className="bg-[#F8FAFC] text-[#64748B] border-b border-[#E2E8F0] text-[11px] uppercase font-semibold tracking-wider">
                 <tr>
                   <th className="px-5 py-3">Voucher / Date</th>
@@ -565,7 +571,7 @@ export function ExpenseManagementAndAccountingPage() {
               </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredVouchers.length === 0 ? (
-                    <tr>
+                    <tr data-testid="ap-vouchers-empty">
                       <td colSpan="8" className="px-5 py-12 text-center text-slate-400">
                         No expense vouchers recorded. Click "Record Expense Voucher" to post your first journal entry.
                       </td>
@@ -634,6 +640,7 @@ export function ExpenseManagementAndAccountingPage() {
                         <td className="px-5 py-4 text-center">
                           {voucherItem.invoice_attachment_url ? (
                             <button
+                              data-testid={`ap-voucher-view-bill-${voucherItem.voucher_id}`}
                               onClick={() => setSelectedVoucherForAttachment(voucherItem)}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 text-xs font-semibold transition"
                             >
@@ -711,7 +718,7 @@ export function ExpenseManagementAndAccountingPage() {
 
       {/* Invoice Attachment Preview Modal */}
       {selectedVoucherForAttachment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+        <div data-testid="ap-attachment-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden">
             <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
               <div>
@@ -722,6 +729,7 @@ export function ExpenseManagementAndAccountingPage() {
                 </p>
               </div>
               <button
+                data-testid="ap-attachment-modal-close"
                 onClick={() => setSelectedVoucherForAttachment(null)}
                 className="text-slate-400 hover:text-white text-lg font-bold p-1"
               >

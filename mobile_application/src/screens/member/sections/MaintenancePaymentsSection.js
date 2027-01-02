@@ -236,7 +236,7 @@ export default function MaintenancePaymentsSection({
   };
 
   return (
-    <View>
+    <View testID="member-maintenance-section">
       <Text style={styles.sectionTitle}>Maintenance & Payments</Text>
 
       {noticeCircular &&
@@ -361,6 +361,7 @@ export default function MaintenancePaymentsSection({
               </Text>
             </View>
             <TouchableOpacity
+              testID={`member-download-receipt-btn-${idx}`}
               style={styles.downloadReceiptBtn}
               onPress={() => handleDownloadReceipt(item)}
             >
@@ -385,7 +386,10 @@ export default function MaintenancePaymentsSection({
                 {verifiedReceipt ? "Payment Receipt" : "Pay Maintenance Bill"}
               </Text>
               {!verifyingPayment && (
-                <TouchableOpacity onPress={() => setPaymentSheetInvoice(null)}>
+                <TouchableOpacity
+                  testID="member-payment-sheet-close-btn"
+                  onPress={() => setPaymentSheetInvoice(null)}
+                >
                   <Ionicons name="close" size={22} color={COLORS.inkMuted} />
                 </TouchableOpacity>
               )}
@@ -412,6 +416,7 @@ export default function MaintenancePaymentsSection({
                   Ref: {verifiedReceipt.reference_no} · {verifiedReceipt.payment_mode}
                 </Text>
                 <TouchableOpacity
+                  testID="member-verified-receipt-download-btn"
                   style={styles.payBillBtn}
                   onPress={() => handleDownloadReceipt(verifiedReceipt)}
                 >
@@ -489,6 +494,7 @@ export default function MaintenancePaymentsSection({
                           UPI ID: {upiDetails?.upi_vpa || upiDetails?.vpa || "smartnivas@upi"}
                         </Text>
                         <TouchableOpacity
+                          testID="member-payment-upi-deeplink-btn"
                           style={styles.upiDeepLinkBtn}
                           onPress={handleUpiDeepLink}
                         >
@@ -501,7 +507,7 @@ export default function MaintenancePaymentsSection({
                     )}
                   </View>
                 ) : (
-                  <View style={styles.bankBox}>
+                  <View testID="member-payment-bank-box" style={styles.bankBox}>
                     <Text style={styles.bankBoxTitle}>Society Bank Account (NEFT / IMPS)</Text>
                     <Text style={styles.bankDetailLine}>
                       Beneficiary: {upiDetails?.payee_name || "Society Account"}

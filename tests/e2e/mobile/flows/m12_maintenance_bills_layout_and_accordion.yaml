@@ -1,0 +1,54 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-12: Maintenance & Payments — Layout, Bill Accordion Breakdown & Payment History
+# Covers:
+#   1. Navigation to Bills tab via bottom navigation bar
+#   2. Section headers: "Maintenance & Payments" and "Payment History & Receipts"
+#   3. Invoice card status, amount, due date, and Multi-Head Bill Breakdown accordion expand/collapse
+#   4. "Pay via QR / UPI / IFSC" CTA visibility for unpaid bills
+#   5. Payment History & Receipts section (empty state or receipt row + Download Receipt CTA)
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Navigate to Bills tab
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-bills"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-bills"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-maintenance-section"
+    timeout: 10000
+- assertVisible: "Maintenance & Payments"
+
+# 2. Expand first maintenance invoice accordion & verify multi-head breakdown
+- extendedWaitUntil:
+    visible:
+      id: "member-bill-accordion-.*"
+    timeout: 15000
+- tapOn:
+    id: "member-bill-accordion-.*"
+- extendedWaitUntil:
+    visible: "MULTI-HEAD BILL BREAKDOWN"
+    timeout: 5000
+- assertVisible: ".*Sinking Fund.*|.*Repair & Maintenance.*|.*Water.*"
+
+# 3. Verify Pay CTA on unpaid invoice, then collapse accordion
+- assertVisible:
+    id: "member-pay-bill-btn-.*"
+- tapOn:
+    id: "member-bill-accordion-.*"
+- assertNotVisible: "MULTI-HEAD BILL BREAKDOWN"
+
+# 4. Scroll to Payment History & Receipts section
+- scrollUntilVisible:
+    element: "Payment History & Receipts"
+    direction: DOWN
+- assertVisible: "Payment History & Receipts"
+- assertVisible: ".*No recorded payments yet.*|.*Download Receipt.*"

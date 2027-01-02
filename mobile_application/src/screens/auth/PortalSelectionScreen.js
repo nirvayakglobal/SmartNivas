@@ -24,22 +24,27 @@ export default function PortalSelectionScreen({ navigation, onSelectPortal }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView testID="portal-selection-screen" style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.headerBlock}>
           <Image
+            testID="portal-selection-logo"
+            accessibilityLabel="SmartNivas Logo"
             source={require("../../../assets/smartnivas_login_logo.png")}
             style={styles.logoImage}
             resizeMode="contain"
           />
-          <Text style={styles.titleText}>Configure Mobile Portal</Text>
-          <Text style={styles.subtitleText}>
+          <Text testID="portal-selection-title" style={styles.titleText}>
+            Configure Mobile Portal
+          </Text>
+          <Text testID="portal-selection-subtitle" style={styles.subtitleText}>
             Select the portal for this device. This setup is saved across sign-outs.
           </Text>
         </View>
 
         <TouchableOpacity
           testID="portal-select-guard-btn"
+          accessibilityLabel="Security Guard Portal"
           style={styles.portalCard}
           onPress={() => handleChoosePortal("GUARD")}
           activeOpacity={0.85}
@@ -58,6 +63,7 @@ export default function PortalSelectionScreen({ navigation, onSelectPortal }) {
 
         <TouchableOpacity
           testID="portal-select-member-btn"
+          accessibilityLabel="Member Portal"
           style={styles.portalCard}
           onPress={() => handleChoosePortal("MEMBER")}
           activeOpacity={0.85}
@@ -74,7 +80,9 @@ export default function PortalSelectionScreen({ navigation, onSelectPortal }) {
           <Ionicons name="chevron-forward" size={22} color={COLORS.inkMuted} />
         </TouchableOpacity>
 
-        <Text style={styles.footerText}>Niravayak Global • SmartNivas v1.0</Text>
+        <Text testID="portal-selection-footer" style={styles.footerText}>
+          Niravayak Global • SmartNivas v1.0
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );

@@ -1,0 +1,52 @@
+appId: com.smartnivas.app
+env:
+  E2E_PENDING_MEMBER_PHONE: ${E2E_PENDING_MEMBER_PHONE:-9876543288}
+  E2E_PENDING_MEMBER_EMAIL: ${E2E_PENDING_MEMBER_EMAIL:-e2e.pending.member@smartnivas.test}
+  E2E_PENDING_MEMBER_NAME: ${E2E_PENDING_MEMBER_NAME:-E2E Pending Resident}
+  E2E_PENDING_MEMBER_PASSWORD: ${E2E_PENDING_MEMBER_PASSWORD:-Member@1234}
+---
+# M-08: Member Approval Pending — Navigation Reset, Double-Tap & Hardware BackHandler
+# Covers:
+#   1. Tapping "Go to Member Sign In" resets navigation stack to MobileLogin
+#   2. Rapid double-tap on "Go to Member Sign In" does not crash or throw navigation errors
+#   3. Pressing hardware back on MobileLogin after reset does NOT return to MemberApprovalPendingScreen
+#   4. Pressing hardware back directly on MemberApprovalPendingScreen triggers BackHandler -> resets to MobileLogin (never returns to Step 3 registration form)
+
+# Flow 1: Primary CTA navigation reset + double-tap protection + post-reset back check
+- runFlow: ../subflows/m08_reach_approval_pending.yaml
+
+- tapOn:
+    id: "approval-pending-go-to-login-btn"
+- tapOn:
+    id: "approval-pending-go-to-login-btn"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "member-login-tab-password"
+    timeout: 10000
+- assertNotVisible:
+    id: "member-approval-pending-screen"
+- assertVisible:
+    id: "member-signin-submit-btn"
+
+# Hardware back on MobileLogin must not return to MemberApprovalPendingScreen
+- back
+- assertNotVisible:
+    id: "member-approval-pending-screen"
+
+# Flow 2: Direct hardware back press on MemberApprovalPendingScreen -> BackHandler resets to MobileLogin
+- runFlow: ../subflows/m08_reach_approval_pending.yaml
+- assertVisible:
+    id: "member-approval-pending-screen"
+
+- back
+
+- extendedWaitUntil:
+    visible:
+      id: "member-login-tab-password"
+    timeout: 10000
+- assertNotVisible:
+    id: "member-approval-pending-screen"
+- assertNotVisible:
+    id: "reg-details-submit-btn"

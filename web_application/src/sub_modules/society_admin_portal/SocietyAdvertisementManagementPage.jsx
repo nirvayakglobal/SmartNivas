@@ -294,7 +294,10 @@ export function SocietyAdvertisementManagementPage() {
   return (
     <div className="space-y-4 antialiased pb-10 font-sans">
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 bg-[#0F172A] text-white px-4 py-2.5 rounded-xl shadow-modal text-xs font-semibold">
+        <div
+          data-testid="ad-toast-banner"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 bg-[#0F172A] text-white px-4 py-2.5 rounded-xl shadow-modal text-xs font-semibold"
+        >
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
@@ -356,7 +359,10 @@ export function SocietyAdvertisementManagementPage() {
 
       {/* Compact Revenue & Engagement Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card">
+        <div
+          data-testid="ad-summary-total-revenue"
+          className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card"
+        >
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
             Total Ad Revenue
           </span>
@@ -370,7 +376,10 @@ export function SocietyAdvertisementManagementPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card">
+        <div
+          data-testid="ad-summary-received"
+          className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card"
+        >
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
             Received
           </span>
@@ -382,7 +391,10 @@ export function SocietyAdvertisementManagementPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card">
+        <div
+          data-testid="ad-summary-pending"
+          className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card"
+        >
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
             Pending / Partial
           </span>
@@ -394,7 +406,10 @@ export function SocietyAdvertisementManagementPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card">
+        <div
+          data-testid="ad-summary-active-campaigns"
+          className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card"
+        >
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
             Active Campaigns
           </span>
@@ -406,7 +421,10 @@ export function SocietyAdvertisementManagementPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card col-span-2 lg:col-span-1">
+        <div
+          data-testid="ad-summary-feedback"
+          className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 shadow-card col-span-2 lg:col-span-1"
+        >
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
             Member Feedback
           </span>
@@ -428,7 +446,10 @@ export function SocietyAdvertisementManagementPage() {
       </div>
 
       {errorMessage && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-xs font-medium">
+        <div
+          data-testid="ad-error-banner"
+          className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-xs font-medium"
+        >
           {errorMessage}
         </div>
       )}
@@ -449,7 +470,7 @@ export function SocietyAdvertisementManagementPage() {
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] text-xs">
               {isLoading ? (
-                <tr>
+                <tr data-testid="ad-loading-state">
                   <td
                     colSpan="6"
                     className="py-10 text-center text-[#64748B] font-medium"
@@ -458,7 +479,7 @@ export function SocietyAdvertisementManagementPage() {
                   </td>
                 </tr>
               ) : advertisementsList.length === 0 ? (
-                <tr>
+                <tr data-testid="ad-empty-state">
                   <td colSpan="6" className="py-12 text-center">
                     <ImageIcon className="w-8 h-8 text-[#CBD5E1] mx-auto mb-2" />
                     <p className="text-sm font-semibold text-[#0F172A]">
@@ -473,6 +494,7 @@ export function SocietyAdvertisementManagementPage() {
               ) : (
                 advertisementsList.map((adItem) => (
                   <tr
+                    data-testid={`ad-row-${adItem.ad_id}`}
                     key={adItem.ad_id}
                     className="hover:bg-[#F7F9FB]/80 transition-colors"
                   >
@@ -651,7 +673,10 @@ export function SocietyAdvertisementManagementPage() {
 
       {/* Create / Edit Advertisement Modal */}
       {isFormModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div
+          data-testid="ad-form-modal"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-2xl border border-[#CBD5E1] shadow-modal w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
             <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
               <h2 className="text-base font-bold text-[#0F172A] font-heading">
@@ -672,7 +697,10 @@ export function SocietyAdvertisementManagementPage() {
               className="p-6 overflow-y-auto space-y-4 text-xs"
             >
               {formErrorMessage && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-lg font-medium">
+                <div
+                  data-testid="ad-form-error-banner"
+                  className="bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-lg font-medium"
+                >
                   {formErrorMessage}
                 </div>
               )}
@@ -777,6 +805,7 @@ export function SocietyAdvertisementManagementPage() {
                       className="h-24 w-48 object-cover rounded-lg border border-[#E2E8F0]"
                     />
                     <button
+                      data-testid="ad-banner-clear-btn"
                       type="button"
                       onClick={() =>
                         setAdFormState({ ...adFormState, banner_image_url: "" })
@@ -954,7 +983,10 @@ export function SocietyAdvertisementManagementPage() {
                       <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
                         Remaining Balance
                       </span>
-                      <span className="text-base font-bold font-mono text-amber-700 mt-0.5">
+                      <span
+                        data-testid="ad-remaining-balance"
+                        className="text-base font-bold font-mono text-amber-700 mt-0.5"
+                      >
                         ₹
                         {Math.max(
                           0,

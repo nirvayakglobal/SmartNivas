@@ -1,0 +1,58 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-11: Pending Gate Visitor Banner & Pre-Approval API / Double-Tap Handling
+# Covers:
+#   1. Pending Gate Visitor notification banner ("VISITOR AT THE GATE") when pending visitors exist
+#   2. Allow / At Gate / Deny action buttons on pending visitor cards
+#   3. Double-tap submission resilience on Generate Passcode & QR Pass
+#   4. Pay Now / View Bills banner CTA navigates to Maintenance Bills
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-flat-switcher-btn"
+    timeout: 15000
+
+# 1. If a walk-in visitor is pending at the gate, verify Allow / At Gate / Deny controls
+- assertVisible:
+    text: "VISITOR AT THE GATE.*"
+    optional: true
+- tapOn:
+    id: "member-pending-allow-btn-.*"
+    optional: true
+
+# 2. Verify Maintenance Due Banner CTA navigates to Bills
+- tapOn:
+    id: "member-due-pay-now-btn"
+- extendedWaitUntil:
+    visible: "Maintenance"
+    timeout: 10000
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible:
+      id: "member-preapprove-quick-card"
+    timeout: 10000
+
+# 3. Double-tap resilience on Pre-Approve Guest submit
+- tapOn:
+    id: "member-preapprove-quick-card"
+- extendedWaitUntil:
+    visible:
+      id: "member-preapprove-guest-name-input"
+    timeout: 10000
+- tapOn:
+    id: "member-preapprove-guest-name-input"
+- inputText: "Double Tap Guard Test"
+- hideKeyboard
+- tapOn:
+    id: "member-preapprove-generate-btn"
+- tapOn:
+    id: "member-preapprove-generate-btn"
+    optional: true
+- extendedWaitUntil:
+    visible: "Guest Pass for Double Tap Guard Test"
+    timeout: 15000

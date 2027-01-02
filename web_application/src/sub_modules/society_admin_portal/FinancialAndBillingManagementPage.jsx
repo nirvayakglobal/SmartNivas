@@ -283,7 +283,7 @@ export function FinancialAndBillingManagementPage() {
   };
 
   return (
-    <div className="space-y-4 pb-10 font-sans">
+    <div data-testid="billing-page" className="space-y-4 pb-10 font-sans">
       {/* Illustrated Page Banner */}
       <div className="relative bg-white border border-[#E2E8F0] rounded-2xl shadow-card overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-white via-white to-blue-50/80 pointer-events-none" />
@@ -328,6 +328,7 @@ export function FinancialAndBillingManagementPage() {
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
+          data-testid="billing-kpi-total-invoiced"
           type="button"
           onClick={() => setFilterStatus("ALL")}
           className="bg-white border border-[#E2E8F0] hover:border-blue-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -350,6 +351,7 @@ export function FinancialAndBillingManagementPage() {
         </button>
 
         <button
+          data-testid="billing-kpi-collected"
           type="button"
           onClick={() => setFilterStatus("CLEARED")}
           className="bg-white border border-[#E2E8F0] hover:border-emerald-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -372,6 +374,7 @@ export function FinancialAndBillingManagementPage() {
         </button>
 
         <button
+          data-testid="billing-kpi-outstanding"
           type="button"
           onClick={() => setFilterStatus("DEFAULTERS")}
           className="bg-white border border-[#E2E8F0] hover:border-rose-300 rounded-2xl p-4 shadow-card hover:shadow-floating transition-all flex items-center justify-between gap-3 text-left cursor-pointer group"
@@ -394,6 +397,7 @@ export function FinancialAndBillingManagementPage() {
         </button>
 
         <button
+          data-testid="billing-kpi-registered-flats"
           type="button"
           onClick={() => {
             setFilterStatus("ALL");
@@ -430,6 +434,7 @@ export function FinancialAndBillingManagementPage() {
                 Active Pricing Engine
               </span>
               <button
+                data-testid="billing-modify-rates-btn"
                 type="button"
                 onClick={() => setIsConfigModalOpen(true)}
                 className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] hover:bg-slate-100 text-[#334155] border border-[#E2E8F0] transition-colors cursor-pointer"
@@ -569,10 +574,11 @@ export function FinancialAndBillingManagementPage() {
                 })}
               </div>
             ) : (
-              <div className="h-44 flex flex-col items-center justify-center text-[#94A3B8] text-xs">
+              <div data-testid="billing-empty-trends" className="h-44 flex flex-col items-center justify-center text-[#94A3B8] text-xs">
                 <FileSpreadsheet className="w-8 h-8 text-slate-300 mb-2" />
                 <p>No billing cycles generated yet.</p>
                 <button
+                  data-testid="billing-generate-first-batch-btn"
                   type="button"
                   onClick={() => setIsInvoiceModalOpen(true)}
                   className="mt-2 text-blue-600 font-bold hover:underline cursor-pointer"
@@ -702,6 +708,7 @@ export function FinancialAndBillingManagementPage() {
 
           {approvalFeedback && (
             <div
+              data-testid="billing-approval-feedback"
               className={`mx-5 mt-3 px-4 py-2.5 rounded-xl text-xs font-semibold border ${
                 approvalFeedback.ok
                   ? "bg-emerald-50 border-emerald-200 text-emerald-800"
@@ -784,6 +791,7 @@ export function FinancialAndBillingManagementPage() {
                           </div>
                           {sub.screenshot_url && (
                             <button
+                              data-testid={`billing-view-screenshot-${sub.submission_id}`}
                               type="button"
                               onClick={() => setPreviewScreenshotUrl(sub.screenshot_url)}
                               className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline mt-0.5 cursor-pointer"
@@ -935,14 +943,14 @@ export function FinancialAndBillingManagementPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
-                <tr>
+                <tr data-testid="billing-ledger-loading">
                   <td colSpan="8" className="py-12 text-center text-slate-400">
                     <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     Loading flat ledgers...
                   </td>
                 </tr>
               ) : filteredFlats.length === 0 ? (
-                <tr>
+                <tr data-testid="billing-ledger-empty">
                   <td colSpan="8" className="py-12 text-center text-slate-400">
                     No flat accounts match the current filter.
                   </td>
@@ -957,6 +965,7 @@ export function FinancialAndBillingManagementPage() {
                   return (
                     <tr
                       key={flat.flat_id}
+                      data-testid={`billing-ledger-row-${flat.flat_id}`}
                       className="hover:bg-blue-50/30 transition-colors"
                     >
                       <td className="py-3.5 px-4 font-bold text-slate-900">
@@ -987,6 +996,7 @@ export function FinancialAndBillingManagementPage() {
                             {isTenant ? "Tenant" : "Owner/Builder"}
                           </span>
                           <button
+                            data-testid={`billing-edit-flat-${flat.flat_id}`}
                             onClick={() => setFlatToEdit(flat)}
                             className="p-1 text-slate-400 hover:text-blue-600 rounded transition cursor-pointer"
                             title="Edit Category or Occupancy"
@@ -1039,6 +1049,7 @@ export function FinancialAndBillingManagementPage() {
                         <div className="inline-flex items-center gap-1.5">
                           {/* Statement button */}
                           <button
+                            data-testid={`billing-view-statement-${flat.flat_id}`}
                             onClick={() => handleOpenFlatStatement(flat)}
                             className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
                             title="View Statement & History"
@@ -1048,6 +1059,7 @@ export function FinancialAndBillingManagementPage() {
 
                           {/* Quick payment record */}
                           <button
+                            data-testid={`billing-record-pay-${flat.flat_id}`}
                             onClick={() => {
                               setSelectedFlatForPayment(flat.flat_id);
                               setIsPaymentDrawerOpen(true);
@@ -1073,10 +1085,12 @@ export function FinancialAndBillingManagementPage() {
          ========================================================================= */}
       {activeFlatStatement && (
         <div
+          data-testid="billing-statement-modal-backdrop"
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={() => setActiveFlatStatement(null)}
         >
           <div
+            data-testid="billing-statement-modal"
             className="backdrop-blur-2xl bg-white/95 border border-slate-200/90 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
@@ -1090,6 +1104,7 @@ export function FinancialAndBillingManagementPage() {
                 </p>
               </div>
               <button
+                data-testid="billing-statement-close-btn"
                 onClick={() => setActiveFlatStatement(null)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
               >
@@ -1127,6 +1142,7 @@ export function FinancialAndBillingManagementPage() {
                             ₹{parseFloat(inv.outstanding_balance_inr).toLocaleString("en-IN")}
                           </span>
                           <button
+                            data-testid={`billing-statement-qr-${inv.invoice_id}`}
                             onClick={() => {
                               setSelectedInvoiceForQr(inv.invoice_id);
                             }}
@@ -1255,16 +1271,19 @@ export function FinancialAndBillingManagementPage() {
       {/* 7. Payment Screenshot Preview Modal */}
       {previewScreenshotUrl && (
         <div
+          data-testid="billing-screenshot-modal-backdrop"
           className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setPreviewScreenshotUrl(null)}
         >
           <div
+            data-testid="billing-screenshot-modal"
             className="bg-white rounded-2xl max-w-lg w-full p-4 shadow-modal space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-bold text-[#0F172A]">Payment Proof Screenshot</h4>
               <button
+                data-testid="billing-screenshot-close-btn"
                 type="button"
                 onClick={() => setPreviewScreenshotUrl(null)}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
@@ -1283,8 +1302,8 @@ export function FinancialAndBillingManagementPage() {
 
       {/* 8. Reject Payment Proof Modal */}
       {submissionToReject && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-modal space-y-4">
+        <div data-testid="billing-reject-modal-backdrop" className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div data-testid="billing-reject-modal" className="bg-white rounded-2xl max-w-md w-full p-5 shadow-modal space-y-4">
             <h4 className="text-sm font-bold text-[#0F172A]">
               Reject Payment Proof ({submissionToReject.wing_name}-{submissionToReject.flat_number})
             </h4>

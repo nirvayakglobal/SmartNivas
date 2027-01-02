@@ -77,6 +77,7 @@ export function ChartOfAccountsAndTaxSetup({
       {/* Tab Switcher */}
       <div className="flex border-b border-slate-200">
         <button
+          data-testid="setup-tab-expense-heads"
           onClick={() => setActiveTab("EXPENSE_HEADS")}
           className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition ${
             activeTab === "EXPENSE_HEADS"
@@ -92,6 +93,7 @@ export function ChartOfAccountsAndTaxSetup({
         </button>
 
         <button
+          data-testid="setup-tab-tds-rates"
           onClick={() => setActiveTab("TDS_RATES")}
           className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition ${
             activeTab === "TDS_RATES"
@@ -118,6 +120,7 @@ export function ChartOfAccountsAndTaxSetup({
               </p>
             </div>
             <button
+              data-testid="setup-add-head-btn"
               onClick={() => {
                 setEditingHead(null);
                 setHeadFormData({
@@ -137,7 +140,7 @@ export function ChartOfAccountsAndTaxSetup({
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <table className="w-full text-left text-sm">
+            <table data-testid="setup-heads-table" className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase font-semibold">
                 <tr>
                   <th className="px-5 py-3.5">Category Group</th>
@@ -172,6 +175,7 @@ export function ChartOfAccountsAndTaxSetup({
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <button
+                        data-testid={`setup-edit-head-btn-${headItem.expense_head_id}`}
                         onClick={() => {
                           setEditingHead(headItem);
                           setHeadFormData({
@@ -209,6 +213,7 @@ export function ChartOfAccountsAndTaxSetup({
               </p>
             </div>
             <button
+              data-testid="setup-add-tds-btn"
               onClick={() => {
                 setEditingTds(null);
                 setTdsFormData({
@@ -229,7 +234,7 @@ export function ChartOfAccountsAndTaxSetup({
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <table className="w-full text-left text-sm">
+            <table data-testid="setup-tds-table" className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase font-semibold">
                 <tr>
                   <th className="px-5 py-3.5">IT Section Code</th>
@@ -270,6 +275,7 @@ export function ChartOfAccountsAndTaxSetup({
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <button
+                        data-testid={`setup-edit-tds-btn-${tdsRuleItem.tds_config_id}`}
                         onClick={() => {
                           setEditingTds(tdsRuleItem);
                           setTdsFormData({
@@ -297,13 +303,14 @@ export function ChartOfAccountsAndTaxSetup({
 
       {/* Head Modal */}
       {isHeadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div data-testid="setup-head-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="font-bold text-base">
                 {editingHead ? "Edit Expense Head" : "Add Expense Head"}
               </h3>
               <button
+                data-testid="setup-head-modal-close"
                 onClick={() => setIsHeadModalOpen(false)}
                 className="text-slate-400 hover:text-white"
               >
@@ -312,7 +319,7 @@ export function ChartOfAccountsAndTaxSetup({
             </div>
             <form onSubmit={handleHeadSubmit} className="p-6 space-y-4">
               {errorMessage && (
-                <div className="p-2.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-medium">
+                <div data-testid="setup-head-form-error" className="p-2.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-medium">
                   {errorMessage}
                 </div>
               )}
@@ -321,6 +328,7 @@ export function ChartOfAccountsAndTaxSetup({
                   Category Group
                 </label>
                 <select
+                  data-testid="setup-head-category-select"
                   value={headFormData.category_code}
                   onChange={(event) =>
                     setHeadFormData({ ...headFormData, category_code: event.target.value })
@@ -341,6 +349,7 @@ export function ChartOfAccountsAndTaxSetup({
                   Expense Head Name *
                 </label>
                 <input
+                  data-testid="setup-head-name-input"
                   type="text"
                   required
                   placeholder="e.g. Diesel for Generator"
@@ -357,6 +366,7 @@ export function ChartOfAccountsAndTaxSetup({
                   Description / Purpose
                 </label>
                 <textarea
+                  data-testid="setup-head-desc-textarea"
                   rows="2"
                   placeholder="e.g. Fuel purchases for power backup during outages"
                   value={headFormData.description}
@@ -369,6 +379,7 @@ export function ChartOfAccountsAndTaxSetup({
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t">
                 <button
+                  data-testid="setup-head-cancel-btn"
                   type="button"
                   onClick={() => setIsHeadModalOpen(false)}
                   className="px-4 py-2 border rounded-xl text-xs font-medium text-slate-700"
@@ -376,6 +387,7 @@ export function ChartOfAccountsAndTaxSetup({
                   Cancel
                 </button>
                 <button
+                  data-testid="setup-head-submit-btn"
                   type="submit"
                   className="px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold"
                 >
@@ -389,13 +401,14 @@ export function ChartOfAccountsAndTaxSetup({
 
       {/* TDS Modal */}
       {isTdsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div data-testid="setup-tds-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="font-bold text-base">
                 {editingTds ? "Edit TDS Configuration" : "Add TDS Tax Rule"}
               </h3>
               <button
+                data-testid="setup-tds-modal-close"
                 onClick={() => setIsTdsModalOpen(false)}
                 className="text-slate-400 hover:text-white"
               >
@@ -404,7 +417,7 @@ export function ChartOfAccountsAndTaxSetup({
             </div>
             <form onSubmit={handleTdsSubmit} className="p-6 space-y-4">
               {errorMessage && (
-                <div className="p-2.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-medium">
+                <div data-testid="setup-tds-form-error" className="p-2.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-medium">
                   {errorMessage}
                 </div>
               )}
@@ -413,6 +426,7 @@ export function ChartOfAccountsAndTaxSetup({
                   Section Code *
                 </label>
                 <input
+                  data-testid="setup-tds-section-input"
                   type="text"
                   required
                   placeholder="e.g. 194C_COMPANY"
@@ -429,6 +443,7 @@ export function ChartOfAccountsAndTaxSetup({
                   Vendor Type Classification *
                 </label>
                 <input
+                  data-testid="setup-tds-vendor-type-input"
                   type="text"
                   required
                   placeholder="e.g. Contractor - Company / Firm"
@@ -446,6 +461,7 @@ export function ChartOfAccountsAndTaxSetup({
                     TDS Rate (%) *
                   </label>
                   <input
+                    data-testid="setup-tds-percentage-input"
                     type="number"
                     step="0.01"
                     min="0"
@@ -464,6 +480,7 @@ export function ChartOfAccountsAndTaxSetup({
                     Threshold (₹)
                   </label>
                   <input
+                    data-testid="setup-tds-threshold-input"
                     type="number"
                     step="1"
                     value={tdsFormData.threshold_limit_inr}
@@ -477,6 +494,7 @@ export function ChartOfAccountsAndTaxSetup({
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t">
                 <button
+                  data-testid="setup-tds-cancel-btn"
                   type="button"
                   onClick={() => setIsTdsModalOpen(false)}
                   className="px-4 py-2 border rounded-xl text-xs font-medium text-slate-700"
@@ -484,6 +502,7 @@ export function ChartOfAccountsAndTaxSetup({
                   Cancel
                 </button>
                 <button
+                  data-testid="setup-tds-submit-btn"
                   type="submit"
                   className="px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold"
                 >

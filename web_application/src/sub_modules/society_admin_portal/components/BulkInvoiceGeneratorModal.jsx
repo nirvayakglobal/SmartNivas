@@ -166,10 +166,12 @@ export function BulkInvoiceGeneratorModal({
 
   return (
     <div
+      data-testid="bulk-invoice-modal-backdrop"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div
+        data-testid="bulk-invoice-modal"
         className="backdrop-blur-2xl bg-white/95 border border-slate-200/90 rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -185,6 +187,7 @@ export function BulkInvoiceGeneratorModal({
             </p>
           </div>
           <button
+            data-testid="bulk-invoice-close-btn"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
           >
@@ -223,13 +226,13 @@ export function BulkInvoiceGeneratorModal({
 
         {/* Alerts */}
         {errorMessage && (
-          <div className="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2">
+          <div data-testid="bulk-invoice-error-alert" className="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
         {successMessage && (
-          <div className="mx-6 mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs font-semibold flex items-center gap-2">
+          <div data-testid="bulk-invoice-success-alert" className="mx-6 mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMessage}</span>
           </div>
@@ -246,6 +249,7 @@ export function BulkInvoiceGeneratorModal({
                 </label>
                 <div className="grid grid-cols-3 gap-3">
                   <button
+                    data-testid="bulk-invoice-cycle-quarterly"
                     type="button"
                     onClick={() => {
                       setCycleType("QUARTERLY");
@@ -265,6 +269,7 @@ export function BulkInvoiceGeneratorModal({
                   </button>
 
                   <button
+                    data-testid="bulk-invoice-cycle-monthly"
                     type="button"
                     onClick={() => {
                       setCycleType("MONTHLY");
@@ -284,6 +289,7 @@ export function BulkInvoiceGeneratorModal({
                   </button>
 
                   <button
+                    data-testid="bulk-invoice-cycle-yearly"
                     type="button"
                     onClick={() => {
                       setCycleType("YEARLY");
@@ -311,6 +317,7 @@ export function BulkInvoiceGeneratorModal({
                     Period Key
                   </label>
                   <input
+                    data-testid="bulk-invoice-period-key-input"
                     type="text"
                     value={billingPeriodMonth}
                     onChange={(e) => setBillingPeriodMonth(e.target.value)}
@@ -323,6 +330,7 @@ export function BulkInvoiceGeneratorModal({
                     Notice Display Label
                   </label>
                   <input
+                    data-testid="bulk-invoice-period-label-input"
                     type="text"
                     value={billingPeriodLabel}
                     onChange={(e) => setBillingPeriodLabel(e.target.value)}
@@ -335,6 +343,7 @@ export function BulkInvoiceGeneratorModal({
                     Payment Due Date
                   </label>
                   <input
+                    data-testid="bulk-invoice-due-date-input"
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
@@ -376,6 +385,7 @@ export function BulkInvoiceGeneratorModal({
                     >
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
+                          data-testid={`bulk-invoice-head-checkbox-${head.head_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                           type="checkbox"
                           checked={head.enabled}
                           onChange={() => toggleHead(head.head_name)}
@@ -388,6 +398,7 @@ export function BulkInvoiceGeneratorModal({
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs font-semibold text-slate-400">₹</span>
                         <input
+                          data-testid={`bulk-invoice-head-amount-${head.head_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                           type="number"
                           value={head.amount_inr}
                           disabled={!head.enabled}
@@ -427,7 +438,7 @@ export function BulkInvoiceGeneratorModal({
               </div>
 
               {previewData.already_generated_count > 0 && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
+                <div data-testid="bulk-invoice-duplicate-warning" className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>
                     Warning: Invoices for this period key already exist ({previewData.already_generated_count}). Posting again will be blocked to avoid duplicate billing.
@@ -491,6 +502,7 @@ export function BulkInvoiceGeneratorModal({
           {step === 1 ? (
             <>
               <button
+                data-testid="bulk-invoice-cancel-btn"
                 type="button"
                 onClick={onClose}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 transition cursor-pointer"
@@ -498,6 +510,7 @@ export function BulkInvoiceGeneratorModal({
                 Cancel
               </button>
               <button
+                data-testid="bulk-invoice-preview-btn"
                 type="button"
                 onClick={handleFetchPreview}
                 disabled={isLoadingPreview}
@@ -510,6 +523,7 @@ export function BulkInvoiceGeneratorModal({
           ) : (
             <>
               <button
+                data-testid="bulk-invoice-back-btn"
                 type="button"
                 onClick={() => setStep(1)}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 transition cursor-pointer"
@@ -517,6 +531,7 @@ export function BulkInvoiceGeneratorModal({
                 Back to Edit
               </button>
               <button
+                data-testid="bulk-invoice-submit-btn"
                 type="button"
                 onClick={handleExecuteBulkGeneration}
                 disabled={isGenerating || previewData?.already_generated_count > 0}

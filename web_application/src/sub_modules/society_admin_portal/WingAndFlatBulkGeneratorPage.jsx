@@ -133,13 +133,13 @@ export function WingAndFlatBulkGeneratorPage() {
     <div className="space-y-6">
       {/* Topology Stats Banner */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
+        <div data-testid="bulk-gen-stat-total-wings" className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
             <Building className="w-6 h-6" />
           </div>
           <div>
             <div className="text-xs font-bold uppercase text-[#64748B]">Total Wings</div>
-            <div className="text-2xl font-black text-[#0F172A] font-heading">
+            <div data-testid="bulk-gen-stat-total-wings-value" className="text-2xl font-black text-[#0F172A] font-heading">
               {totalWingsCount}
             </div>
             <div className="text-xs text-[#64748B] truncate font-mono">
@@ -148,13 +148,13 @@ export function WingAndFlatBulkGeneratorPage() {
           </div>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
+        <div data-testid="bulk-gen-stat-total-flats" className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0">
             <Layers className="w-6 h-6" />
           </div>
           <div>
             <div className="text-xs font-bold uppercase text-[#64748B]">Total Apartments</div>
-            <div className="text-2xl font-black text-[#0F172A] font-heading">
+            <div data-testid="bulk-gen-stat-total-flats-value" className="text-2xl font-black text-[#0F172A] font-heading">
               {totalFlatsCount}
               {(societyTopologyData.pricing_model === "PER_FLAT" ||
                 Number(societyTopologyData.billable_flats_count) > 0) && (
@@ -171,13 +171,13 @@ export function WingAndFlatBulkGeneratorPage() {
           </div>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
+        <div data-testid="bulk-gen-stat-occupied-flats" className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div>
             <div className="text-xs font-bold uppercase text-[#64748B]">Occupied Units</div>
-            <div className="text-2xl font-black text-emerald-700 font-heading">
+            <div data-testid="bulk-gen-stat-occupied-flats-value" className="text-2xl font-black text-emerald-700 font-heading">
               {occupiedFlatsCount}
             </div>
             <div className="text-xs text-emerald-600 font-medium">
@@ -186,13 +186,13 @@ export function WingAndFlatBulkGeneratorPage() {
           </div>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
+        <div data-testid="bulk-gen-stat-vacant-flats" className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
             <Info className="w-6 h-6" />
           </div>
           <div>
             <div className="text-xs font-bold uppercase text-[#64748B]">Vacant Units</div>
-            <div className="text-2xl font-black text-amber-700 font-heading">
+            <div data-testid="bulk-gen-stat-vacant-flats-value" className="text-2xl font-black text-amber-700 font-heading">
               {vacantFlatsCount}
             </div>
             <div className="text-xs text-[#64748B]">
@@ -209,6 +209,7 @@ export function WingAndFlatBulkGeneratorPage() {
             <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-2.5" />
             <input
               type="text"
+              data-testid="bulk-gen-search-input"
               placeholder="Search apartment number..."
               value={searchFilterKeyword}
               onChange={(event) => setSearchFilterKeyword(event.target.value)}
@@ -220,6 +221,7 @@ export function WingAndFlatBulkGeneratorPage() {
           <div className="flex items-center space-x-1 overflow-x-auto">
             <button
               type="button"
+              data-testid="bulk-gen-filter-wing-all"
               onClick={() => setSelectedWingFilter("ALL")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 selectedWingFilter === "ALL"
@@ -237,6 +239,7 @@ export function WingAndFlatBulkGeneratorPage() {
                 <button
                   key={wingItem.wing_id}
                   type="button"
+                  data-testid={`bulk-gen-filter-wing-${wingItem.wing_name}`}
                   onClick={() => setSelectedWingFilter(wingItem.wing_name)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     selectedWingFilter === wingItem.wing_name
@@ -252,11 +255,12 @@ export function WingAndFlatBulkGeneratorPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="text-xs text-[#64748B] font-semibold hidden md:block">
+          <div data-testid="bulk-gen-showing-count" className="text-xs text-[#64748B] font-semibold hidden md:block">
             Showing {filteredFlatsList.length} of {totalFlatsCount} flats
           </div>
           <button
             type="button"
+            data-testid="bulk-gen-refresh-btn"
             onClick={fetchSocietyTopology}
             title="Refresh directory"
             className="flex items-center space-x-1.5 px-2.5 py-1.5 bg-white hover:bg-slate-50 text-[#334155] border border-[#CBD5E1] rounded-lg text-xs font-bold transition-all shadow-sm"
@@ -268,6 +272,7 @@ export function WingAndFlatBulkGeneratorPage() {
           </button>
           <Link
             to="/Society/Admin/residents"
+            data-testid="bulk-gen-resident-directory-link"
             className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs shadow-sm transition-all shrink-0"
           >
             <Users className="w-3.5 h-3.5" />
@@ -278,16 +283,16 @@ export function WingAndFlatBulkGeneratorPage() {
 
       {/* Read-Only Architectural Floor Matrix */}
       {isLoadingTopology ? (
-        <div className="bg-white border border-[#CBD5E1] rounded-xl p-16 text-center text-[#94A3B8] text-sm">
+        <div data-testid="bulk-gen-loading-state" className="bg-white border border-[#CBD5E1] rounded-xl p-16 text-center text-[#94A3B8] text-sm">
           Loading society apartment directory...
         </div>
       ) : groupedWingsMatrix.length === 0 ? (
-        <div className="bg-white border border-[#CBD5E1] rounded-xl p-16 text-center text-[#94A3B8] italic text-sm space-y-2">
+        <div data-testid="bulk-gen-empty-state" className="bg-white border border-[#CBD5E1] rounded-xl p-16 text-center text-[#94A3B8] italic text-sm space-y-2">
           <Layers className="w-10 h-10 text-slate-300 mx-auto" />
           <p>No apartments found matching your search filter.</p>
         </div>
       ) : (
-        <div className="space-y-5">
+        <div data-testid="bulk-gen-matrix-container" className="space-y-5">
           {groupedWingsMatrix.map((wingGroupItem) => {
             const wingTotalFlats = wingGroupItem.floors.reduce(
               (totalFlatSum, currentFloor) =>
@@ -298,6 +303,7 @@ export function WingAndFlatBulkGeneratorPage() {
             return (
               <div
                 key={wingGroupItem.wingName}
+                data-testid={`bulk-gen-wing-card-${wingGroupItem.wingName}`}
                 className="border border-[#CBD5E1] rounded-xl overflow-hidden bg-white shadow-sm"
               >
                 {/* Wing Header Bar */}
@@ -321,6 +327,7 @@ export function WingAndFlatBulkGeneratorPage() {
                   {wingGroupItem.floors.map((floorGroupItem) => (
                     <div
                       key={floorGroupItem.floorNumber}
+                      data-testid={`bulk-gen-wing-${wingGroupItem.wingName}-floor-${floorGroupItem.floorNumber}`}
                       className="py-2.5 px-3 flex flex-col md:flex-row md:items-center gap-3 hover:bg-[#F8FAFC] transition-colors rounded-lg"
                     >
                       {/* Floor Number Badge */}
@@ -349,6 +356,7 @@ export function WingAndFlatBulkGeneratorPage() {
                             <button
                               key={flatItem.flat_id}
                               type="button"
+                              data-testid={`bulk-gen-flat-btn-${flatItem.flat_id}`}
                               onClick={() => setSelectedFlatForDetails(flatItem)}
                               className="px-3.5 py-1.5 rounded-lg bg-white border border-[#CBD5E1] hover:border-blue-500 hover:ring-2 hover:ring-blue-100 hover:shadow-sm transition-all flex items-center gap-2.5 shadow-sm text-left group cursor-pointer"
                               title={`Click to view member details for ${flatItem.wing_name}-${flatItem.flat_number}`}
@@ -402,10 +410,12 @@ export function WingAndFlatBulkGeneratorPage() {
       {/* Flat Member Details Slide-Out Drawer */}
       {selectedFlatForDetails && (
         <div
+          data-testid="bulk-gen-flat-drawer-backdrop"
           className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex justify-end transition-opacity duration-200"
           onClick={() => setSelectedFlatForDetails(null)}
         >
           <div
+            data-testid="bulk-gen-flat-drawer"
             className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col border-l border-slate-200 animate-in slide-in-from-right duration-200"
             onClick={(e) => e.stopPropagation()}
           >
@@ -417,10 +427,11 @@ export function WingAndFlatBulkGeneratorPage() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-slate-900 font-heading">
+                    <h3 data-testid="bulk-gen-flat-drawer-title" className="text-base font-bold text-slate-900 font-heading">
                       Wing {selectedFlatForDetails.wing_name} - Flat {selectedFlatForDetails.flat_number}
                     </h3>
                     <span
+                      data-testid="bulk-gen-flat-drawer-occupancy"
                       className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
                         selectedFlatForDetails.occupancy_status === "OWNER_OCCUPIED"
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
@@ -443,6 +454,7 @@ export function WingAndFlatBulkGeneratorPage() {
               </div>
               <button
                 type="button"
+                data-testid="bulk-gen-flat-drawer-close-x-btn"
                 onClick={() => setSelectedFlatForDetails(null)}
                 className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
                 title="Close drawer"
@@ -454,7 +466,7 @@ export function WingAndFlatBulkGeneratorPage() {
             {/* Drawer Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {(!selectedFlatForDetails.members || selectedFlatForDetails.members.length === 0) ? (
-                <div className="text-center py-16 px-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-2xl space-y-3">
+                <div data-testid="bulk-gen-flat-drawer-empty-members" className="text-center py-16 px-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-2xl space-y-3">
                   <div className="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 text-slate-400 flex items-center justify-center mx-auto shadow-inner">
                     <User className="w-6 h-6" />
                   </div>
@@ -467,6 +479,7 @@ export function WingAndFlatBulkGeneratorPage() {
                   <div className="pt-2">
                     <Link
                       to="/Society/Admin/residents"
+                      data-testid="bulk-gen-flat-drawer-onboard-link"
                       className="inline-flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-all"
                     >
                       <Users className="w-3.5 h-3.5" />
@@ -489,6 +502,7 @@ export function WingAndFlatBulkGeneratorPage() {
                       return (
                         <div
                           key={memberItem.user_id}
+                          data-testid={`bulk-gen-member-card-${memberItem.user_id}`}
                           className="p-3.5 bg-slate-50/60 hover:bg-slate-50 border border-slate-200/80 rounded-xl transition-all flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0 space-y-1">
@@ -521,6 +535,7 @@ export function WingAndFlatBulkGeneratorPage() {
                           {memberItem.phone_number && (
                             <button
                               type="button"
+                              data-testid={`bulk-gen-copy-phone-btn-${memberItem.user_id}`}
                               onClick={() => handleCopyPhone(memberItem.phone_number)}
                               title="Copy mobile number"
                               className="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-white border border-transparent hover:border-slate-200 transition-all shrink-0 cursor-pointer"
@@ -540,7 +555,7 @@ export function WingAndFlatBulkGeneratorPage() {
                       <div className="space-y-6">
                         {/* Tenant Section */}
                         {tenantsList.length > 0 && (
-                          <div className="space-y-2.5">
+                          <div data-testid="bulk-gen-flat-drawer-tenants-section" className="space-y-2.5">
                             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
                               <UserCheck className="w-3.5 h-3.5 text-amber-600" />
                               <span>Tenant Details ({tenantsList.length})</span>
@@ -559,7 +574,7 @@ export function WingAndFlatBulkGeneratorPage() {
 
                         {/* Owner Section */}
                         {ownersList.length > 0 && (
-                          <div className="space-y-2.5">
+                          <div data-testid="bulk-gen-flat-drawer-owners-section" className="space-y-2.5">
                             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700">
                               <Home className="w-3.5 h-3.5 text-blue-600" />
                               <span>Owner Details ({ownersList.length})</span>
@@ -578,7 +593,7 @@ export function WingAndFlatBulkGeneratorPage() {
 
                         {/* Family Members Section */}
                         {familyList.length > 0 && (
-                          <div className="space-y-2.5">
+                          <div data-testid="bulk-gen-flat-drawer-family-section" className="space-y-2.5">
                             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-purple-700">
                               <Users className="w-3.5 h-3.5 text-purple-600" />
                               <span>Family Members ({familyList.length})</span>
@@ -608,6 +623,7 @@ export function WingAndFlatBulkGeneratorPage() {
               </span>
               <button
                 type="button"
+                data-testid="bulk-gen-flat-drawer-close-btn"
                 onClick={() => setSelectedFlatForDetails(null)}
                 className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-lg text-xs shadow-2xs transition-all cursor-pointer"
               >

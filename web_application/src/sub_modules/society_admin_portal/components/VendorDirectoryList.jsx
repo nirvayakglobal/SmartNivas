@@ -114,6 +114,7 @@ export function VendorDirectoryList({
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
           <input
+            data-testid="vendor-search-input"
             type="text"
             placeholder="Search vendor by name, GSTIN, service..."
             value={searchQuery}
@@ -122,6 +123,7 @@ export function VendorDirectoryList({
           />
         </div>
         <button
+          data-testid="vendor-add-btn"
           onClick={handleOpenAddModal}
           className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition"
         >
@@ -133,7 +135,7 @@ export function VendorDirectoryList({
       {/* Vendor Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table data-testid="vendors-table" className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider font-semibold">
               <tr>
                 <th className="px-5 py-3.5">Vendor Name & Service</th>
@@ -147,7 +149,7 @@ export function VendorDirectoryList({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredVendors.length === 0 ? (
-                <tr>
+                <tr data-testid="vendors-empty">
                   <td colSpan="7" className="px-5 py-10 text-center text-slate-400">
                     No vendors found in directory. Click "Add New Vendor" to register one.
                   </td>
@@ -246,6 +248,7 @@ export function VendorDirectoryList({
                     </td>
                     <td className="px-5 py-4 text-right">
                       <button
+                        data-testid={`vendor-edit-btn-${vendorItem.vendor_id}`}
                         onClick={() => handleOpenEditModal(vendorItem)}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 hover:bg-indigo-50 transition text-xs font-medium"
                       >
@@ -263,13 +266,14 @@ export function VendorDirectoryList({
 
       {/* Add / Edit Vendor Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div data-testid="vendor-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-8">
             <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="font-bold text-lg">
                 {editingVendor ? "Edit Vendor Details" : "Register New Vendor"}
               </h3>
               <button
+                data-testid="vendor-modal-close"
                 onClick={() => setIsModalOpen(false)}
                 className="text-slate-400 hover:text-white text-lg font-bold p-1"
               >
@@ -279,7 +283,7 @@ export function VendorDirectoryList({
 
             <form onSubmit={handleFormSubmit} className="p-6 space-y-4">
               {errorMessage && (
-                <div className="p-3 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-medium">
+                <div data-testid="vendor-form-error" className="p-3 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-medium">
                   {errorMessage}
                 </div>
               )}
@@ -290,6 +294,7 @@ export function VendorDirectoryList({
                     Vendor / Firm Name *
                   </label>
                   <input
+                    data-testid="vendor-name-input"
                     type="text"
                     required
                     placeholder="e.g. Schindler Elevators Pvt Ltd"
@@ -306,6 +311,7 @@ export function VendorDirectoryList({
                     Vendor Type / Category
                   </label>
                   <select
+                    data-testid="vendor-type-select"
                     value={vendorFormData.vendor_type}
                     onChange={(event) =>
                       setVendorFormData({ ...vendorFormData, vendor_type: event.target.value })
@@ -325,6 +331,7 @@ export function VendorDirectoryList({
                     Contact Person Name
                   </label>
                   <input
+                    data-testid="vendor-contact-person-input"
                     type="text"
                     placeholder="e.g. Rajesh Sharma (Area Manager)"
                     value={vendorFormData.contact_person}
@@ -340,6 +347,7 @@ export function VendorDirectoryList({
                     Phone / Mobile Number *
                   </label>
                   <input
+                    data-testid="vendor-phone-input"
                     type="tel"
                     required
                     placeholder="e.g. 9825012345"
@@ -356,6 +364,7 @@ export function VendorDirectoryList({
                     Email Address
                   </label>
                   <input
+                    data-testid="vendor-email-input"
                     type="email"
                     placeholder="e.g. service@schindler.com"
                     value={vendorFormData.contact_email}
@@ -371,6 +380,7 @@ export function VendorDirectoryList({
                     Default TDS Tax Rate (%)
                   </label>
                   <select
+                    data-testid="vendor-tds-select"
                     value={vendorFormData.default_tds_config_id}
                     onChange={(event) =>
                       setVendorFormData({
@@ -394,6 +404,7 @@ export function VendorDirectoryList({
                     GSTIN Number (15 Digits)
                   </label>
                   <input
+                    data-testid="vendor-gstin-input"
                     type="text"
                     maxLength={15}
                     placeholder="e.g. 24AAACS1429B1ZS"
@@ -410,6 +421,7 @@ export function VendorDirectoryList({
                     PAN Card Number (10 Digits)
                   </label>
                   <input
+                    data-testid="vendor-pan-input"
                     type="text"
                     maxLength={10}
                     placeholder="e.g. AAACS1429B"
@@ -433,6 +445,7 @@ export function VendorDirectoryList({
                       Bank Name
                     </label>
                     <input
+                      data-testid="vendor-bank-name-input"
                       type="text"
                       placeholder="e.g. HDFC Bank"
                       value={vendorFormData.bank_name}
@@ -447,6 +460,7 @@ export function VendorDirectoryList({
                       Account Number
                     </label>
                     <input
+                      data-testid="vendor-bank-account-input"
                       type="text"
                       placeholder="e.g. 50200012345678"
                       value={vendorFormData.bank_account_number}
@@ -464,6 +478,7 @@ export function VendorDirectoryList({
                       IFSC Code
                     </label>
                     <input
+                      data-testid="vendor-bank-ifsc-input"
                       type="text"
                       placeholder="e.g. HDFC0000123"
                       value={vendorFormData.bank_ifsc_code}
@@ -485,6 +500,7 @@ export function VendorDirectoryList({
                   Service Rendered / Scope of Work
                 </label>
                 <input
+                  data-testid="vendor-service-desc-input"
                   type="text"
                   placeholder="e.g. Passenger Elevator Bi-monthly Maintenance & 24/7 Breakdown Assistance"
                   value={vendorFormData.service_description}
@@ -498,6 +514,7 @@ export function VendorDirectoryList({
               {/* Active Toggle */}
               <div className="flex items-center gap-3 pt-2">
                 <input
+                  data-testid="vendor-active-checkbox"
                   id="vendor_is_active_toggle"
                   type="checkbox"
                   checked={vendorFormData.is_active}
@@ -517,6 +534,7 @@ export function VendorDirectoryList({
               {/* Form Actions */}
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
                 <button
+                  data-testid="vendor-cancel-btn"
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 border border-slate-300 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
@@ -524,6 +542,7 @@ export function VendorDirectoryList({
                   Cancel
                 </button>
                 <button
+                  data-testid="vendor-submit-btn"
                   type="submit"
                   className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition"
                 >

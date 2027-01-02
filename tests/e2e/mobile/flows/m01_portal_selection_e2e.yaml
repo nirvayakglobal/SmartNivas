@@ -1,0 +1,117 @@
+appId: com.smartnivas.app
+---
+# M-01: Portal Selection Screen (PortalSelectionScreen)
+# Covers:
+# 1. Fresh launch UI inventory (logo, title, subtitle, Guard card, Member card, footer)
+# 2. Hardware back disabled on PortalSelectionScreen
+# 3. Guard portal selection -> GuardSocietyCode navigation
+# 4. Guard portal persistence across app relaunch (clearState: false)
+# 5. Back navigation from GuardSocietyCode -> PortalSelectionScreen
+# 6. Member portal selection -> MobileLogin (Member Portal) navigation
+# 7. Member portal persistence across app relaunch (clearState: false)
+# 8. Switch Portal action from MobileLogin -> PortalSelectionScreen
+# 9. Cleared portal mode persistence after Switch Portal
+
+# 1. Fresh Launch & Exhaustive UI Inventory Verification
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "portal-selection-screen"
+    timeout: 15000
+- assertVisible:
+    id: "portal-selection-logo"
+- assertVisible:
+    id: "portal-selection-title"
+- assertVisible: "Configure Mobile Portal"
+- assertVisible:
+    id: "portal-selection-subtitle"
+- assertVisible: "Select the portal for this device. This setup is saved across sign-outs."
+- assertVisible:
+    id: "portal-select-guard-btn"
+- assertVisible: "Security Guard Portal"
+- assertVisible: ".*Gate checkpoint terminal for visitor check-in.*Requires your Society Code.*"
+- assertVisible:
+    id: "portal-select-member-btn"
+- assertVisible: "Member Portal"
+- assertVisible: ".*For society flat owners and tenants.*create guest passes.*"
+- assertVisible:
+    id: "portal-selection-footer"
+- assertVisible: "Niravayak Global • SmartNivas v1.0"
+
+# 2. Hardware Back Does Not Exit PortalSelectionScreen
+- back
+- assertVisible:
+    id: "portal-selection-screen"
+- assertVisible: "Configure Mobile Portal"
+
+# 3. Select Security Guard Portal -> Navigates to GuardSocietyCode
+- tapOn:
+    id: "portal-select-guard-btn"
+- extendedWaitUntil:
+    visible: "Security Guard Setup"
+    timeout: 10000
+- assertVisible: "Enter the Society Code generated in the Society Admin Portal to link this gate device."
+- assertNotVisible:
+    id: "portal-selection-screen"
+
+# 4. Guard Portal Persistence Across App Relaunch (No clearState)
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Security Guard Setup"
+    timeout: 15000
+- assertNotVisible:
+    id: "portal-selection-screen"
+
+# 5. Navigate Back from GuardSocietyCode to PortalSelectionScreen
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible:
+      id: "portal-selection-screen"
+    timeout: 10000
+- assertVisible: "Configure Mobile Portal"
+
+# 6. Select Member Portal -> Navigates to MobileLogin (Member Mode)
+- tapOn:
+    id: "portal-select-member-btn"
+- extendedWaitUntil:
+    visible: "10-digit mobile number"
+    timeout: 10000
+- assertVisible: "Member Portal"
+- assertVisible:
+    id: "switch-portal-btn"
+- assertNotVisible:
+    id: "portal-selection-screen"
+
+# 7. Member Portal Persistence Across App Relaunch (No clearState)
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "10-digit mobile number"
+    timeout: 15000
+- assertVisible: "Member Portal"
+- assertNotVisible:
+    id: "portal-selection-screen"
+
+# 8. Switch Portal from MobileLogin Returns to PortalSelectionScreen
+- tapOn:
+    id: "switch-portal-btn"
+- extendedWaitUntil:
+    visible:
+      id: "portal-selection-screen"
+    timeout: 10000
+- assertVisible: "Configure Mobile Portal"
+- assertVisible:
+    id: "portal-select-guard-btn"
+- assertVisible:
+    id: "portal-select-member-btn"
+
+# 9. Verify Switch Portal Cleared Persisted Mode Across Relaunch
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "portal-selection-screen"
+    timeout: 15000
+- assertVisible: "Configure Mobile Portal"

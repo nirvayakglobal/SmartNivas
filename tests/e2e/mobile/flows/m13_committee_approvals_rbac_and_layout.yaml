@@ -1,0 +1,77 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_COMMITTEE_PHONE: ${E2E_COMMITTEE_PHONE}
+  E2E_COMMITTEE_PASSWORD: ${E2E_COMMITTEE_PASSWORD}
+---
+# M-13: Committee Maintenance Approvals — RBAC Gating, Layout & Empty/Populated States
+# Covers:
+#   1. Non-committee resident does NOT see Committee tab or Maintenance Approvals section
+#   2. Committee/Admin member sees Committee tab and Maintenance Approvals section
+#   3. Header title, pending count subtitle, and empty vs populated card layout
+
+# 1. Verify non-committee resident cannot access Maintenance Approvals
+- runFlow: ../subflows/login_member.yaml
+- extendedWaitUntil:
+    visible:
+      id: "resident-member-home-screen"
+    timeout: 15000
+- assertNotVisible:
+    id: "member-bottom-nav-committee"
+- assertNotVisible:
+    id: "committee-approvals-section"
+
+# 2. Logout and sign in as Committee/Admin member
+- tapOn:
+    id: "member-logout-btn"
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 10000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "10-digit mobile number"
+- inputText: "${E2E_COMMITTEE_PHONE}"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- inputText: "${E2E_COMMITTEE_PASSWORD}"
+- tapOn: "Sign In"
+
+# 3. Navigate to Committee tab and verify Maintenance Approvals section
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-committee"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-committee"
+- extendedWaitUntil:
+    visible:
+      id: "member-committee-screen"
+    timeout: 15000
+
+- scrollUntilVisible:
+    element:
+      id: "committee-approvals-section"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Maintenance Approvals"
+- assertVisible:
+    id: "committee-approvals-pending-count"
+
+# 4. Verify either populated pending submission cards or empty-state message
+- assertVisible:
+    text: ".*pending resident payment proof.*"
+- assertVisible:
+    id: "committee-approvals-empty-text"
+    optional: true
+- assertVisible:
+    id: "committee-approval-card-.*"
+    optional: true
+- assertVisible:
+    id: "committee-approvals-select-all-btn"
+    optional: true
+- assertVisible:
+    id: "committee-approvals-approve-all-btn"
+    optional: true

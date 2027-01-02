@@ -1,0 +1,85 @@
+appId: com.smartnivas.app
+env:
+  E2E_PENDING_MEMBER_PHONE: ${E2E_PENDING_MEMBER_PHONE}
+  E2E_PENDING_MEMBER_EMAIL: ${E2E_PENDING_MEMBER_EMAIL}
+  E2E_PENDING_MEMBER_OTP: ${E2E_PENDING_MEMBER_OTP}
+  E2E_PENDING_SOCIETY_ID: ${E2E_PENDING_SOCIETY_ID}
+---
+# M-05: Member Existing Account Login — Pending Approval State & Gate
+# Covers:
+#   1. Pending membership card renders Pending Approval badge
+#   2. Pending info box renders awaiting Society Admin approval message
+#   3. Proceed to Sign In button is hidden (approval gate enforced)
+#   4. Register with Another Society remains accessible from pending state
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- extendedWaitUntil:
+    visible: "New Member? Register & Verify Email"
+    timeout: 10000
+- tapOn: "New Member? Register & Verify Email"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_PENDING_MEMBER_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_PENDING_MEMBER_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${E2E_PENDING_MEMBER_OTP}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-existing-account-screen"
+    timeout: 15000
+- assertVisible:
+    id: "existing-account-card-${E2E_PENDING_SOCIETY_ID}"
+- assertVisible:
+    id: "existing-account-status-badge-${E2E_PENDING_SOCIETY_ID}"
+- assertVisible:
+    id: "existing-account-status-text-${E2E_PENDING_SOCIETY_ID}"
+    text: "Pending Approval"
+- assertVisible:
+    id: "existing-account-pending-info-${E2E_PENDING_SOCIETY_ID}"
+- assertVisible: "Your registration is awaiting Society Admin approval. Sign-in will be enabled once approved."
+- assertNotVisible:
+    id: "existing-account-proceed-btn-${E2E_PENDING_SOCIETY_ID}"
+
+# Register with Another Society remains available
+- assertVisible:
+    id: "existing-account-another-society-btn"
+- tapOn:
+    id: "existing-account-another-society-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 10000
+- tapOn:
+    id: "society-selection-back-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-existing-account-screen"
+    timeout: 10000

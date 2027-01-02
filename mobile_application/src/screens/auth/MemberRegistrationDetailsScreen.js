@@ -256,13 +256,14 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView testID="reg-details-screen" style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.container}
       >
         <View style={styles.topHeader}>
           <TouchableOpacity
+            testID="reg-details-back-btn"
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
@@ -271,21 +272,21 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
             <Ionicons name="arrow-back" size={22} color={COLORS.inkPrimary} />
           </TouchableOpacity>
           <View style={styles.stepPill}>
-            <Text style={styles.stepPillText}>Step 3 of 3 • Member Details &amp; KYC</Text>
+            <Text testID="reg-details-step-pill" style={styles.stepPillText}>Step 3 of 3 • Member Details &amp; KYC</Text>
           </View>
-          <Text style={styles.societyHeaderTitle}>
+          <Text testID="reg-details-society-title" style={styles.societyHeaderTitle}>
             {selectedSociety?.society_legal_name}
           </Text>
-          <Text style={styles.verifiedPhoneSubtext}>
+          <Text testID="reg-details-verified-phone" style={styles.verifiedPhoneSubtext}>
             Verified Mobile: {verifiedPhoneNumber}
           </Text>
         </View>
 
         <ScrollView contentContainerStyle={styles.scrollContent}>
           {errorMessage ? (
-            <View style={styles.errorBanner}>
+            <View testID="reg-details-error-banner" style={styles.errorBanner}>
               <Ionicons name="alert-circle" size={18} color="#b91c1c" />
-              <Text style={styles.errorText}>{errorMessage}</Text>
+              <Text testID="reg-details-error-text" style={styles.errorText}>{errorMessage}</Text>
             </View>
           ) : null}
 
@@ -346,6 +347,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
 
             {isLoadingTopology ? (
               <ActivityIndicator
+                testID="reg-details-topology-loading"
                 color={COLORS.primary}
                 style={{ marginVertical: 16 }}
               />
@@ -442,7 +444,7 @@ export default function MemberRegistrationDetailsScreen({ navigation, route }) {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>
+            <Text testID="reg-details-kyc-section-title" style={styles.sectionTitle}>
               Required KYC Documents ({residentType === "OWNER" ? "Owner" : "Tenant"})
             </Text>
             <Text style={styles.sectionSubtitle}>

@@ -31,24 +31,26 @@ export default function MemberApprovalPendingScreen({ navigation, route }) {
     return () => backSubscription.remove();
   }, []);
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView testID="member-approval-pending-screen" style={styles.safeArea}>
       <View style={styles.container}>
-        <View style={styles.card}>
-          <View style={styles.iconCircle}>
+        <View testID="approval-pending-card" style={styles.card}>
+          <View testID="approval-pending-icon" style={styles.iconCircle}>
             <Ionicons name="time-outline" size={34} color={COLORS.warning} />
           </View>
-          <Text style={styles.titleText}>Approval Request Submitted</Text>
-          <Text style={styles.subtitleText}>
+          <Text testID="approval-pending-title" style={styles.titleText}>
+            Approval Request Submitted
+          </Text>
+          <Text testID="approval-pending-subtitle" style={styles.subtitleText}>
             Your profile and KYC documents have been sent to{" "}
-            <Text style={styles.boldText}>
+            <Text testID="approval-pending-society-name" style={styles.boldText}>
               {registrationSummary?.society_legal_name || "your Society"}
             </Text>{" "}
             for verification.
           </Text>
 
           {registrationSummary?.wing_name || registrationSummary?.flat_number ? (
-            <View style={styles.unitBadge}>
-              <Text style={styles.unitBadgeText}>
+            <View testID="approval-pending-unit-badge" style={styles.unitBadge}>
+              <Text testID="approval-pending-unit-text" style={styles.unitBadgeText}>
                 Unit: {registrationSummary.wing_name} -{" "}
                 {registrationSummary.flat_number}
               </Text>
@@ -56,17 +58,17 @@ export default function MemberApprovalPendingScreen({ navigation, route }) {
           ) : null}
 
           {registrationSummary?.username ? (
-            <View style={styles.unitBadge}>
-              <Text style={styles.unitBadgeText}>
+            <View testID="approval-pending-username-badge" style={styles.unitBadge}>
+              <Text testID="approval-pending-username-text" style={styles.unitBadgeText}>
                 Username: {registrationSummary.username}
                 {registrationSummary?.email ? ` • ${registrationSummary.email}` : ""}
               </Text>
             </View>
           ) : null}
 
-          <View style={styles.infoBox}>
+          <View testID="approval-pending-info-box" style={styles.infoBox}>
             <Ionicons name="information-circle-outline" size={18} color={COLORS.primary} />
-            <Text style={styles.infoText}>
+            <Text testID="approval-pending-info-text" style={styles.infoText}>
               You will be able to sign in to the Member Portal once the Society Admin or Committee approves your request.
             </Text>
           </View>
@@ -77,7 +79,9 @@ export default function MemberApprovalPendingScreen({ navigation, route }) {
             onPress={handleGoToLogin}
             activeOpacity={0.85}
           >
-            <Text style={styles.loginButtonText}>Go to Member Sign In</Text>
+            <Text testID="approval-pending-go-to-login-text" style={styles.loginButtonText}>
+              Go to Member Sign In
+            </Text>
             <Ionicons name="arrow-forward" size={18} color="#ffffff" />
           </TouchableOpacity>
         </View>

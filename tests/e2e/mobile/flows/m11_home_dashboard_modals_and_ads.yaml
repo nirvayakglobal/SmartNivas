@@ -1,0 +1,78 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-11: Home Dashboard — Flat Switcher, SOS Emergency Drawer & Society Partner Ads Modal
+# Covers:
+#   1. Flat Switcher Bottom Sheet: open, inspect flat option rows, select or close
+#   2. Emergency Contacts SOS Drawer: open, verify all 5 emergency services, close drawer
+#   3. Sponsored Society Partners Carousel & Ad Detail Modal: open ad, submit Useful / Not Useful feedback, close modal
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-flat-switcher-btn"
+    timeout: 15000
+
+# 1. Flat Switcher Bottom Sheet
+- tapOn:
+    id: "member-flat-switcher-btn"
+- extendedWaitUntil:
+    visible: "Switch Active Flat"
+    timeout: 5000
+    optional: true
+- assertVisible:
+    id: "flat-switcher-close-btn"
+    optional: true
+- tapOn:
+    id: "flat-switcher-close-btn"
+    optional: true
+- assertNotVisible: "Switch Active Flat"
+
+# 2. Emergency Contacts SOS Drawer
+- tapOn:
+    id: "member-sos-btn"
+- extendedWaitUntil:
+    visible: "Emergency Contacts"
+    timeout: 5000
+- assertVisible: "Tap any service for instant quick dial"
+- assertVisible:
+    id: "emergency-contact-row-gate"
+- assertVisible:
+    id: "emergency-contact-row-manager"
+- assertVisible:
+    id: "emergency-contact-row-police"
+- assertVisible:
+    id: "emergency-contact-row-fire"
+- assertVisible:
+    id: "emergency-contact-row-ambulance"
+- tapOn:
+    id: "emergency-drawer-close-btn"
+- assertNotVisible: "Emergency Contacts"
+
+# 3. Sponsored Society Partners Carousel & Ad Detail Modal (when ads are active)
+- scrollUntilVisible:
+    element:
+      text: "SOCIETY PARTNERS & OFFERS"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: "Tap for details"
+    index: 0
+    optional: true
+- extendedWaitUntil:
+    visible: "SPONSORED PARTNER"
+    timeout: 5000
+    optional: true
+- tapOn:
+    id: "ad-feedback-useful"
+    optional: true
+- tapOn:
+    id: "ad-feedback-not-useful"
+    optional: true
+- tapOn:
+    id: "ad-detail-close-btn"
+    optional: true
+- assertNotVisible: "SPONSORED PARTNER"

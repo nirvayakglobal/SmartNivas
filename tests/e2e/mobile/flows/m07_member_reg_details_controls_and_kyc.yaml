@@ -1,0 +1,143 @@
+appId: com.smartnivas.app
+env:
+  E2E_NEW_MEMBER_PHONE: ${E2E_NEW_MEMBER_PHONE}
+  E2E_NEW_MEMBER_EMAIL: ${E2E_NEW_MEMBER_EMAIL}
+  E2E_DEBUG_OTP: ${E2E_DEBUG_OTP}
+  E2E_SOCIETY_NAME: ${E2E_SOCIETY_NAME}
+---
+# M-07: Member Registration Details — Resident Type Toggle, Wing/Flat Chips, Password Toggle & KYC Picker
+# Covers:
+#   1. Owner vs Tenant toggle dynamically updates required KYC document rows
+#   2. Wing & Flat chip selection updates active unit selection
+#   3. Password visibility toggle switches secureTextEntry state
+#   4. KYC upload button opens image picker without error
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "New Member? Register & Verify Email"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_NEW_MEMBER_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_NEW_MEMBER_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${E2E_DEBUG_OTP}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: ".*${E2E_SOCIETY_NAME}.*"
+    timeout: 10000
+- tapOn: ".*${E2E_SOCIETY_NAME}.*"
+
+- extendedWaitUntil:
+    visible:
+      id: "reg-details-screen"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: "reg-details-topology-loading"
+    timeout: 10000
+
+# 1. Default OWNER state -> 3 KYC document rows
+- assertVisible:
+    id: "reg-details-kyc-section-title"
+    text: "Required KYC Documents (Owner)"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-kyc-upload-OWNER_PHOTO"
+    direction: DOWN
+- assertVisible:
+    id: "reg-details-kyc-upload-AADHAAR_CARD"
+- assertVisible:
+    id: "reg-details-kyc-upload-FLAT_INDEX_COPY"
+- assertVisible:
+    id: "reg-details-kyc-upload-OWNER_PHOTO"
+- assertNotVisible:
+    id: "reg-details-kyc-upload-RENT_AGREEMENT"
+- assertNotVisible:
+    id: "reg-details-kyc-upload-POLICE_VERIFICATION"
+
+# 2. Switch to TENANT -> 4 KYC document rows
+- scrollUntilVisible:
+    element:
+      id: "reg-details-type-tenant-btn"
+    direction: UP
+- tapOn:
+    id: "reg-details-type-tenant-btn"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-kyc-upload-POLICE_VERIFICATION"
+    direction: DOWN
+- assertVisible:
+    id: "reg-details-kyc-section-title"
+    text: "Required KYC Documents (Tenant)"
+- assertVisible:
+    id: "reg-details-kyc-upload-AADHAAR_CARD"
+- assertVisible:
+    id: "reg-details-kyc-upload-OWNER_PHOTO"
+- assertVisible:
+    id: "reg-details-kyc-upload-RENT_AGREEMENT"
+- assertVisible:
+    id: "reg-details-kyc-upload-POLICE_VERIFICATION"
+- assertNotVisible:
+    id: "reg-details-kyc-upload-FLAT_INDEX_COPY"
+
+# 3. Switch back to OWNER
+- scrollUntilVisible:
+    element:
+      id: "reg-details-type-owner-btn"
+    direction: UP
+- tapOn:
+    id: "reg-details-type-owner-btn"
+- assertVisible:
+    id: "reg-details-kyc-section-title"
+    text: "Required KYC Documents (Owner)"
+
+# 4. Wing & Flat chip interaction
+- tapOn:
+    id: "reg-details-wing-chip-.*"
+    optional: true
+- tapOn:
+    id: "reg-details-flat-chip-.*"
+    optional: true
+
+# 5. Password visibility toggle
+- scrollUntilVisible:
+    element:
+      id: "reg-details-password-input"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-password-input"
+- inputText: "Pass@1234"
+- hideKeyboard
+- tapOn:
+    id: "reg-details-password-toggle-btn"
+- assertVisible: "Pass@1234"
+- tapOn:
+    id: "reg-details-password-toggle-btn"

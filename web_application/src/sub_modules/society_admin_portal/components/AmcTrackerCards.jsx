@@ -94,6 +94,7 @@ export function AmcTrackerCards({
           </p>
         </div>
         <button
+          data-testid="amc-add-btn"
           onClick={handleOpenAddModal}
           className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition"
         >
@@ -104,7 +105,7 @@ export function AmcTrackerCards({
 
       {/* Cards Grid */}
       {amcContracts.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
+        <div data-testid="amc-empty" className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
           <ShieldCheck className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <p className="text-sm font-medium">No Annual Maintenance Contracts recorded yet.</p>
           <p className="text-xs text-slate-400 mt-1">
@@ -112,7 +113,7 @@ export function AmcTrackerCards({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div data-testid="amc-cards-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {amcContracts.map((amcItem) => {
             const isExpiringWithin30Days =
               amcItem.calculated_health_status === "EXPIRING_SOON" ||
@@ -148,6 +149,7 @@ export function AmcTrackerCards({
 
             return (
               <div
+                data-testid={`amc-card-${amcItem.amc_id}`}
                 key={amcItem.amc_id}
                 className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between"
               >
@@ -207,6 +209,7 @@ export function AmcTrackerCards({
                     ID: #{amcItem.amc_id}
                   </span>
                   <button
+                    data-testid={`amc-edit-btn-${amcItem.amc_id}`}
                     onClick={() => handleOpenEditModal(amcItem)}
                     className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
                   >
@@ -221,13 +224,14 @@ export function AmcTrackerCards({
 
       {/* Add / Edit AMC Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div data-testid="amc-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden my-8">
             <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="font-bold text-lg">
                 {editingAmc ? "Update AMC Contract" : "Register Annual Maintenance Contract"}
               </h3>
               <button
+                data-testid="amc-modal-close"
                 onClick={() => setIsModalOpen(false)}
                 className="text-slate-400 hover:text-white text-lg font-bold p-1"
               >
@@ -237,7 +241,7 @@ export function AmcTrackerCards({
 
             <form onSubmit={handleFormSubmit} className="p-6 space-y-4">
               {errorMessage && (
-                <div className="p-3 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-medium">
+                <div data-testid="amc-form-error" className="p-3 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-medium">
                   {errorMessage}
                 </div>
               )}
@@ -247,6 +251,7 @@ export function AmcTrackerCards({
                   Contract Title *
                 </label>
                 <input
+                  data-testid="amc-title-input"
                   type="text"
                   required
                   placeholder="e.g. Schindler Lift Annual Comprehensive AMC"
@@ -264,6 +269,7 @@ export function AmcTrackerCards({
                     Service Vendor *
                   </label>
                   <select
+                    data-testid="amc-vendor-select"
                     required
                     value={amcFormData.vendor_id}
                     onChange={(event) =>
@@ -285,6 +291,7 @@ export function AmcTrackerCards({
                     Expense Head *
                   </label>
                   <select
+                    data-testid="amc-expense-head-select"
                     required
                     value={amcFormData.expense_head_id}
                     onChange={(event) =>
@@ -309,6 +316,7 @@ export function AmcTrackerCards({
                     Start Date *
                   </label>
                   <input
+                    data-testid="amc-start-date-input"
                     type="date"
                     required
                     value={amcFormData.start_date}
@@ -324,6 +332,7 @@ export function AmcTrackerCards({
                     Expiry / Renewal Date *
                   </label>
                   <input
+                    data-testid="amc-end-date-input"
                     type="date"
                     required
                     value={amcFormData.end_date}
@@ -339,6 +348,7 @@ export function AmcTrackerCards({
                     Annual Contract Value (₹) *
                   </label>
                   <input
+                    data-testid="amc-value-input"
                     type="number"
                     step="0.01"
                     required
@@ -356,6 +366,7 @@ export function AmcTrackerCards({
                     Billing Frequency
                   </label>
                   <select
+                    data-testid="amc-frequency-select"
                     value={amcFormData.billing_frequency}
                     onChange={(event) =>
                       setAmcFormData({ ...amcFormData, billing_frequency: event.target.value })
@@ -375,6 +386,7 @@ export function AmcTrackerCards({
                   Scope of Work / Service Terms
                 </label>
                 <textarea
+                  data-testid="amc-notes-textarea"
                   rows="2"
                   placeholder="e.g. Includes quarterly lubricant replacement and free breakdown service within 4 hours"
                   value={amcFormData.notes}
@@ -391,6 +403,7 @@ export function AmcTrackerCards({
                     Contract Status
                   </label>
                   <select
+                    data-testid="amc-status-select"
                     value={amcFormData.status}
                     onChange={(event) =>
                       setAmcFormData({ ...amcFormData, status: event.target.value })
@@ -406,6 +419,7 @@ export function AmcTrackerCards({
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
                 <button
+                  data-testid="amc-cancel-btn"
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 border border-slate-300 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
@@ -413,6 +427,7 @@ export function AmcTrackerCards({
                   Cancel
                 </button>
                 <button
+                  data-testid="amc-submit-btn"
                   type="submit"
                   className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition"
                 >

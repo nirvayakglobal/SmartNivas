@@ -121,6 +121,7 @@ export function AccountsPayableReportsView({ vendors, token }) {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
+              data-testid="reports-tab-pnl"
               onClick={() => setReportTab("PROFIT_LOSS")}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
                 reportTab === "PROFIT_LOSS"
@@ -131,6 +132,7 @@ export function AccountsPayableReportsView({ vendors, token }) {
               Income & Expense (P&L) Statement
             </button>
             <button
+              data-testid="reports-tab-cashbook"
               onClick={() => setReportTab("CASHBOOK")}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
                 reportTab === "CASHBOOK"
@@ -141,6 +143,7 @@ export function AccountsPayableReportsView({ vendors, token }) {
               Ledger & Cashbook Audit Trail
             </button>
             <button
+              data-testid="reports-tab-vendor-payout"
               onClick={() => setReportTab("VENDOR_PAYOUT")}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
                 reportTab === "VENDOR_PAYOUT"
@@ -157,6 +160,7 @@ export function AccountsPayableReportsView({ vendors, token }) {
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
               <input
+                data-testid="reports-start-date-input"
                 type="date"
                 value={startDate}
                 onChange={(event) => setStartDate(event.target.value)}
@@ -164,6 +168,7 @@ export function AccountsPayableReportsView({ vendors, token }) {
               />
               <span className="text-slate-400 font-bold">to</span>
               <input
+                data-testid="reports-end-date-input"
                 type="date"
                 value={endDate}
                 onChange={(event) => setEndDate(event.target.value)}
@@ -176,7 +181,7 @@ export function AccountsPayableReportsView({ vendors, token }) {
 
       {/* REPORT 1: INCOME & EXPENSE (P&L) STATEMENT */}
       {reportTab === "PROFIT_LOSS" && (
-        <div className="space-y-5">
+        <div data-testid="reports-pnl-section" className="space-y-5">
           {isLoadingPnl ? (
             <div className="p-12 text-center text-slate-400">Loading Profit & Loss Statement...</div>
           ) : profitAndLossData ? (
@@ -333,7 +338,7 @@ export function AccountsPayableReportsView({ vendors, token }) {
 
       {/* REPORT 2: LEDGER & CASHBOOK AUDIT TRAIL */}
       {reportTab === "CASHBOOK" && (
-        <div className="space-y-4">
+        <div data-testid="reports-cashbook-section" className="space-y-4">
           {isLoadingCashbook ? (
             <div className="p-12 text-center text-slate-400">Loading Ledger & Cashbook...</div>
           ) : cashbookData ? (
@@ -454,13 +459,14 @@ export function AccountsPayableReportsView({ vendors, token }) {
 
       {/* REPORT 3: VENDOR PAYOUT REPORT */}
       {reportTab === "VENDOR_PAYOUT" && (
-        <div className="space-y-4">
+        <div data-testid="reports-vendor-payout-section" className="space-y-4">
           {/* Vendor Picker */}
           <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row items-center gap-4">
             <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
               Select Vendor:
             </label>
             <select
+              data-testid="reports-vendor-select"
               value={selectedVendorId}
               onChange={(event) => setSelectedVendorId(event.target.value)}
               className="px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full sm:w-80"

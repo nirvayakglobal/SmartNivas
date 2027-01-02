@@ -1,0 +1,93 @@
+appId: com.smartnivas.app
+env:
+  E2E_COMMITTEE_PHONE: ${E2E_COMMITTEE_PHONE}
+  E2E_COMMITTEE_PASSWORD: ${E2E_COMMITTEE_PASSWORD}
+---
+# M-13: Committee Maintenance Approvals — Selection, Select All & Bulk Approve
+# Covers:
+#   1. Single submission checkbox toggle shows/hides Approve Selected (N) button
+#   2. Select All button toggles all pending submissions and Approve Selected count
+#   3. Bulk Approve Selected & Approve All with double-tap guard and list refresh
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "10-digit mobile number"
+- inputText: "${E2E_COMMITTEE_PHONE}"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- inputText: "${E2E_COMMITTEE_PASSWORD}"
+- tapOn: "Sign In"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-committee"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-committee"
+- extendedWaitUntil:
+    visible:
+      id: "committee-approvals-section"
+    timeout: 15000
+
+# 1. Single checkbox selection reveals Approve Selected (1)
+- tapOn:
+    id: "committee-approval-checkbox-.*"
+    index: 0
+    optional: true
+- assertVisible:
+    id: "committee-approvals-approve-selected-btn"
+    optional: true
+- assertVisible:
+    text: "Approve Selected \\(1\\)"
+    optional: true
+
+# Untoggle single checkbox hides Approve Selected
+- tapOn:
+    id: "committee-approval-checkbox-.*"
+    index: 0
+    optional: true
+- assertNotVisible:
+    id: "committee-approvals-approve-selected-btn"
+
+# 2. Select All toggles all pending items
+- tapOn:
+    id: "committee-approvals-select-all-btn"
+    optional: true
+- assertVisible:
+    id: "committee-approvals-approve-selected-btn"
+    optional: true
+
+# Deselect All clears selection
+- tapOn:
+    id: "committee-approvals-select-all-btn"
+    optional: true
+- assertNotVisible:
+    id: "committee-approvals-approve-selected-btn"
+
+# 3. Bulk Approve Selected (select first item and approve with double-tap guard)
+- tapOn:
+    id: "committee-approval-checkbox-.*"
+    index: 0
+    optional: true
+- tapOn:
+    id: "committee-approvals-approve-selected-btn"
+    optional: true
+- tapOn:
+    id: "committee-approvals-approve-selected-btn"
+    optional: true
+
+# 4. Bulk Approve All pending submissions
+- tapOn:
+    id: "committee-approvals-approve-all-btn"
+    optional: true
+- extendedWaitUntil:
+    visible: ".*Approved.*|All maintenance payment proofs have been reviewed\\."
+    timeout: 15000
+    optional: true

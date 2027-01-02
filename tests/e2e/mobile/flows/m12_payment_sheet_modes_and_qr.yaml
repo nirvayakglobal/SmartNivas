@@ -1,0 +1,103 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-12: Payment Sheet Modal — UPI QR, Bank/IFSC Mode Toggle, Proof Form Toggle & Auto-Open
+# Covers:
+#   1. Opening Payment Sheet from expanded unpaid bill
+#   2. Payable Amount pill & UPI QR / App mode (default) with VPA & deep-link button
+#   3. Switching to Bank / IFSC mode (NEFT_IMPS) and verifying Society Bank Account details
+#   4. Toggling "I Have Paid — Upload UTR / Screenshot" to reveal proof submission form
+#   5. Closing Payment Sheet via close button
+#   6. Auto-opening Payment Sheet via Home Dashboard "Pay Now" CTA
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Navigate to Bills tab and open Payment Sheet from unpaid bill
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-bills"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-bills"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bill-accordion-.*"
+    timeout: 15000
+- tapOn:
+    id: "member-bill-accordion-.*"
+- extendedWaitUntil:
+    visible:
+      id: "member-pay-bill-btn-.*"
+    timeout: 5000
+- tapOn:
+    id: "member-pay-bill-btn-.*"
+
+# 2. Verify Payment Sheet header, amount pill & UPI mode
+- extendedWaitUntil:
+    visible: "Pay Maintenance Bill"
+    timeout: 10000
+- assertVisible: "Payable Amount"
+- assertVisible:
+    id: "member-payment-mode-upi"
+- assertVisible:
+    id: "member-payment-mode-neft_imps"
+- extendedWaitUntil:
+    visible: ".*UPI ID:.*"
+    timeout: 10000
+- assertVisible:
+    id: "member-payment-upi-deeplink-btn"
+- assertVisible: "Open GPay / PhonePe / Paytm"
+
+# 3. Switch to Bank / IFSC mode and verify bank details
+- tapOn:
+    id: "member-payment-mode-neft_imps"
+- extendedWaitUntil:
+    visible:
+      id: "member-payment-bank-box"
+    timeout: 5000
+- assertVisible: "Society Bank Account (NEFT / IMPS)"
+- assertVisible: ".*Beneficiary:.*"
+- assertVisible: ".*IFSC Code:.*"
+
+# 4. Switch back to UPI mode and reveal Proof Form
+- tapOn:
+    id: "member-payment-mode-upi"
+- extendedWaitUntil:
+    visible:
+      id: "member-i-have-paid-btn"
+    timeout: 5000
+- tapOn:
+    id: "member-i-have-paid-btn"
+- extendedWaitUntil:
+    visible: "Submit Payment Proof for Approval"
+    timeout: 5000
+- assertVisible:
+    id: "member-payment-utr-input"
+- assertVisible:
+    id: "member-payment-notes-input"
+- assertVisible:
+    id: "member-payment-upload-screenshot-btn"
+- assertVisible:
+    id: "member-payment-submit-proof-btn"
+
+# 5. Close Payment Sheet modal
+- tapOn:
+    id: "member-payment-sheet-close-btn"
+- assertNotVisible: "Pay Maintenance Bill"
+
+# 6. Verify Home Dashboard "Pay Now" auto-opens Payment Sheet
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible:
+      id: "member-due-pay-now-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-due-pay-now-btn"
+- extendedWaitUntil:
+    visible: "Pay Maintenance Bill"
+    timeout: 10000
+- tapOn:
+    id: "member-payment-sheet-close-btn"

@@ -1,0 +1,66 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-19: Notices, Polls & Documents — Society Document Vault & Access Scope
+# Covers:
+#   1. Navigation via Home quick action ("member-quick-action-documents") directly to Documents sub-tab
+#   2. Document cards visibility: Bylaws, Audit Reports (OWNER_ONLY), AGM Minutes, Fire Safety NOC
+#   3. Folder labels, metadata, and access scope badges (RESIDENT_TENANT, OWNER_ONLY)
+#   4. Tapping document card without a remote URL shows "Attachment" alert and dismisses cleanly
+
+- runFlow: ../subflows/login_member.yaml
+
+# 1. Navigate directly to Documents via Home quick action
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-documents"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-documents"
+
+- extendedWaitUntil:
+    visible:
+      id: "documents-vault-list"
+    timeout: 10000
+
+# 2. Verify all 4 default documents for OWNER resident
+- assertVisible:
+    id: "document-card-doc_bylaws"
+- assertVisible: "Bylaws"
+- assertVisible: "Registered Society Bye-Laws & Rules (2026)"
+- assertVisible: "Updated 01 Apr 2026 · 1.4 MB"
+- assertVisible: "RESIDENT_TENANT"
+
+- assertVisible:
+    id: "document-card-doc_audit"
+- assertVisible: "Audit Reports"
+- assertVisible: "FY 2025-26 Audited Balance Sheet & Income Statement"
+- assertVisible: "OWNER_ONLY"
+
+- scrollUntilVisible:
+    element:
+      id: "document-card-doc_agm"
+    direction: DOWN
+- assertVisible: "AGM Minutes"
+- assertVisible: "Annual General Meeting Minutes — Resolution #14"
+
+- scrollUntilVisible:
+    element:
+      id: "document-card-doc_noc"
+    direction: DOWN
+- assertVisible: "Fire Safety NOC & Lift Fitness Certificate"
+
+# 3. Tap document without remote URL -> verify alert & dismiss
+- scrollUntilVisible:
+    element:
+      id: "document-card-doc_bylaws"
+    direction: UP
+- tapOn:
+    id: "document-card-doc_bylaws"
+- extendedWaitUntil:
+    visible: "Attachment"
+    timeout: 5000
+- assertVisible: "No file URL available for Registered Society Bye-Laws & Rules (2026)."
+- tapOn: "OK"

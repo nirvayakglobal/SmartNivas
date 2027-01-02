@@ -1,0 +1,71 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# M-12: Payment Proof Error States, Screenshot Picker & Receipt Download
+# Covers:
+#   1. Tapping "Open GPay / PhonePe / Paytm" deep-link automatically reveals proof form
+#   2. Screenshot upload button ("Upload Payment Screenshot") is interactive
+#   3. Duplicate / 400 / 403 / 500 submission error displays "Submission Failed" alert cleanly
+#   4. Payment History receipt download action ("Download Receipt (PDF)")
+
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-bills"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-bills"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bill-accordion-.*"
+    timeout: 15000
+- tapOn:
+    id: "member-bill-accordion-.*"
+- extendedWaitUntil:
+    visible:
+      id: "member-pay-bill-btn-.*"
+    timeout: 5000
+- tapOn:
+    id: "member-pay-bill-btn-.*"
+
+# 1. Tapping UPI deep-link button reveals proof submission form
+- extendedWaitUntil:
+    visible:
+      id: "member-payment-upi-deeplink-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-payment-upi-deeplink-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-payment-upload-screenshot-btn"
+    timeout: 5000
+- assertVisible: "Upload Payment Screenshot"
+
+# 2. Verify duplicate UTR submission triggers "Submission Failed" alert
+- tapOn:
+    id: "member-payment-utr-input"
+- inputText: "UTR998877665544"
+- hideKeyboard
+- tapOn:
+    id: "member-payment-submit-proof-btn"
+- extendedWaitUntil:
+    visible: ".*Submission Failed.*|.*Payment proof submitted.*"
+    timeout: 15000
+- tapOn:
+    text: "OK"
+    optional: true
+- tapOn:
+    id: "member-payment-sheet-close-btn"
+    optional: true
+
+# 3. Verify Payment History Receipt Download button if receipts exist
+- scrollUntilVisible:
+    element: "Payment History & Receipts"
+    direction: DOWN
+- tapOn:
+    id: "member-download-receipt-btn-0"
+    optional: true

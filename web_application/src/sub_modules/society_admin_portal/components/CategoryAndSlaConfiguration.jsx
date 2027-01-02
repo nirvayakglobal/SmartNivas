@@ -89,7 +89,7 @@ export function CategoryAndSlaConfiguration({
   };
 
   return (
-    <div className="space-y-6">
+    <div data-testid="helpdesk-config-section" className="space-y-6">
       {/* Configuration Header */}
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
         <div>
@@ -105,6 +105,8 @@ export function CategoryAndSlaConfiguration({
         </div>
         {!isCreating && !editingCategoryId && (
           <button
+            data-testid="helpdesk-add-category-btn"
+            type="button"
             onClick={handleStartCreate}
             className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition"
           >
@@ -117,6 +119,7 @@ export function CategoryAndSlaConfiguration({
       {/* Create / Edit Form Drawer/Card */}
       {(isCreating || editingCategoryId) && (
         <form
+          data-testid="helpdesk-category-form"
           onSubmit={handleSubmit}
           className="bg-slate-50 border border-blue-200 rounded-xl p-6 shadow-sm space-y-4 animate-in fade-in"
         >
@@ -125,6 +128,7 @@ export function CategoryAndSlaConfiguration({
               {editingCategoryId ? "Edit Category & SLA Timer" : "Configure New Complaint Category"}
             </h3>
             <button
+              data-testid="helpdesk-category-form-header-cancel-btn"
               type="button"
               onClick={() => {
                 setIsCreating(false);
@@ -142,6 +146,7 @@ export function CategoryAndSlaConfiguration({
                 Category Name *
               </label>
               <input
+                data-testid="helpdesk-category-name-input"
                 type="text"
                 required
                 placeholder="e.g. Plumbing, Civil, Elevator"
@@ -161,6 +166,7 @@ export function CategoryAndSlaConfiguration({
                 </span>
               </label>
               <input
+                data-testid="helpdesk-category-sla-input"
                 type="number"
                 min="1"
                 max="720"
@@ -181,6 +187,7 @@ export function CategoryAndSlaConfiguration({
                 Badge Color
               </label>
               <select
+                data-testid="helpdesk-category-color-select"
                 value={formData.badge_color}
                 onChange={(e) =>
                   setFormData({ ...formData, badge_color: e.target.value })
@@ -201,6 +208,7 @@ export function CategoryAndSlaConfiguration({
               Description & Scope Guidelines
             </label>
             <input
+              data-testid="helpdesk-category-description-input"
               type="text"
               placeholder="e.g. Tap leaks, flush valves, common pipelines, borewell pumps"
               value={formData.description}
@@ -213,6 +221,7 @@ export function CategoryAndSlaConfiguration({
 
           <div className="flex justify-end gap-2 pt-2">
             <button
+              data-testid="helpdesk-category-form-cancel-btn"
               type="button"
               onClick={() => {
                 setIsCreating(false);
@@ -223,6 +232,7 @@ export function CategoryAndSlaConfiguration({
               Cancel
             </button>
             <button
+              data-testid="helpdesk-category-form-submit-btn"
               type="submit"
               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition"
             >
@@ -248,7 +258,7 @@ export function CategoryAndSlaConfiguration({
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {categories.map((cat) => (
-                <tr key={cat.category_id} className="hover:bg-slate-50/60 transition">
+                <tr key={cat.category_id} data-testid={`helpdesk-category-row-${cat.category_id}`} className="hover:bg-slate-50/60 transition">
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
@@ -290,6 +300,8 @@ export function CategoryAndSlaConfiguration({
                   </td>
                   <td className="py-3.5 px-4 text-right">
                     <button
+                      data-testid={`helpdesk-edit-category-btn-${cat.category_id}`}
+                      type="button"
                       onClick={() => handleStartEdit(cat)}
                       className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition"
                       title="Edit Category & SLA"

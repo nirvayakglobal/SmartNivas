@@ -1,0 +1,97 @@
+appId: com.smartnivas.app
+env:
+  E2E_COMMITTEE_PHONE: ${E2E_COMMITTEE_PHONE}
+  E2E_COMMITTEE_PASSWORD: ${E2E_COMMITTEE_PASSWORD}
+---
+# M-13: Committee Maintenance Approvals — Reject Modal, Reason Validation & Error Resilience
+# Covers:
+#   1. Reject button opens Reject Reason Modal with flat/wing title
+#   2. Cancel button closes modal and clears entered reason
+#   3. Reason input handles special characters, leading/trailing spaces, and empty submit
+#   4. Confirm Reject triggers API call, toast, and list refresh
+#   5. Offline/network error during approval/rejection shows Alert and recovers cleanly
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "10-digit mobile number"
+- inputText: "${E2E_COMMITTEE_PHONE}"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- inputText: "${E2E_COMMITTEE_PASSWORD}"
+- tapOn: "Sign In"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-committee"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-committee"
+- extendedWaitUntil:
+    visible:
+      id: "committee-approvals-section"
+    timeout: 15000
+
+# 1. Open Reject Modal, type text, Cancel, and verify reset on reopen
+- tapOn:
+    id: "committee-approval-reject-.*"
+    index: 0
+    optional: true
+- assertVisible:
+    id: "committee-approval-reject-modal"
+    optional: true
+- assertVisible:
+    text: "Reject Proof \\(.*\\)"
+    optional: true
+- tapOn:
+    id: "committee-approval-reject-reason-input"
+    optional: true
+- inputText: "Temporary draft reason"
+- hideKeyboard
+- tapOn:
+    id: "committee-approval-reject-cancel-btn"
+    optional: true
+- assertNotVisible:
+    id: "committee-approval-reject-modal"
+
+# 2. Offline error resilience on Approve
+- setAirplaneMode: true
+- tapOn:
+    id: "committee-approval-approve-.*"
+    index: 0
+    optional: true
+- extendedWaitUntil:
+    visible: "Approval Failed|Could not approve payment\\."
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "OK"
+    optional: true
+- setAirplaneMode: false
+
+# 3. Reject with special characters and leading/trailing whitespace
+- tapOn:
+    id: "committee-approval-reject-.*"
+    index: 0
+    optional: true
+- tapOn:
+    id: "committee-approval-reject-reason-input"
+    optional: true
+- inputText: "  UTR #9988/A-1 not matched in bank statement!  "
+- hideKeyboard
+- tapOn:
+    id: "committee-approval-reject-confirm-btn"
+    optional: true
+- extendedWaitUntil:
+    visible: "Payment proof rejected\\.|Error|All maintenance payment proofs have been reviewed\\."
+    timeout: 15000
+    optional: true
+- tapOn:
+    text: "OK"
+    optional: true

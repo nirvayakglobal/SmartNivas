@@ -43,10 +43,11 @@ export default function MemberExistingAccountScreen({ navigation, route }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView testID="member-existing-account-screen" style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.topHeader}>
           <TouchableOpacity
+            testID="existing-account-back-btn"
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
@@ -54,14 +55,14 @@ export default function MemberExistingAccountScreen({ navigation, route }) {
           >
             <Ionicons name="arrow-back" size={22} color={COLORS.inkPrimary} />
           </TouchableOpacity>
-          <View style={styles.verifiedPill}>
+          <View testID="existing-account-verified-pill" style={styles.verifiedPill}>
             <Ionicons name="checkmark-circle" size={14} color="#059669" />
-            <Text style={styles.verifiedPillText}>
+            <Text testID="existing-account-verified-phone" style={styles.verifiedPillText}>
               Verified: {verifiedPhoneNumber}
             </Text>
           </View>
-          <Text style={styles.titleText}>Existing Society Account Found</Text>
-          <Text style={styles.subtitleText}>
+          <Text testID="existing-account-title" style={styles.titleText}>Existing Society Account Found</Text>
+          <Text testID="existing-account-subtitle" style={styles.subtitleText}>
             This mobile number is already registered. Proceed to sign in to your society, or register with another society.
           </Text>
         </View>
@@ -75,6 +76,7 @@ export default function MemberExistingAccountScreen({ navigation, route }) {
             return (
               <View
                 key={`${membershipItem.society_id}_${membershipItem.user_id}`}
+                testID={`existing-account-card-${membershipItem.society_id}`}
                 style={styles.membershipCard}
               >
                 <View style={styles.cardTopRow}>
@@ -82,7 +84,10 @@ export default function MemberExistingAccountScreen({ navigation, route }) {
                     <Ionicons name="business" size={22} color={COLORS.primary} />
                   </View>
                   <View style={styles.societyInfo}>
-                    <Text style={styles.societyName}>
+                    <Text
+                      testID={`existing-account-society-name-${membershipItem.society_id}`}
+                      style={styles.societyName}
+                    >
                       {membershipItem.society_legal_name}
                     </Text>
                     <Text style={styles.societyMeta}>
@@ -91,13 +96,17 @@ export default function MemberExistingAccountScreen({ navigation, route }) {
                         ? ` • ${membershipItem.wing_name}-${membershipItem.flat_number}`
                         : ""}
                     </Text>
-                    <Text style={styles.roleMeta}>
+                    <Text
+                      testID={`existing-account-role-${membershipItem.society_id}`}
+                      style={styles.roleMeta}
+                    >
                       {membershipItem.user_role === "SOCIETY_ADMIN"
                         ? "Committee / Society Admin"
                         : membershipItem.resident_type || "Resident Member"}
                     </Text>
                   </View>
                   <View
+                    testID={`existing-account-status-badge-${membershipItem.society_id}`}
                     style={[
                       styles.statusBadge,
                       {
@@ -107,6 +116,7 @@ export default function MemberExistingAccountScreen({ navigation, route }) {
                     ]}
                   >
                     <Text
+                      testID={`existing-account-status-text-${membershipItem.society_id}`}
                       style={[
                         styles.statusBadgeText,
                         { color: statusMeta.badgeText },
@@ -135,7 +145,10 @@ export default function MemberExistingAccountScreen({ navigation, route }) {
                     <Ionicons name="arrow-forward" size={17} color="#ffffff" />
                   </TouchableOpacity>
                 ) : isPending ? (
-                  <View style={styles.pendingInfoBox}>
+                  <View
+                    testID={`existing-account-pending-info-${membershipItem.society_id}`}
+                    style={styles.pendingInfoBox}
+                  >
                     <Ionicons
                       name="time-outline"
                       size={16}

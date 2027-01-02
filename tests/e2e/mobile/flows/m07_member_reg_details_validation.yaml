@@ -1,0 +1,211 @@
+appId: com.smartnivas.app
+env:
+  E2E_NEW_MEMBER_PHONE: ${E2E_NEW_MEMBER_PHONE}
+  E2E_NEW_MEMBER_EMAIL: ${E2E_NEW_MEMBER_EMAIL}
+  E2E_DEBUG_OTP: ${E2E_DEBUG_OTP}
+  E2E_SOCIETY_NAME: ${E2E_SOCIETY_NAME}
+---
+# M-07: Member Registration Details — Parameterized Field Validations & Error Banners
+# Covers:
+#   1. Empty Full Name -> "Please enter your full name."
+#   2. Whitespace-only Full Name -> trimmed empty check -> "Please enter your full name."
+#   3. Valid Full Name + Empty Password -> "Please set a login Password / PIN (at least 4 characters)."
+#   4. Whitespace-only Password -> "Please set a login Password / PIN (at least 4 characters)."
+#   5. Password below min length (3 chars) -> "Please set a login Password / PIN (at least 4 characters)."
+#   6. Valid Name & min-length Password (4 chars) + Missing Owner KYC -> "Please upload all required documents: Aadhaar Card, Index Copy, Passport Photo."
+#   7. Switch to Tenant + Missing Tenant KYC -> "Please upload all required documents: Aadhaar Card, Passport Photo, Rent Agreement, Police Verification."
+#   8. Special characters & leading/trailing spaces in Full Name accepted by client validation
+
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*New Member.*"
+    timeout: 15000
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+- tapOn: "New Member? Register & Verify Email"
+- extendedWaitUntil:
+    visible:
+      id: "member-phone-otp-screen"
+    timeout: 10000
+
+- tapOn:
+    id: "member-reg-phone-input"
+- inputText: "${E2E_NEW_MEMBER_PHONE}"
+- tapOn:
+    id: "member-reg-email-input"
+- inputText: "${E2E_NEW_MEMBER_EMAIL}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "member-reg-otp-input"
+    timeout: 10000
+- tapOn:
+    id: "member-reg-otp-input"
+- inputText: "${E2E_DEBUG_OTP}"
+- hideKeyboard
+- tapOn:
+    id: "member-reg-otp-submit-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-society-selection-screen"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: ".*${E2E_SOCIETY_NAME}.*"
+    timeout: 10000
+- tapOn: ".*${E2E_SOCIETY_NAME}.*"
+
+- extendedWaitUntil:
+    visible:
+      id: "reg-details-screen"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: "reg-details-topology-loading"
+    timeout: 10000
+
+# Case 1: Empty Full Name
+- scrollUntilVisible:
+    element:
+      id: "reg-details-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-submit-btn"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-error-banner"
+    direction: UP
+- assertVisible:
+    id: "reg-details-error-text"
+    text: "Please enter your full name."
+
+# Case 2: Whitespace-only Full Name
+- tapOn:
+    id: "reg-details-fullname-input"
+- inputText: "   "
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "reg-details-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-submit-btn"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-error-banner"
+    direction: UP
+- assertVisible:
+    id: "reg-details-error-text"
+    text: "Please enter your full name."
+
+# Case 3: Valid Full Name + Empty Password
+- tapOn:
+    id: "reg-details-fullname-input"
+- eraseText: 10
+- inputText: "  Aarav Mehta-Patel  "
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "reg-details-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-submit-btn"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-error-banner"
+    direction: UP
+- assertVisible:
+    id: "reg-details-error-text"
+    text: "Please set a login Password / PIN (at least 4 characters)."
+
+# Case 4: Whitespace-only Password
+- scrollUntilVisible:
+    element:
+      id: "reg-details-password-input"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-password-input"
+- inputText: "   "
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "reg-details-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-submit-btn"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-error-banner"
+    direction: UP
+- assertVisible:
+    id: "reg-details-error-text"
+    text: "Please set a login Password / PIN (at least 4 characters)."
+
+# Case 5: Password below min length (3 chars)
+- scrollUntilVisible:
+    element:
+      id: "reg-details-password-input"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-password-input"
+- eraseText: 10
+- inputText: "123"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "reg-details-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-submit-btn"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-error-banner"
+    direction: UP
+- assertVisible:
+    id: "reg-details-error-text"
+    text: "Please set a login Password / PIN (at least 4 characters)."
+
+# Case 6: Valid min-length Password (4 chars) + Missing Owner KYC Documents
+- scrollUntilVisible:
+    element:
+      id: "reg-details-password-input"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-password-input"
+- eraseText: 10
+- inputText: "1234"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "reg-details-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-submit-btn"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-error-banner"
+    direction: UP
+- assertVisible:
+    id: "reg-details-error-text"
+    text: "Please upload all required documents: Aadhaar Card, Index Copy, Passport Photo."
+
+# Case 7: Switch to Tenant + Missing Tenant KYC Documents
+- tapOn:
+    id: "reg-details-type-tenant-btn"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-submit-btn"
+    direction: DOWN
+- tapOn:
+    id: "reg-details-submit-btn"
+- scrollUntilVisible:
+    element:
+      id: "reg-details-error-banner"
+    direction: UP
+- assertVisible:
+    id: "reg-details-error-text"
+    text: "Please upload all required documents: Aadhaar Card, Passport Photo, Rent Agreement, Police Verification."
