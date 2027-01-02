@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, ChevronDown, ArrowRight } from "lucide-react";
 import { NAVIGATION_ITEMS } from "../data/smartNivasWebsiteContent";
@@ -6,6 +6,33 @@ import { NAVIGATION_ITEMS } from "../data/smartNivasWebsiteContent";
 export function SmartNivasNavigationHeader({ onOpenDemoModal }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isFeaturesDropdownOpen, setIsFeaturesDropdownOpen] = useState(false);
+  const featuresDropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (!isFeaturesDropdownOpen) return;
+
+    const handleClickOutside = (event) => {
+      if (
+        featuresDropdownRef.current &&
+        !featuresDropdownRef.current.contains(event.target)
+      ) {
+        setIsFeaturesDropdownOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsFeaturesDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isFeaturesDropdownOpen]);
 
   return (
     <header
@@ -47,13 +74,13 @@ export function SmartNivasNavigationHeader({ onOpenDemoModal }) {
               return (
                 <div
                   key={navigationItem.label}
+                  ref={featuresDropdownRef}
                   className="relative"
-                  onMouseEnter={() => setIsFeaturesDropdownOpen(true)}
-                  onMouseLeave={() => setIsFeaturesDropdownOpen(false)}
                 >
                   <button
                     type="button"
                     data-testid="nav-features-dropdown-btn"
+                    aria-expanded={isFeaturesDropdownOpen}
                     onClick={() =>
                       setIsFeaturesDropdownOpen((previousState) => !previousState)
                     }

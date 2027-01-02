@@ -95,40 +95,43 @@ test.describe.serial("13 — Expo Web Member Portal Full Flows (No Emulator Requ
       const updatedEmail = `expo.family.updated.${Date.now()}@example.com`;
 
       await addBtn.click();
-      await expect(page.getByText("Add Family Member", { exact: true })).toBeVisible();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByText("Add Family Member", { exact: true })).toBeVisible();
 
-      await page.getByPlaceholder("e.g. Aarav Patel").fill("Expo Web Member");
-      await page
+      await dialog.getByPlaceholder("e.g. Aarav Patel").fill("Expo Web Member");
+      await dialog
         .getByPlaceholder("e.g. name@example.com")
         .fill(initialEmail);
 
       // Toggle off Has Mobile Number so non-login member can be added without phone collision
-      const switches = page.locator('input[type="checkbox"]');
-      if ((await switches.count()) > 0) {
-        await switches.first().click();
-      }
+      const hasMobileSwitch = dialog.getByRole("switch").first();
+      await hasMobileSwitch.click();
 
-      await page.getByText("Add Member to Flat").click();
-      await expect(page.getByText("Expo Web Member")).toBeVisible({
+      await dialog.getByText("Add Member to Flat").click();
+      await expect(
+        page.getByText("Expo Web Member", { exact: true })
+      ).toBeVisible({
         timeout: 10_000,
       });
       await expect(page.getByText(`✉️ ${initialEmail}`)).toBeVisible();
 
       // Edit the newly added member's email
       await page.getByText("Edit", { exact: true }).last().click();
-      await expect(page.getByText("Edit Flat Member")).toBeVisible();
-      await page
+      await expect(dialog.getByText("Edit Flat Member")).toBeVisible();
+      await dialog
         .getByPlaceholder("e.g. name@example.com")
         .fill(updatedEmail);
-      await page.getByText("Save Changes").click();
+      await dialog.getByText("Save Changes").click();
       await expect(page.getByText(`✉️ ${updatedEmail}`)).toBeVisible({
         timeout: 10_000,
       });
 
       // Clean up test member
-      page.once("dialog", (dialog) => dialog.accept());
-      await page.getByText("Remove", { exact: true }).last().click();
-      await expect(page.getByText("Expo Web Member")).toBeHidden({
+      page.once("dialog", (d) => d.accept());
+      await page.getByLabel("Remove Expo Web Member").click();
+      await expect(
+        page.getByText("Expo Web Member", { exact: true })
+      ).toBeHidden({
         timeout: 10_000,
       });
     }
@@ -208,7 +211,7 @@ test.describe.serial("13 — Expo Web Member Portal Full Flows (No Emulator Requ
 
     await registerBtn.click();
     await expect(
-      page.getByText(/Verify|Send OTP|Mobile Number/i).first()
+      page.getByText("Member Registration", { exact: true })
     ).toBeVisible({ timeout: 10_000 });
   });
 });

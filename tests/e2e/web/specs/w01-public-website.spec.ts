@@ -56,6 +56,48 @@ const CONTACT_VALIDATION_CASES: ContactValidationCase[] = [
     expectedInvalidField: "email-format",
   },
   {
+    caseName: "invalid email: multiple @ symbols",
+    name: "Rajesh Patel",
+    email: "user@@domain.com",
+    message: "Inquiry message",
+    expectedInvalidField: "email-format",
+  },
+  {
+    caseName: "invalid email: missing domain after @",
+    name: "Rajesh Patel",
+    email: "user@",
+    message: "Inquiry message",
+    expectedInvalidField: "email-format",
+  },
+  {
+    caseName: "invalid email: trailing dot in domain",
+    name: "Rajesh Patel",
+    email: "user@domain.",
+    message: "Inquiry message",
+    expectedInvalidField: "email-format",
+  },
+  {
+    caseName: "invalid email: leading dot in domain",
+    name: "Rajesh Patel",
+    email: "user@.domain.com",
+    message: "Inquiry message",
+    expectedInvalidField: "email-format",
+  },
+  {
+    caseName: "invalid email: consecutive dots in domain",
+    name: "Rajesh Patel",
+    email: "user@domain..com",
+    message: "Inquiry message",
+    expectedInvalidField: "email-format",
+  },
+  {
+    caseName: "invalid email: 1-character TLD",
+    name: "Rajesh Patel",
+    email: "user@domain.c",
+    message: "Inquiry message",
+    expectedInvalidField: "email-format",
+  },
+  {
     caseName: "valid email, empty required message",
     name: "Rajesh Patel",
     email: "committee@shilpserenity.in",
@@ -67,6 +109,34 @@ const CONTACT_VALIDATION_CASES: ContactValidationCase[] = [
     name: "A",
     email: "a@b.co",
     message: "Hi",
+    expectedInvalidField: null,
+  },
+  {
+    caseName: "valid email: dotted local part, plus tag, and subdomain",
+    name: "Rajesh Patel",
+    email: "first.last+tag@mail.society.org",
+    message: "Inquiry message",
+    expectedInvalidField: null,
+  },
+  {
+    caseName: "valid email: uppercase address",
+    name: "Rajesh Patel",
+    email: "ADMIN@SHILPSERENITY.IN",
+    message: "Inquiry message",
+    expectedInvalidField: null,
+  },
+  {
+    caseName: "valid email: long TLD",
+    name: "Rajesh Patel",
+    email: "committee@smartnivas.technology",
+    message: "Inquiry message",
+    expectedInvalidField: null,
+  },
+  {
+    caseName: "valid email: surrounding whitespace trimmed",
+    name: "Rajesh Patel",
+    email: "  info@society.in  ",
+    message: "Inquiry message",
     expectedInvalidField: null,
   },
   {
@@ -147,10 +217,18 @@ test.describe("W-01: Smart Nivas Public Website (SmartNivasProductWebsite)", () 
           expect(isMissing).toBe(true);
           expect(contactPostCount).toBe(0);
         } else if (validationCase.expectedInvalidField === "email-format") {
-          const isMismatch = await publicSite.contactEmailInput.evaluate(
-            (el: HTMLInputElement) => el.validity.typeMismatch
+          const validityState = await publicSite.contactEmailInput.evaluate(
+            (el: HTMLInputElement) => ({
+              valid: el.validity.valid,
+              typeMismatch: el.validity.typeMismatch,
+              patternMismatch: el.validity.patternMismatch,
+            })
           );
-          expect(isMismatch).toBe(true);
+          expect(validityState.valid).toBe(false);
+          expect(
+            validityState.typeMismatch || validityState.patternMismatch
+          ).toBe(true);
+          await expect(publicSite.contactForm).toBeVisible();
           expect(contactPostCount).toBe(0);
         } else if (validationCase.expectedInvalidField === "message") {
           const isMissing = await publicSite.contactMessageTextarea.evaluate(

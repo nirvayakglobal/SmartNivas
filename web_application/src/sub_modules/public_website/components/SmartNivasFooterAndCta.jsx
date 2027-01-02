@@ -31,7 +31,7 @@ export function SmartNivasFooterAndCta() {
 
     const payloadBody = {
       name: contactFormState.senderName,
-      email: contactFormState.senderEmail,
+      email: contactFormState.senderEmail.trim(),
       phone: contactFormState.mobileNumber,
       projectType: "Smart Nivas Inquiry",
       message: contactFormState.messageBody,
@@ -299,6 +299,8 @@ export function SmartNivasFooterAndCta() {
                           data-testid="contact-email-input"
                           type="email"
                           required
+                          pattern="[^\s@]+@(?:[^\s@.]+\.)+[^\s@.]{2,}"
+                          title="Please enter a valid email address (e.g. name@society.com)."
                           value={contactFormState.senderEmail}
                           onChange={(changeEvent) =>
                             setContactFormState({
