@@ -127,13 +127,25 @@ test.describe.serial("01 — Central CRM & Society Onboarding", () => {
     await page.getByPlaceholder("9825000000").fill(adminPhone);
 
     const planSelect = page.locator("form select").first();
-    const firstPlanVal = await planSelect
-      .locator("option")
-      .nth(1)
-      .getAttribute("value");
-    if (firstPlanVal) {
-      await planSelect.selectOption(firstPlanVal);
-    }
+    const planOptions = await planSelect.locator("option").evaluateAll((opts) =>
+      opts.map((opt) => ({
+        value: (opt as HTMLOptionElement).value,
+        text: (opt.textContent || "").trim(),
+      }))
+    );
+    const preferredPlan =
+      planOptions.find(
+        (opt) => opt.value && opt.text.includes(`E2E Plan ${tsSuffix}`)
+      ) ||
+      planOptions.find(
+        (opt) => opt.value && /society shield pro/i.test(opt.text)
+      ) ||
+      planOptions.find(
+        (opt) => opt.value && /e2e plan/i.test(opt.text)
+      ) ||
+      planOptions.find((opt) => opt.value);
+    expect(preferredPlan?.value).toBeTruthy();
+    await planSelect.selectOption(preferredPlan!.value);
 
     const flatsLimitInput = page
       .locator('form input[placeholder="e.g. 66"], form input[placeholder="e.g. 100"]')
