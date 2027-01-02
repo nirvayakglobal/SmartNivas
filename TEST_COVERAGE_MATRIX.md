@@ -111,7 +111,7 @@
 | A-04 | `resident_member_app_controller` | Member profile, family, pre-approvals, vehicles | `[GENERATED]` | 80 | `tests/e2e/web/specs/a04-api-contracts-resident-member-app-controller.spec.ts` |
 | A-05 | `security_guard_gate_controller` | Guard login, geofence, visitor entry/exit | `[GENERATED]` | 62 | `tests/e2e/web/specs/a05-api-contracts-security-guard-gate-controller.spec.ts` |
 | A-06 | `society_billing_controller` | Maintenance bills, payment proofs, receipts | `[GENERATED]` | 74 | `tests/e2e/web/specs/a06-api-contracts-society-billing-controller.spec.ts` |
-| A-07 | `society_accounts_payable_controller` | Expenses, vendors, AMC, ledger reports | `[PENDING]` | 0 | |
+| A-07 | `society_accounts_payable_controller` | Expenses, vendors, AMC, ledger reports | `[GENERATED]` | 48 | `tests/e2e/web/specs/a07-api-contracts-society-accounts-payable-controller.spec.ts` |
 | A-08 | `society_daily_staff_controller` | Daily helpers, attendance, passcodes | `[PENDING]` | 0 | |
 | A-09 | `society_helpdesk_controller` | Complaints, status updates, escalations | `[PENDING]` | 0 | |
 | A-10 | `community_engagement_controller` | Notices, polls, voting, documents | `[PENDING]` | 0 | |
