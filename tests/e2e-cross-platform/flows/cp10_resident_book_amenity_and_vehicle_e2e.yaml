@@ -1,0 +1,140 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_VEHICLE_PLATE: ${E2E_VEHICLE_PLATE}
+  E2E_VEHICLE_MODEL: ${E2E_VEHICLE_MODEL}
+  E2E_PREFERRED_BAY: ${E2E_PREFERRED_BAY}
+  E2E_GUEST_NAME: ${E2E_GUEST_NAME}
+---
+# CP-10 (Resident Step): Book Configured Amenity (M-17) & Register Vehicle + Visitor Pass (M-18)
+# Linked with Web W-17 Amenities & Vehicles Management.
+
+- runFlow: ../../e2e/mobile/subflows/login_member.yaml
+
+# 1. Book an Amenity (M-17)
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-amenities"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-amenities"
+
+- extendedWaitUntil:
+    visible:
+      id: "amenity-booking-section"
+    timeout: 10000
+
+- scrollUntilVisible:
+    element:
+      id: "amenity-card-swimming_pool"
+    direction: RIGHT
+- tapOn:
+    id: "amenity-card-swimming_pool"
+- tapOn:
+    id: "amenity-date-pill-.*"
+    index: 1
+- tapOn:
+    id: "amenity-slot-06-00-am-07-00-am"
+- tapOn:
+    id: "amenity-review-booking-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "amenity-summary-modal"
+    timeout: 5000
+
+# Verify terms-required validation before accepting
+- tapOn:
+    id: "amenity-confirm-pay-btn"
+- extendedWaitUntil:
+    visible: "Terms Required"
+    timeout: 5000
+- assertVisible: "Please accept the society amenity rules."
+- tapOn: "OK"
+
+- tapOn:
+    id: "amenity-accept-terms-checkbox"
+- tapOn:
+    id: "amenity-confirm-pay-btn"
+
+- extendedWaitUntil:
+    visible: ".*Swimming Pool booked for 06:00 AM - 07:00 AM!.*"
+    timeout: 15000
+- assertNotVisible:
+    id: "amenity-summary-modal"
+
+- scrollUntilVisible:
+    element:
+      id: "amenity-booking-card-.*"
+    direction: DOWN
+- assertVisible: "Swimming Pool"
+- assertVisible: ".*06:00 AM - 07:00 AM.*"
+
+# Navigate back to Home
+- tapOn:
+    id: "member-header-back-btn"
+
+# 2. Register Vehicle & Visitor Parking Pass (M-18)
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-vehicles"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-vehicles"
+
+- extendedWaitUntil:
+    visible:
+      id: "vehicle-parking-section"
+    timeout: 10000
+
+# Verify required-fields validation on Vehicle form
+- tapOn:
+    id: "vehicle-submit-btn"
+- extendedWaitUntil:
+    visible: "Required"
+    timeout: 5000
+- assertVisible: "Please enter vehicle make/model and license plate number."
+- tapOn: "OK"
+
+- tapOn:
+    id: "vehicle-type-4-wheeler"
+- tapOn:
+    id: "vehicle-make-model-input"
+- inputText: "${E2E_VEHICLE_MODEL}"
+- tapOn:
+    id: "vehicle-plate-input"
+- inputText: "${E2E_VEHICLE_PLATE}"
+- tapOn:
+    id: "vehicle-preferred-bay-input"
+- inputText: "${E2E_PREFERRED_BAY}"
+- hideKeyboard
+- tapOn:
+    id: "vehicle-submit-btn"
+
+- extendedWaitUntil:
+    visible: ".*Vehicle submitted for RFID verification.*"
+    timeout: 15000
+- assertVisible:
+    id: "vehicle-card-.*"
+- assertVisible: "${E2E_VEHICLE_MODEL} · 4-Wheeler"
+
+# Reserve Visitor Parking Pass
+- scrollUntilVisible:
+    element:
+      id: "visitor-parking-reserve-btn"
+    direction: DOWN
+- tapOn:
+    id: "visitor-parking-guest-name-input"
+- inputText: "${E2E_GUEST_NAME}"
+- hideKeyboard
+- tapOn:
+    id: "visitor-parking-slot-tomorrow"
+- tapOn:
+    id: "visitor-parking-reserve-btn"
+
+- extendedWaitUntil:
+    visible: ".*Visitor parking reserved.*"
+    timeout: 15000
+- assertVisible: "${E2E_GUEST_NAME}"
+- assertVisible: "Bay VP-.*"

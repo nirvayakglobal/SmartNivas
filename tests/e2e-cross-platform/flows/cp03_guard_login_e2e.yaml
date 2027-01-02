@@ -1,0 +1,79 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+---
+# CP-03: Cross-Platform Guard Setup & Login (Web W-14 -> Mobile M-03 -> M-02 -> M-09)
+# Receives E2E_SOCIETY_CODE and E2E_GUARD_PASSCODE provisioned by Society Admin on Web.
+
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible: ".*Security Guard Portal.*"
+    timeout: 15000
+
+- tapOn: "Security Guard Portal"
+
+- extendedWaitUntil:
+    visible:
+      id: "guard-society-code-screen"
+    timeout: 10000
+
+# M-03: Verify Society Code created/retrieved on Web W-14
+- tapOn:
+    id: "guard-society-code-input"
+- inputText: "${E2E_SOCIETY_CODE}"
+- hideKeyboard
+- tapOn:
+    id: "guard-verify-society-code-btn"
+
+# M-02: Guard Passcode Login Screen
+- extendedWaitUntil:
+    visible:
+      id: "guard-passcode-input"
+    timeout: 15000
+- assertNotVisible:
+    id: "guard-society-code-screen"
+
+- tapOn:
+    id: "guard-passcode-input"
+- inputText: "${E2E_GUARD_PASSCODE}"
+- hideKeyboard
+- tapOn:
+    id: "guard-unlock-terminal-btn"
+
+# M-09: Security Guard Main Terminal
+- extendedWaitUntil:
+    visible:
+      id: "guard-tab-walkin"
+    timeout: 15000
+- assertVisible: "GATE SECURITY"
+- assertVisible:
+    id: "guard-tab-passcode"
+- assertVisible:
+    id: "guard-tab-active"
+- assertVisible:
+    id: "guard-tab-staff"
+- assertVisible:
+    id: "guard-logout-btn"
+
+# Verify i18n toggle on M-09
+- tapOn:
+    id: "guard-lang-hi"
+- assertVisible: "गेट सुरक्षा"
+- tapOn:
+    id: "guard-lang-en"
+- assertVisible: "GATE SECURITY"
+
+# Logout returns to Guard Passcode screen
+- tapOn:
+    id: "guard-logout-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-passcode-input"
+    timeout: 10000

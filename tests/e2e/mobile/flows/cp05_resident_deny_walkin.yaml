@@ -1,0 +1,24 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_VISITOR_NAME: ${E2E_VISITOR_NAME}
+---
+# CP-05 (Step 2B): Resident denies pending walk-in visitor on Mobile
+- runFlow: ../subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-flat-switcher-btn"
+    timeout: 15000
+
+- extendedWaitUntil:
+    visible: "VISITOR AT THE GATE"
+    timeout: 10000
+- assertVisible: "${E2E_VISITOR_NAME}"
+
+- tapOn:
+    id: "member-pending-deny-btn-.*"
+- extendedWaitUntil:
+    notVisible: "${E2E_VISITOR_NAME}"
+    timeout: 10000

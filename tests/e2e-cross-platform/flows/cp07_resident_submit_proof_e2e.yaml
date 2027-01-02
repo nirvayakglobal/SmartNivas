@@ -1,0 +1,78 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_UTR_REF: ${E2E_UTR_REF}
+  E2E_PAYMENT_NOTES: ${E2E_PAYMENT_NOTES}
+---
+# CP-07 (Resident Step): View Generated Maintenance Bill & Submit Payment Proof (M-12)
+# Linked with Web W-18 invoice generation and M-13 committee approval.
+
+- runFlow: ../../e2e/mobile/subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-bills"
+    timeout: 15000
+- tapOn:
+    id: "member-bottom-nav-bills"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-bill-accordion-.*"
+    timeout: 15000
+- tapOn:
+    id: "member-bill-accordion-.*"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-pay-bill-btn-.*"
+    timeout: 5000
+- tapOn:
+    id: "member-pay-bill-btn-.*"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-i-have-paid-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-i-have-paid-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "member-payment-submit-proof-btn"
+    timeout: 5000
+
+# Verify required-proof validation before valid submission
+- tapOn:
+    id: "member-payment-submit-proof-btn"
+- extendedWaitUntil:
+    visible: "Proof Required"
+    timeout: 5000
+- assertVisible: "Please enter your UTR / Transaction Reference or upload a screenshot."
+- tapOn: "OK"
+
+# Submit valid payment proof with parameterized UTR reference
+- tapOn:
+    id: "member-payment-mode-neft_imps"
+- tapOn:
+    id: "member-payment-utr-input"
+- inputText: "${E2E_UTR_REF}"
+- hideKeyboard
+
+- tapOn:
+    id: "member-payment-notes-input"
+- inputText: "${E2E_PAYMENT_NOTES}"
+- hideKeyboard
+
+- tapOn:
+    id: "member-payment-submit-proof-btn"
+
+- extendedWaitUntil:
+    visible: "Payment proof submitted! Receipt will be generated once approved."
+    timeout: 15000
+- assertNotVisible: "Pay Maintenance Bill"
+- extendedWaitUntil:
+    visible: ".*Payment proof pending admin approval.*"
+    timeout: 10000
+- assertVisible: ".*${E2E_UTR_REF}.*"

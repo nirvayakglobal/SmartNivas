@@ -1,0 +1,43 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# CP-11 (Revoked State): Verify Committee Tab & Maintenance Approvals hide on Mobile (M-10, M-13)
+# Linked with Web W-25 (CommitteeManagementPage) & W-26 (RolesAndAccessMatrixPage) RBAC revocation.
+
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 15000
+
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- tapOn: "10-digit mobile number"
+- inputText: "${E2E_RESIDENT_PHONE}"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- inputText: "${E2E_RESIDENT_PASSWORD}"
+- tapOn: "Sign In"
+
+- extendedWaitUntil:
+    visible:
+      id: "resident-member-home-screen"
+    timeout: 15000
+
+# Committee tab and approvals section must be hidden after RBAC revocation on Web
+- assertNotVisible:
+    id: "member-bottom-nav-committee"
+- assertNotVisible:
+    id: "committee-approvals-section"
+
+# Verify basic resident header subtitle no longer shows committee portfolio
+- assertVisible: ".*RESIDENT PORTAL.*"
+
+- tapOn:
+    id: "member-logout-btn"

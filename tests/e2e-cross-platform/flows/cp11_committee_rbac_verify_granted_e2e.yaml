@@ -1,0 +1,59 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+---
+# CP-11 (Granted State): Verify Committee Tab & Maintenance Approvals appear on Mobile (M-10, M-13)
+# Linked with Web W-25 (CommitteeManagementPage) & W-26 (RolesAndAccessMatrixPage) RBAC sync.
+
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible: ".*Member Portal.*|.*10-digit mobile number.*"
+    timeout: 15000
+
+- tapOn:
+    text: ".*Member Portal.*"
+    optional: true
+
+- tapOn: "10-digit mobile number"
+- inputText: "${E2E_RESIDENT_PHONE}"
+- tapOn:
+    text: ".*Password.*"
+    optional: true
+- inputText: "${E2E_RESIDENT_PASSWORD}"
+- tapOn: "Sign In"
+
+- extendedWaitUntil:
+    visible:
+      id: "resident-member-home-screen"
+    timeout: 15000
+
+# Committee bottom navigation tab must be visible after role grant on Web
+- extendedWaitUntil:
+    visible:
+      id: "member-bottom-nav-committee"
+    timeout: 15000
+
+- tapOn:
+    id: "member-bottom-nav-committee"
+
+# CommitteeMaintenanceApprovalsSection must render for maintenance_approvals permission
+- extendedWaitUntil:
+    visible:
+      id: "committee-approvals-section"
+    timeout: 15000
+
+- assertVisible:
+    id: "committee-approvals-pending-count"
+
+# Return cleanly to home and logout
+- tapOn:
+    id: "member-bottom-nav-home"
+- extendedWaitUntil:
+    visible:
+      id: "member-logout-btn"
+    timeout: 10000
+- tapOn:
+    id: "member-logout-btn"

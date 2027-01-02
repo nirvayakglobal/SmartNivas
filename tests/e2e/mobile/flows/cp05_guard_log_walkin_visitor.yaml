@@ -1,0 +1,52 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+  E2E_TARGET_FLAT: ${E2E_TARGET_FLAT}
+  E2E_VISITOR_NAME: ${E2E_VISITOR_NAME}
+  E2E_VISITOR_PHONE: ${E2E_VISITOR_PHONE}
+  E2E_VISITOR_VEHICLE: ${E2E_VISITOR_VEHICLE}
+---
+# CP-05 (Step 1): Security Guard logs a walk-in visitor on Mobile
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- runFlow: ../subflows/login_guard.yaml
+
+- tapOn:
+    id: "guard-walkin-select-flat-btn"
+- extendedWaitUntil:
+    visible: "Select Destination Flat"
+    timeout: 5000
+- tapOn:
+    id: "guard-flat-modal-search-input"
+- inputText: "${E2E_TARGET_FLAT}"
+- hideKeyboard
+- tapOn:
+    text: ".*${E2E_TARGET_FLAT}.*"
+    index: 0
+- assertNotVisible: "Select Destination Flat"
+
+- tapOn:
+    id: "guard-walkin-category-guest"
+- tapOn:
+    id: "guard-walkin-visitor-name-input"
+- inputText: "${E2E_VISITOR_NAME}"
+- hideKeyboard
+- tapOn:
+    id: "guard-walkin-visitor-phone-input"
+- inputText: "${E2E_VISITOR_PHONE}"
+- hideKeyboard
+- tapOn:
+    id: "guard-walkin-vehicle-input"
+- inputText: "${E2E_VISITOR_VEHICLE}"
+- hideKeyboard
+
+- tapOn:
+    id: "guard-walkin-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner"
+    timeout: 10000
+- assertVisible:
+    id: "guard-status-banner-text"

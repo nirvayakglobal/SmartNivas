@@ -1,0 +1,45 @@
+appId: com.smartnivas.app
+env:
+  E2E_SOCIETY_CODE: ${E2E_SOCIETY_CODE}
+  E2E_GUARD_PASSCODE: ${E2E_GUARD_PASSCODE}
+  E2E_PASSCODE: ${E2E_PASSCODE}
+  E2E_VISITOR_NAME: ${E2E_VISITOR_NAME}
+---
+# CP-04: Guard verifies pre-approved 6-digit passcode on Mobile and confirms visitor Inside Campus
+- setLocation:
+    latitude: 23.0225
+    longitude: 72.5714
+- runFlow: ../subflows/login_guard.yaml
+
+- tapOn:
+    id: "guard-tab-passcode"
+
+- extendedWaitUntil:
+    visible:
+      id: "guard-passcode-pin-input"
+    timeout: 10000
+
+- tapOn:
+    id: "guard-passcode-pin-input"
+- inputText: "${E2E_PASSCODE}"
+- hideKeyboard
+
+- tapOn:
+    id: "guard-passcode-verify-btn"
+
+- extendedWaitUntil:
+    visible:
+      id: "guard-status-banner-text"
+    timeout: 15000
+- assertVisible:
+    id: "guard-status-banner-text"
+    text: ".*Passcode verified.*"
+
+- tapOn:
+    id: "guard-tab-active"
+- tapOn:
+    id: "guard-active-refresh-btn"
+- extendedWaitUntil:
+    visible: ".*${E2E_VISITOR_NAME}.*"
+    timeout: 15000
+- assertVisible: "PASSCODE"

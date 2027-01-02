@@ -1,0 +1,22 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_AD_ID: ${E2E_AD_ID}
+  E2E_AD_TITLE: ${E2E_AD_TITLE}
+---
+# CP-12 (Resident Step - Paused/Deleted Ad): Verify deactivated Society Ad is hidden on Home Shell (M-10)
+# Linked with Web W-24 (SocietyAdvertisementManagementPage).
+
+- runFlow: ../../e2e/mobile/subflows/login_member.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "member-flat-switcher-btn"
+    timeout: 15000
+
+# Scroll to bottom of dashboard to confirm paused/deleted ad is absent
+- scroll
+- assertNotVisible:
+    id: "society-ad-card-${E2E_AD_ID}"
+- assertNotVisible: ".*${E2E_AD_TITLE}.*"

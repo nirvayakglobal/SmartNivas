@@ -1,0 +1,60 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_AD_ID: ${E2E_AD_ID}
+  E2E_AD_TITLE: ${E2E_AD_TITLE}
+  E2E_AD_ADVERTISER: ${E2E_AD_ADVERTISER}
+---
+# CP-12 (Resident Step - Active Ad): Verify published Society Ad renders in Home Shell carousel (M-10)
+# Linked with Web W-24 (SocietyAdvertisementManagementPage).
+
+- runFlow: ../../e2e/mobile/subflows/login_member.yaml
+
+# 1. Scroll Home Dashboard to Sponsored Society Partners carousel
+- scrollUntilVisible:
+    element:
+      id: "society-ad-card-${E2E_AD_ID}"
+    direction: DOWN
+
+- assertVisible: "SOCIETY PARTNERS & OFFERS"
+- assertVisible: "SPONSORED"
+- assertVisible: ".*${E2E_AD_ADVERTISER}.*"
+- assertVisible: ".*${E2E_AD_TITLE}.*"
+
+# 2. Tap ad card (fires POST /api/member/ads/{id}/track CLICK) and verify detail modal
+- tapOn:
+    id: "society-ad-card-${E2E_AD_ID}"
+
+- extendedWaitUntil:
+    visible:
+      id: "ad-detail-close-btn"
+    timeout: 10000
+
+- assertVisible: "SPONSORED PARTNER"
+- assertVisible: ".*${E2E_AD_TITLE}.*"
+- assertVisible:
+    id: "ad-feedback-useful"
+- assertVisible:
+    id: "ad-feedback-not-useful"
+
+# 3. Submit Useful feedback then switch to Not Useful
+- tapOn:
+    id: "ad-feedback-useful"
+- extendedWaitUntil:
+    visible: "Useful \\([1-9][0-9]*\\)"
+    timeout: 10000
+
+- tapOn:
+    id: "ad-feedback-not-useful"
+- extendedWaitUntil:
+    visible: "Not Useful \\([1-9][0-9]*\\)"
+    timeout: 10000
+
+# 4. Close ad detail modal
+- tapOn:
+    id: "ad-detail-close-btn"
+- extendedWaitUntil:
+    notVisible:
+      id: "ad-detail-close-btn"
+    timeout: 5000

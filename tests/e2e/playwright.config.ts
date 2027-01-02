@@ -17,7 +17,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 1,
   workers: process.env.CI ? 2 : 2,
-  reporter: [["html", { open: "never" }], ["list"]],
+  reporter: [
+    ["html", { open: "never" }],
+    ["json", { outputFile: "../../logs/reports/playwright-isolated-results.json" }],
+    ["list"],
+  ],
   timeout: 45_000,
   expect: {
     timeout: 10_000,
@@ -108,6 +112,16 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         baseURL: WEB_BASE_URL,
+      },
+    },
+    {
+      name: "cross-platform",
+      testDir: "../e2e-cross-platform",
+      testMatch: /cp\d+.*\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: WEB_BASE_URL,
+        viewport: { width: 1440, height: 900 },
       },
     },
   ],

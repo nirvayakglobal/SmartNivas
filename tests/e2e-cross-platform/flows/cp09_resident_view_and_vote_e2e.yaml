@@ -1,0 +1,77 @@
+appId: com.smartnivas.app
+env:
+  E2E_RESIDENT_PHONE: ${E2E_RESIDENT_PHONE}
+  E2E_RESIDENT_PASSWORD: ${E2E_RESIDENT_PASSWORD}
+  E2E_NOTICE_TITLE: ${E2E_NOTICE_TITLE}
+  E2E_POLL_TITLE: ${E2E_POLL_TITLE}
+  E2E_PUBLIC_DOC_TITLE: ${E2E_PUBLIC_DOC_TITLE}
+---
+# CP-09 (Resident Step): View Published Notice, Cast Flat Poll Vote & View Public Document (M-19)
+# Linked with Web W-22 (Digital Notice Board) and W-23 (Polls & Documents Management).
+
+- runFlow: ../../e2e/mobile/subflows/login_member.yaml
+
+# 1. Open Community Notice Board via Home quick action
+- extendedWaitUntil:
+    visible:
+      id: "member-quick-action-notices"
+    timeout: 15000
+- tapOn:
+    id: "member-quick-action-notices"
+
+- extendedWaitUntil:
+    visible:
+      id: "notices-polls-docs-section"
+    timeout: 10000
+
+- assertVisible:
+    id: "notices-feed-list"
+- extendedWaitUntil:
+    visible: ".*${E2E_NOTICE_TITLE}.*"
+    timeout: 10000
+
+# 2. Switch to Polls sub-tab and verify empty-selection validation
+- tapOn:
+    id: "community-subtab-polls"
+- extendedWaitUntil:
+    visible:
+      id: "polls-feed-list"
+    timeout: 10000
+- assertVisible: ".*${E2E_POLL_TITLE}.*"
+
+- scrollUntilVisible:
+    element:
+      id: "poll-cast-vote-btn-.*"
+    direction: DOWN
+- tapOn:
+    id: "poll-cast-vote-btn-.*"
+- extendedWaitUntil:
+    visible: "Select Option"
+    timeout: 5000
+- assertVisible: "Please choose an option to vote."
+- tapOn: "OK"
+
+# 3. Cast one-vote-per-flat ballot and verify locked confirmation + result bar
+- tapOn:
+    id: "poll-option-.*"
+- tapOn:
+    id: "poll-cast-vote-btn-.*"
+- extendedWaitUntil:
+    visible: "Ballot cast for Flat .* · Inputs Locked"
+    timeout: 10000
+- assertVisible:
+    id: "poll-option-pct-.*"
+
+# 4. Switch to Documents sub-tab and verify uploaded RESIDENT_TENANT document
+- scrollUntilVisible:
+    element:
+      id: "community-subtab-documents"
+    direction: UP
+- tapOn:
+    id: "community-subtab-documents"
+- extendedWaitUntil:
+    visible:
+      id: "documents-vault-list"
+    timeout: 10000
+- assertVisible: ".*${E2E_PUBLIC_DOC_TITLE}.*"
+- assertVisible: "RESIDENT_TENANT"

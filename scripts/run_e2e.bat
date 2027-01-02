@@ -1,5 +1,6 @@
 @echo off
-title Smart Nivas - Isolated E2E Test Runner
+chcp 65001 >nul
+title Smart Nivas E2E - Setup & Menu
 setlocal EnableDelayedExpansion
 
 for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI\"
@@ -8,7 +9,7 @@ if not "%E2E_LOGGED%"=="1" (
     if not exist "%ROOT_DIR%logs" mkdir "%ROOT_DIR%logs"
     set "E2E_LOGGED=1"
     echo [INFO] Logging full console output to "%CONSOLE_LOG%"
-    powershell -NoProfile -Command "$logPath = '%CONSOLE_LOG%'; if (Test-Path $logPath) { Remove-Item $logPath -Force }; $utf8NoBom = New-Object System.Text.UTF8Encoding($false); $sw = New-Object System.IO.StreamWriter($logPath, $false, $utf8NoBom); $sw.AutoFlush = $true; try { & cmd.exe /c '\"%~f0\" %*' 2>&1 | ForEach-Object { $line = $_ | Out-String; $line = $line -replace '\r?\n$', ''; Write-Host $line; $clean = [regex]::Replace($line, '\x1B\[[0-9;?]*[ -/]*[@-~]|\x1B\][^\x07]*\x07', ''); if ($clean.Trim().Length -gt 0) { $sw.WriteLine('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $clean) } else { $sw.WriteLine('') } } } finally { $sw.Dispose() }; exit $LASTEXITCODE"
+    powershell -NoProfile -Command "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $OutputEncoding = [System.Text.UTF8Encoding]::new($false); $logPath = '%CONSOLE_LOG%'; if (Test-Path $logPath) { Remove-Item $logPath -Force }; $utf8NoBom = New-Object System.Text.UTF8Encoding($false); $sw = New-Object System.IO.StreamWriter($logPath, $false, $utf8NoBom); $sw.AutoFlush = $true; try { & cmd.exe /c '\"%~f0\" %*' 2>&1 | ForEach-Object { $line = $_ | Out-String; $line = $line -replace '\r?\n$', ''; Write-Host $line; $clean = [regex]::Replace($line, '\x1B\[[0-9;?]*[ -/]*[@-~]|\x1B\][^\x07]*\x07', ''); if ($clean.Trim().Length -gt 0) { $sw.WriteLine('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $clean) } else { $sw.WriteLine('') } } } finally { $sw.Dispose() }; exit $LASTEXITCODE"
     exit /b !ERRORLEVEL!
 )
 
@@ -199,37 +200,133 @@ if /i "%CHOICE%"=="expo-web" (
 set "REPORT_DIR=%ROOT_DIR%logs\reports"
 if not exist "%REPORT_DIR%" mkdir "%REPORT_DIR%"
 
+REM Clear stale JSON/HTML reports from previous runs so the final summary reflects only this run
+del /q "%REPORT_DIR%\pw-*.json" >nul 2>&1
+del /q "%REPORT_DIR%\playwright-*-results.json" >nul 2>&1
+del /q "%REPORT_DIR%\pytest-gate-push.xml" >nul 2>&1
+del /q "%REPORT_DIR%\smartnivas-e2e-summary.html" >nul 2>&1
+
+echo.
+echo =====================================================================
+echo  EXECUTION PLAN ^(Selected Mode: %CHOICE%^)
+echo =====================================================================
+if "%RUN_PYTEST%"=="1" echo   - Backend Gate Push Tests ^(pytest^)
+if "%RUN_PRIMARY%"=="1" echo   - Primary Lifecycle Suite ^(e2e/ full-lifecycle^)
+if "%RUN_ISOLATED%"=="1" if "%ISOLATED_PROJECT%"=="" (
+    echo   - Web Public Website ^(W-01^)
+    echo   - Web Unified ^& Super Admin Login ^(W-02, W-03^)
+    echo   - Central Super Admin CRM ^(W-05 to W-09^)
+    echo   - Society Admin Portal ^(W-04, W-10 to W-26^)
+    echo   - API Contracts, Security, PII ^& IDOR ^(A-01 to A-14^)
+    echo   - Mobile Web Features Completion
+    echo   - Mobile OS ^& Viewport Compatibility
+    echo   - Full Coverage ^& Responsiveness
+    echo   - Cross-Platform Flows Web ^<^--^> Mobile ^(CP-01 to CP-12^)
+)
+if "%RUN_ISOLATED%"=="1" if not "%ISOLATED_PROJECT%"=="" (
+    echo   - Mobile Expo Web E2E
+    echo   - Mobile OS ^& Viewport Compatibility
+)
+if "%RUN_EMULATOR%"=="1" (
+    echo   - Mobile Native Flows ^(Maestro M-01 to M-19 on Android Emulator^)
+) else (
+    echo   - [SKIP] Mobile Native Flows ^(no-emulator mode^)
+)
+echo   - Final Consolidated HTML Summary Report ^(logs\reports\smartnivas-e2e-summary.html^)
+echo =====================================================================
+
 set "TEST_EXIT=0"
 if "%RUN_PYTEST%"=="1" if exist "%ROOT_DIR%tests\test_gate_push_approval.py" (
+    title Smart Nivas E2E - Backend Gate Push (pytest)
     echo.
-    echo [5/5] Running Gate Push ^& Decision backend tests ^(pytest^)...
+    echo =====================================================================
+    echo  [SECTION] Backend Gate Push Tests ^(pytest^)
     echo =====================================================================
     pushd "%ROOT_DIR%"
     call pytest "%ROOT_DIR%tests\test_gate_push_approval.py" -v --junitxml="%REPORT_DIR%\pytest-gate-push.xml"
-    if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+    set "SEC_EXIT=!ERRORLEVEL!"
     popd
+    if "!SEC_EXIT!"=="0" (
+        echo  --^> [PASS] Backend Gate Push Tests completed successfully.
+    ) else (
+        echo  --^> [FAIL] Backend Gate Push Tests failed ^(exit code !SEC_EXIT!^). Continuing to next section...
+        set "TEST_EXIT=!SEC_EXIT!"
+    )
 )
 
 if "%RUN_PRIMARY%"=="1" (
+    title Smart Nivas E2E - Primary Lifecycle Suite
     echo.
-    echo [5/5] Running e2e: %PW_CMD%
+    echo =====================================================================
+    echo  [SECTION] Primary Lifecycle Suite ^(e2e/ full-lifecycle^)
     echo =====================================================================
     call %PW_CMD%
-    if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
+    set "SEC_EXIT=!ERRORLEVEL!"
+    if "!SEC_EXIT!"=="0" (
+        echo  --^> [PASS] Primary Lifecycle Suite completed successfully.
+    ) else (
+        echo  --^> [FAIL] Primary Lifecycle Suite failed ^(exit code !SEC_EXIT!^). Continuing to next section...
+        set "TEST_EXIT=!SEC_EXIT!"
+    )
 )
 
 if "%RUN_ISOLATED%"=="1" (
     if exist "%ISOLATED_E2E_DIR%\playwright.config.ts" (
-        echo.
-        echo [5/5] Running isolated POM ^& API suite ^(tests\e2e %ISOLATED_PROJECT%^)...
-        echo =====================================================================
         pushd "%ISOLATED_E2E_DIR%"
         if "%ISOLATED_PROJECT%"=="" (
-            call npx.cmd playwright test --project=security --project=features --project=mobile-compat --project=web-crm --project=web-admin --project=full-coverage %HEADED_FLAG%
+            for %%S in (
+                "web-public|Web Public Website (W-01)"
+                "web-auth|Web Unified and Super Admin Login (W-02, W-03)"
+                "web-crm|Central Super Admin CRM (W-05 to W-09)"
+                "web-admin|Society Admin Portal (W-04, W-10 to W-26)"
+                "security|API Contracts, Security, PII and IDOR (A-01 to A-14)"
+                "features|Mobile Web Features Completion"
+                "mobile-compat|Mobile OS and Viewport Compatibility"
+                "full-coverage|Full Coverage and Responsiveness"
+                "cross-platform|Cross-Platform Flows Web to Mobile (CP-01 to CP-12)"
+            ) do (
+                for /f "tokens=1,2 delims=|" %%A in ("%%~S") do (
+                    title Smart Nivas E2E - %%B
+                    echo.
+                    echo =====================================================================
+                    echo  [SECTION] %%B
+                    echo  Project: %%A
+                    echo =====================================================================
+                    set "PLAYWRIGHT_JSON_OUTPUT_NAME=%REPORT_DIR%\pw-%%A.json"
+                    call npx.cmd playwright test --project=%%A %HEADED_FLAG%
+                    set "SEC_EXIT=!ERRORLEVEL!"
+                    if "!SEC_EXIT!"=="0" (
+                        echo  --^> [PASS] %%B completed successfully.
+                    ) else (
+                        echo  --^> [FAIL] %%B failed ^(exit code !SEC_EXIT!^). Details saved to logs\reports\pw-%%A.json. Continuing...
+                        set "TEST_EXIT=!SEC_EXIT!"
+                    )
+                )
+            )
         ) else (
-            call npx.cmd playwright test %ISOLATED_PROJECT% %HEADED_FLAG%
+            for %%S in (
+                "mobile-expo-web|Mobile Expo Web E2E"
+                "mobile-compat|Mobile OS and Viewport Compatibility"
+            ) do (
+                for /f "tokens=1,2 delims=|" %%A in ("%%~S") do (
+                    title Smart Nivas E2E - %%B
+                    echo.
+                    echo =====================================================================
+                    echo  [SECTION] %%B
+                    echo  Project: %%A
+                    echo =====================================================================
+                    set "PLAYWRIGHT_JSON_OUTPUT_NAME=%REPORT_DIR%\pw-%%A.json"
+                    call npx.cmd playwright test --project=%%A %HEADED_FLAG%
+                    set "SEC_EXIT=!ERRORLEVEL!"
+                    if "!SEC_EXIT!"=="0" (
+                        echo  --^> [PASS] %%B completed successfully.
+                    ) else (
+                        echo  --^> [FAIL] %%B failed ^(exit code !SEC_EXIT!^). Details saved to logs\reports\pw-%%A.json. Continuing...
+                        set "TEST_EXIT=!SEC_EXIT!"
+                    )
+                )
+            )
         )
-        if not "!ERRORLEVEL!"=="0" set "TEST_EXIT=!ERRORLEVEL!"
         popd
     )
 )
@@ -360,6 +457,7 @@ if "!ERRORLEVEL!"=="0" (
                     powershell -NoProfile -ExecutionPolicy Bypass -File "%ISOLATED_E2E_DIR%\mobile\test_gate_push_adb.ps1" -Mode Setup
                 )
                 for /f "usebackq delims=" %%L in (`python -c "import json, os; p=r'%E2E_DIR%\.auth\run-state.json'; d=json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}; print(f'E2E_SOCIETY_CODE={os.environ.get(\"E2E_SOCIETY_CODE\") or d.get(\"societyCode\",\"\")}'); print(f'E2E_GUARD_PASSCODE={os.environ.get(\"E2E_GUARD_PASSCODE\") or d.get(\"guardPasscode\",\"\")}'); print(f'E2E_RESIDENT_PHONE={os.environ.get(\"E2E_RESIDENT_PHONE\") or d.get(\"residentPhone\",\"\")}'); print(f'E2E_RESIDENT_PASSWORD={os.environ.get(\"E2E_RESIDENT_PASSWORD\") or d.get(\"residentPassword\",\"\")}'); print(f'E2E_FLAT_ID={os.environ.get(\"E2E_FLAT_ID\") or d.get(\"flatId\",\"\")}')" 2^>nul`) do set "%%L"
+                title Smart Nivas E2E - Maestro Mobile Flows (M-01 to M-19)
                 echo.
                 echo [5/5] Running Maestro mobile flows ^(tests\e2e\mobile\flows^)...
                 call maestro test --format HTML-DETAILED --output "%REPORT_DIR%\maestro-report.html" --test-output-dir "%REPORT_DIR%\maestro-artifacts" "%ISOLATED_E2E_DIR%\mobile\flows"
@@ -376,16 +474,23 @@ if "!ERRORLEVEL!"=="0" (
 )
 )
 
+if exist "%ISOLATED_E2E_DIR%\scripts\generate_e2e_summary_report.py" (
+    python "%ISOLATED_E2E_DIR%\scripts\generate_e2e_summary_report.py"
+)
+
 echo.
 if not "%TEST_EXIT%"=="0" (
-    echo [FAIL] Some E2E tests failed ^(exit code %TEST_EXIT%^).
+    title Smart Nivas E2E - FAILED ^(see HTML report^)
+    echo [FAIL] Some E2E tests failed ^(exit code %TEST_EXIT%^). Review the Failed Tests section in smartnivas-e2e-summary.html.
 ) else (
+    title Smart Nivas E2E - PASSED
     echo [PASS] All selected E2E tests passed!
 )
 
 echo.
 echo ---------------------------------------------------------------------
 echo  Generated Test Reports:
+if exist "%REPORT_DIR%\smartnivas-e2e-summary.html" echo    CONSOLIDATED SUMMARY:  %REPORT_DIR%\smartnivas-e2e-summary.html
 if "%RUN_PYTEST%"=="1" if exist "%REPORT_DIR%\pytest-gate-push.xml" echo    Pytest JUnit XML:      %REPORT_DIR%\pytest-gate-push.xml
 if "%RUN_PRIMARY%"=="1" if exist "%E2E_DIR%\playwright-report\index.html" echo    Playwright (Primary):  %E2E_DIR%\playwright-report\index.html
 if "%RUN_ISOLATED%"=="1" if exist "%ISOLATED_E2E_DIR%\playwright-report\index.html" echo    Playwright (Isolated): %ISOLATED_E2E_DIR%\playwright-report\index.html
@@ -394,15 +499,13 @@ echo    Full Console Text Log: %CONSOLE_LOG%
 echo ---------------------------------------------------------------------
 
 if "%CI_MODE%"=="0" (
-    set "DEFAULT_RPT=N"
-    if not "%TEST_EXIT%"=="0" set "DEFAULT_RPT=Y"
+    set "DEFAULT_RPT=Y"
     set "SHOW_RPT="
     echo Open generated HTML reports? ^(Y/N^) [!DEFAULT_RPT!]:
     set /p SHOW_RPT=
     if "!SHOW_RPT!"=="" set "SHOW_RPT=!DEFAULT_RPT!"
     if /i "!SHOW_RPT!"=="Y" (
-        if "%RUN_PRIMARY%"=="1" if exist "%E2E_DIR%\playwright-report\index.html" start "" "%E2E_DIR%\playwright-report\index.html"
-        if "%RUN_ISOLATED%"=="1" if exist "%ISOLATED_E2E_DIR%\playwright-report\index.html" start "" "%ISOLATED_E2E_DIR%\playwright-report\index.html"
+        if exist "%REPORT_DIR%\smartnivas-e2e-summary.html" start "" "%REPORT_DIR%\smartnivas-e2e-summary.html"
         if exist "%REPORT_DIR%\maestro-report.html" start "" "%REPORT_DIR%\maestro-report.html"
     )
 )
